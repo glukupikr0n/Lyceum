@@ -90,7 +90,7 @@ python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI
 - 가능한 형태 분석 전체는 [Morpheus](https://github.com/perseids-tools/morpheus)(MPL 2.0)를 직접 빌드해 미리 계산합니다.
 - Slater의 핀다로스 사전(1969)은 저작권 때문에 싣지 않고 Perseus 링크만 제공합니다.
 - 생성물(`web/public/data/lex/`)은 커밋하지 않고 배포 때 만듭니다. **작품을 추가하면 다시 배포해야** 새 단어가 분석됩니다.
-- 로컬에서 보려면 (git, curl, make, gcc, flex 필요, 약 400MB 내려받음):
+- 로컬에서 보려면 (git, curl, make, gcc, flex, libfl-dev 필요, 약 400MB 내려받음):
   ```bash
   pipeline/setup_lexicon.sh && python pipeline/lexicon.py
   ```
