@@ -1,4 +1,4 @@
-import { db, PAGE_SIZE, history, listWorks, loadWork, recent, save } from "./data.js";
+import { db, PAGE_SIZE, ensureProfile, history, listWorks, loadWork, recent, save } from "./data.js";
 import { diffWords } from "./diff.js";
 
 const app = document.querySelector("#app");
@@ -25,6 +25,8 @@ const MESSAGES = {
   conflict: "그 사이에 다른 사람이 고쳤습니다. 입력한 글을 복사해 두고 새로고침한 뒤 다시 수정하세요.",
   empty: "번역문이 비어 있습니다.",
   too_long: "글이 너무 깁니다.",
+  google_required: "Google 계정으로 로그인해야 수정할 수 있습니다.",
+  rate_limited: "짧은 시간에 너무 많이 저장했습니다. 잠시 뒤 다시 시도하세요.",
 };
 
 async function login() {
@@ -187,6 +189,8 @@ if (db) {
     const changed = next?.id !== user?.id;
     user = next;
     renderAuth();
+    // 콜백 안에서 바로 호출하면 supabase-js가 교착될 수 있어 미룬다.
+    if (changed && user) setTimeout(() => ensureProfile().catch((e) => console.warn(e.message)));
     // 토큰 갱신 때는 다시 그리지 않는다. 편집 중인 글이 사라지지 않게 한다.
     if (changed && dirty === 0) render();
   });

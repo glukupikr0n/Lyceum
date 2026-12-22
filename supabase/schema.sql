@@ -53,20 +53,24 @@ do $$ begin
     foreign key (current_revision_id) references public.revisions (id);
 exception when duplicate_object then null; end $$;
 
--- 구글 로그인으로 생긴 계정마다 공개 프로필을 만든다. 이메일은 복사하지 않는다.
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  insert into public.profiles (id, display_name)
-  values (new.id, left(coalesce(nullif(new.raw_user_meta_data ->> 'full_name', ''),
-                                nullif(new.raw_user_meta_data ->> 'name', ''),
-                                '이름 없음'), 80))
-  on conflict (id) do nothing;
-  return new;
-end $$;
+-- 구글로 로그인한 계정만 프로필(=수정 권한)을 얻는다. 화면이 아니라 DB에서 강제한다.
+-- 이름은 사용자가 바꿀 수 있는 user_metadata가 아니라 구글이 준 identity_data에서 가져온다.
 drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
+drop function if exists public.handle_new_user();
+
+create or replace function public.ensure_profile() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  google jsonb;
+begin
+  select identity_data into google from auth.identities
+    where user_id = auth.uid() and provider = 'google' limit 1;
+  if not found then raise exception 'google_required'; end if;
+  insert into public.profiles (id, display_name)
+  values (auth.uid(), left(coalesce(nullif(google ->> 'full_name', ''),
+                                    nullif(google ->> 'name', ''), '이름 없음'), 80))
+  on conflict (id) do nothing;
+end $$;
 
 alter table public.profiles enable row level security;
 alter table public.works enable row level security;
@@ -74,7 +78,9 @@ alter table public.passages enable row level security;
 alter table public.revisions enable row level security;
 
 revoke all on public.profiles, public.works, public.passages, public.revisions from anon, authenticated;
-grant select on public.profiles, public.works, public.passages, public.revisions to anon, authenticated;
+grant select on public.works, public.passages, public.revisions to anon, authenticated;
+-- 차단·관리자 여부는 공개하지 않는다.
+grant select (id, display_name) on public.profiles to anon, authenticated;
 grant all on public.profiles, public.works, public.passages, public.revisions to service_role;
 
 do $$
@@ -97,6 +103,9 @@ declare
   new_id bigint;
 begin
   if uid is null then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  -- 같은 사용자의 저장을 줄 세워 횟수 제한이 동시 요청에 뚫리지 않게 한다.
+  perform 1 from public.profiles where id = uid for update;
   if not exists (select 1 from public.profiles where id = uid and not is_blocked) then
     raise exception 'blocked';
   end if;
@@ -104,6 +113,11 @@ begin
   if length(p_body) > 20000 or length(coalesce(p_notes, '')) > 20000
      or length(coalesce(p_comment, '')) > 500 then
     raise exception 'too_long';
+  end if;
+  -- 대량 훼손을 늦추는 제한: 10분에 30건.
+  if (select count(*) from public.revisions
+      where author_id = uid and created_at > now() - interval '10 minutes') >= 30 then
+    raise exception 'rate_limited';
   end if;
 
   select current_revision_id into current_id
@@ -147,6 +161,8 @@ begin
   update public.profiles set is_blocked = p_blocked where id = p_user;
 end $$;
 
+revoke execute on function public.ensure_profile() from public, anon;
+grant execute on function public.ensure_profile() to authenticated;
 revoke execute on function public.save_translation(bigint, text, text, text, bigint) from public, anon;
 grant execute on function public.save_translation(bigint, text, text, text, bigint) to authenticated;
 revoke execute on function public.add_ai_draft(text, text, text, text, text) from public, anon, authenticated;

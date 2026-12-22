@@ -10,8 +10,13 @@ exception when others then
 end $$;
 
 insert into auth.users values
-  ('00000000-0000-0000-0000-00000000000a', '{"full_name":"갑"}'),
-  ('00000000-0000-0000-0000-00000000000b', '{"name":"을"}');
+  ('00000000-0000-0000-0000-00000000000a', '{"full_name":"위조한 이름"}'),
+  ('00000000-0000-0000-0000-00000000000b', '{}'),
+  ('00000000-0000-0000-0000-00000000000c', '{"full_name":"갑"}');
+insert into auth.identities values
+  ('00000000-0000-0000-0000-00000000000a', 'google', '{"full_name":"갑"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'google', '{"name":"을"}'),
+  ('00000000-0000-0000-0000-00000000000c', 'email', '{}');
 insert into works values ('w','urn:x','lat','a','a','t','t','u','l');
 insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est');
 
@@ -30,7 +35,15 @@ reset role;
 
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+-- 이메일 가입 계정은 쓸 수 없다.
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.must_fail('select save_translation(1,''사칭'','''','''',1)', 'google_required');
+select pg_temp.must_fail('select ensure_profile()', 'google_required');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select ensure_profile();
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select save_translation(1, '갑의 수정', '', '어미 수정', 1);
+select pg_temp.must_fail('select is_admin from profiles', 'permission denied');
 select pg_temp.must_fail('select save_translation(1,''늦은 수정'','''','''',1)', 'conflict');
 select pg_temp.must_fail('select save_translation(1,''  '','''','''',2)', 'empty');
 select pg_temp.must_fail('update revisions set body = ''위조''', 'permission denied');
@@ -51,4 +64,18 @@ do $$ begin
   assert (select p.display_name from revisions r join profiles p on p.id = r.author_id where r.id = 2) = '갑';
   assert (select current_revision_id from passages where id = 1) = 2;
 end $$;
+-- 횟수 제한
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$
+declare base bigint := 2;
+begin
+  for i in 1..29 loop base := save_translation(1, 'v' || i, '', '', base); end loop;
+  begin
+    perform save_translation(1, 'over', '', '', base);
+    assert false, 'rate limit missing';
+  exception when raise_exception then assert sqlerrm = 'rate_limited', sqlerrm;
+  end;
+end $$;
+reset role;
 \echo SCHEMA TESTS PASSED

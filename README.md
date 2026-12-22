@@ -25,7 +25,8 @@
    - Google Cloud Console에서 OAuth 클라이언트(웹 애플리케이션)를 만듭니다.
    - 승인된 리디렉션 URI: `https://<프로젝트>.supabase.co/auth/v1/callback`
    - Supabase의 Authentication → Providers → Google에 클라이언트 ID와 비밀키를 넣습니다.
-   - Authentication → URL Configuration의 Site URL과 Redirect URLs에 사이트 주소를 넣습니다.
+   - Authentication → URL Configuration의 Site URL과 Redirect URLs에 사이트 주소를 **정확히** 넣습니다(`*` 와일드카드 금지).
+   - Authentication → Providers에서 **Email 등 Google 이외의 로그인은 모두 끕니다.** DB도 거절하지만 가입 자체를 막습니다.
 3. **GitHub** (Settings → Secrets and variables → Actions)
    - Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
    - Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`
@@ -39,6 +40,13 @@
    update public.profiles set is_admin = true where id = '<Authentication → Users의 내 ID>';
    ```
    문제 사용자는 `select public.set_blocked('<ID>', true);` (관리자 로그인 상태의 API 호출) 또는 SQL Editor의 `update public.profiles set is_blocked = true where id = '<ID>';`로 차단합니다.
+
+## 보안 메모
+
+- `anon` 키는 공개용입니다. `service_role` 키는 모든 권한을 가지므로 GitHub Secrets에만 둡니다.
+- 로그인 토큰은 브라우저 localStorage에 저장됩니다. `<계정>.github.io/...` 주소의 사이트들은 저장소를 공유하므로,
+  같은 계정의 다른 Pages 사이트에 믿을 수 없는 스크립트가 있으면 토큰을 읽을 수 있습니다. **전용 도메인**을 권장합니다.
+- 표시 이름은 Google 계정 이름이라 누구나 원하는 대로 정할 수 있습니다. 사람을 구별하는 기준은 사용자 ID입니다.
 
 ## 작품 추가와 번역
 

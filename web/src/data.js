@@ -54,6 +54,10 @@ export async function recent() {
     .eq("is_ai", false).order("id", { ascending: false }).limit(50)).data;
 }
 
+export async function ensureProfile() {
+  check(await db.rpc("ensure_profile"));
+}
+
 export async function save(passageId, baseId, { body, notes, comment }) {
   return check(await db.rpc("save_translation", {
     p_passage: passageId, p_body: body, p_notes: notes, p_comment: comment, p_base: baseId,
