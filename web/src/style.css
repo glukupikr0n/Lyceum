@@ -35,3 +35,4 @@ del { background:rgba(190,60,50,.2); }
 .pager { display:flex; justify-content:space-between; padding:.6rem 0; }
 .error { color:var(--accent); }
 @media (max-width:48rem) { article { grid-template-columns:1fr; gap:.6rem; } }
+button.danger { color:var(--accent); border-color:var(--accent); margin-left:.4rem; }

@@ -45,6 +45,8 @@ create table if not exists public.revisions (
   created_at timestamptz not null default now(),
   check (is_ai = (author_id is null))
 );
+-- 롤백으로 복원한 판이면 원본 판의 id.
+alter table public.revisions add column if not exists restored_from bigint references public.revisions (id);
 create index if not exists revisions_passage on public.revisions (passage_id, id desc);
 create index if not exists revisions_author on public.revisions (author_id, id desc);
 
@@ -116,7 +118,7 @@ begin
   end if;
   -- 대량 훼손을 늦추는 제한: 10분에 30건.
   if (select count(*) from public.revisions
-      where author_id = uid and created_at > now() - interval '10 minutes') >= 30 then
+      where author_id = uid and restored_from is null and created_at > now() - interval '10 minutes') >= 30 then
     raise exception 'rate_limited';
   end if;
 
@@ -161,6 +163,93 @@ begin
   update public.profiles set is_blocked = p_blocked where id = p_user;
 end $$;
 
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and is_admin and not is_blocked)
+$$;
+
+create or replace function public.list_blocked() returns table (id uuid, display_name text)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return query select p.id, p.display_name from public.profiles p where p.is_blocked order by p.display_name;
+end $$;
+
+-- 사용자를 차단하고 그 사람의 수정을 전부 되돌린다. p_dry_run이면 무엇이 바뀔지만 알려 준다.
+--  * 현재 판이 그 사용자의 것: 차단되지 않은 사람(또는 AI)의 가장 최근 판을 새 판으로 복원.
+--    그런 판이 없으면 미번역으로 되돌린다.
+--  * 그 뒤에 다른 사람이 고친 단락: 건드리지 않고 review 목록에 담는다.
+-- 이력은 지우지 않는다.
+create or replace function public.rollback_user(p_user uuid, p_dry_run boolean default true) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  item record;
+  good public.revisions%rowtype;
+  new_id bigint;
+  restored int := 0;
+  cleared int := 0;
+  review jsonb := '[]';
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if exists (select 1 from public.profiles where id = p_user and is_admin) then
+    raise exception 'cannot_rollback_admin';
+  end if;
+  if not exists (select 1 from public.profiles where id = p_user) then raise exception 'no_user'; end if;
+  if not p_dry_run then
+    update public.profiles set is_blocked = true where id = p_user;
+  end if;
+
+  for item in
+    select p.id, p.work_slug, p.ref, p.seq, p.current_revision_id
+      from public.passages p
+      where p.id in (select r.passage_id from public.revisions r where r.author_id = p_user)
+      order by p.id
+      for update
+  loop
+    if not exists (select 1 from public.revisions
+                   where id = item.current_revision_id and author_id = p_user) then
+      -- 이미 되돌아간(복원된) 단락은 빼고, 남이 위에 덧고친 것만 알린다.
+      if exists (select 1 from public.revisions c
+                 where c.id = item.current_revision_id and c.author_id is not null and c.restored_from is null
+                   and c.id > (select min(id) from public.revisions
+                               where passage_id = item.id and author_id = p_user)) then
+        review := review || jsonb_build_object('work', item.work_slug, 'ref', item.ref, 'seq', item.seq);
+      end if;
+      continue;
+    end if;
+
+    select r.* into good from public.revisions r
+      left join public.profiles a on a.id = r.author_id
+      where r.passage_id = item.id
+        and r.author_id is distinct from p_user
+        and not coalesce(a.is_blocked, false)
+      order by r.id desc limit 1;
+
+    if not found then
+      cleared := cleared + 1;
+      if not p_dry_run then
+        update public.passages set current_revision_id = null where id = item.id;
+      end if;
+    else
+      restored := restored + 1;
+      if not p_dry_run then
+        insert into public.revisions (passage_id, parent_id, body, notes, comment, author_id, restored_from)
+        values (item.id, item.current_revision_id, good.body, good.notes,
+                '차단 사용자 롤백: #' || good.id || ' 판 복원', auth.uid(), good.id)
+        returning id into new_id;
+        update public.passages set current_revision_id = new_id where id = item.id;
+      end if;
+    end if;
+  end loop;
+  return jsonb_build_object('restored', restored, 'cleared', cleared, 'review', review);
+end $$;
+
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+revoke execute on function public.list_blocked() from public, anon;
+grant execute on function public.list_blocked() to authenticated;
+revoke execute on function public.rollback_user(uuid, boolean) from public, anon;
+grant execute on function public.rollback_user(uuid, boolean) to authenticated;
 revoke execute on function public.ensure_profile() from public, anon;
 grant execute on function public.ensure_profile() to authenticated;
 revoke execute on function public.save_translation(bigint, text, text, text, bigint) from public, anon;

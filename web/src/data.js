@@ -6,7 +6,7 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const db = url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
 export const PAGE_SIZE = 20;
 
-const REV = "id,body,notes,comment,is_ai,ai_model,created_at,author:profiles(display_name)";
+const REV = "id,body,notes,comment,is_ai,ai_model,created_at,author:profiles(id,display_name)";
 
 function check({ data, error, count }) {
   if (error) throw new Error(error.message);
@@ -57,6 +57,14 @@ export async function recent() {
 export async function ensureProfile() {
   check(await db.rpc("ensure_profile"));
 }
+
+async function rpc(name, args) {
+  return check(await db.rpc(name, args)).data;
+}
+export const isAdmin = () => rpc("is_admin");
+export const listBlocked = () => rpc("list_blocked");
+export const unblock = (id) => rpc("set_blocked", { p_user: id, p_blocked: false });
+export const rollbackUser = (id, dryRun) => rpc("rollback_user", { p_user: id, p_dry_run: dryRun });
 
 export async function save(passageId, baseId, { body, notes, comment }) {
   return check(await db.rpc("save_translation", {

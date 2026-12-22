@@ -67,7 +67,7 @@ def export():
         passages = select_all("passages", select="id,ref", work_slug=f"eq.{work['slug']}", order="seq")
         history = select_all(
             "revisions",
-            select="id,passage_id,parent_id,body,notes,comment,author_id,is_ai,ai_model,created_at,"
+            select="id,passage_id,parent_id,body,notes,comment,author_id,is_ai,ai_model,restored_from,created_at,"
                    "profiles(display_name),passages!revisions_passage_id_fkey!inner(work_slug)",
             **{"passages.work_slug": f"eq.{work['slug']}"}, order="id")
         by_passage = {}

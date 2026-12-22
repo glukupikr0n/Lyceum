@@ -39,7 +39,16 @@
    ```sql
    update public.profiles set is_admin = true where id = '<Authentication → Users의 내 ID>';
    ```
-   문제 사용자는 `select public.set_blocked('<ID>', true);` (관리자 로그인 상태의 API 호출) 또는 SQL Editor의 `update public.profiles set is_blocked = true where id = '<ID>';`로 차단합니다.
+
+## 훼손 대응 (관리자)
+
+관리자로 로그인하면 "최근 수정"과 각 단락의 "이력"에 **차단 + 전체 롤백** 버튼이 보입니다.
+
+- 바뀔 건수를 먼저 보여 주고 확인을 받습니다.
+- 현재 번역이 그 사용자의 것인 단락은, 차단되지 않은 사람(또는 AI)의 가장 최근 판을 새 판으로 복원합니다. 없으면 미번역이 됩니다.
+- 그 뒤에 다른 사람이 덧고친 단락은 건드리지 않고 목록으로 알려 줍니다.
+- 이력은 지워지지 않으므로 훼손 글도 이력에는 남습니다. 차단은 "관리" 화면에서 풀 수 있습니다.
+- `schema.sql`을 이미 실행한 DB라면 다시 한 번 실행하세요.
 
 ## 보안 메모
 

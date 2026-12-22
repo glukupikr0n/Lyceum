@@ -1,8 +1,9 @@
-import { db, PAGE_SIZE, ensureProfile, history, listWorks, loadWork, recent, save } from "./data.js";
+import { db, PAGE_SIZE, ensureProfile, history, isAdmin, listBlocked, listWorks, loadWork, recent, rollbackUser, save, unblock } from "./data.js";
 import { diffWords } from "./diff.js";
 
 const app = document.querySelector("#app");
 let user = null;
+let admin = false;
 let dirty = 0; // 열려 있는 편집 창 수
 
 // DB와 원문 내용은 항상 textContent로 넣는다 (innerHTML 사용 금지).
@@ -26,6 +27,8 @@ const MESSAGES = {
   empty: "번역문이 비어 있습니다.",
   too_long: "글이 너무 깁니다.",
   google_required: "Google 계정으로 로그인해야 수정할 수 있습니다.",
+  admin_required: "관리자만 할 수 있습니다.",
+  cannot_rollback_admin: "관리자 계정은 롤백할 수 없습니다.",
   rate_limited: "짧은 시간에 너무 많이 저장했습니다. 잠시 뒤 다시 시도하세요.",
 };
 
@@ -43,6 +46,40 @@ function renderAuth() {
   if (!user) return box.replaceChildren(h("button", { onclick: login }, "Google로 로그인"));
   const name = user.user_metadata.full_name ?? user.user_metadata.name ?? user.email;
   box.replaceChildren(h("span", {}, name), h("button", { onclick: () => db.auth.signOut() }, "로그아웃"));
+}
+
+// 미리보기로 건수를 확인받은 뒤 차단 + 롤백한다.
+async function rollback(author) {
+  try {
+    const plan = await rollbackUser(author.id, true);
+    const ok = confirm(`${author.display_name} (${author.id})\n이 사용자를 차단하고 수정을 되돌립니다.\n\n` +
+      `이전 판으로 복원: ${plan.restored}건\n미번역으로 비움: ${plan.cleared}건\n` +
+      `남이 덧고쳐 그대로 두는 단락: ${plan.review.length}건\n\n계속할까요?`);
+    if (!ok) return;
+    const done = await rollbackUser(author.id, false);
+    const list = done.review.map((r) => `${r.work} ${r.ref}`).join("\n");
+    alert(`롤백했습니다. 복원 ${done.restored}건, 비움 ${done.cleared}건.` + (list ? `\n\n직접 확인할 단락:\n${list}` : ""));
+    await render();
+  } catch (error) {
+    alert(MESSAGES[error.message] ?? `롤백 실패: ${error.message}`);
+  }
+}
+
+function rollbackButton(rev) {
+  return admin && !rev.is_ai && rev.author && rev.author.id !== user?.id
+    && h("button", { class: "danger", onclick: () => rollback(rev.author) }, "차단 + 전체 롤백");
+}
+
+async function adminView() {
+  if (!admin) return [h("p", {}, "관리자만 볼 수 있습니다.")];
+  const blocked = await listBlocked();
+  return [h("h1", {}, "차단한 사용자"),
+    h("p", { class: "lead" }, "차단을 풀어도 되돌린 번역은 그대로입니다. 필요하면 단락의 이력에서 복원하세요."),
+    blocked.length === 0 && h("p", {}, "차단한 사용자가 없습니다."),
+    h("ul", { class: "recent" }, blocked.map((b) => h("li", {}, `${b.display_name} `, h("small", {}, b.id), " ",
+      h("button", { onclick: async () => {
+        try { await unblock(b.id); await render(); } catch (error) { alert(MESSAGES[error.message] ?? error.message); }
+      } }, "차단 해제"))))];
 }
 
 async function worksView() {
@@ -70,7 +107,7 @@ function translationView(passage, refresh) {
         rev && h("span", { class: rev.is_ai ? "badge ai" : "badge" }, who(rev)),
         rev?.created_at && h("time", {}, when(rev.created_at)),
         db && h("button", { onclick: () => (user ? edit() : login()) }, rev ? "수정" : "번역하기"),
-        db && rev && h("button", { onclick: showHistory }, "이력")),
+        db && h("button", { onclick: showHistory }, "이력")),
     );
   }
 
@@ -117,7 +154,8 @@ function translationView(passage, refresh) {
               ? diffWords(older.body, rev.body).map((p) => h(p.type === "add" ? "ins" : p.type === "del" ? "del" : "span", {}, p.text))
               : rev.body),
             older && older.notes !== rev.notes && h("p", { class: "notes" }, `주석: ${rev.notes || "(삭제)"}`),
-            user && i > 0 && h("button", { onclick: () => edit(rev, `${when(rev.created_at)} ${who(rev)} 판으로 되돌림`) }, "이 판으로 되돌리기"));
+            user && rev.id !== passage.current_revision_id && h("button", { onclick: () => edit(rev, `${when(rev.created_at)} ${who(rev)} 판으로 되돌림`) }, "이 판으로 되돌리기"),
+            rollbackButton(rev));
         })));
     } catch (error) {
       alert(`이력을 불러오지 못했습니다: ${error.message}`);
@@ -156,7 +194,8 @@ async function recentView() {
       return h("li", {},
         h("a", { href: `#/w/${encodeURIComponent(work.slug)}/${Math.ceil(seq / PAGE_SIZE)}` }, `${work.title_ko} ${ref}`),
         h("div", { class: "meta" }, h("span", { class: "badge" }, who(r)), h("time", {}, when(r.created_at))),
-        r.comment && h("p", { class: "comment" }, r.comment));
+        r.comment && h("p", { class: "comment" }, r.comment),
+        rollbackButton(r));
     }))];
 }
 
@@ -166,7 +205,7 @@ async function render() {
   const [, route, slug, page] = location.hash.split("/");
   try {
     const view = route === "w" && slug ? await workView(decodeURIComponent(slug), Math.max(1, Number(page) || 1))
-      : route === "recent" ? await recentView() : await worksView();
+      : route === "recent" ? await recentView() : route === "admin" ? await adminView() : await worksView();
     if (mine !== ticket) return; // 늦게 도착한 이전 화면은 버린다
     dirty = 0;
     app.replaceChildren(...view.flat().filter(Boolean));
@@ -189,8 +228,21 @@ if (db) {
     const changed = next?.id !== user?.id;
     user = next;
     renderAuth();
+    if (changed) {
+      admin = false;
+      document.querySelector("#admin-link").hidden = true;
+    }
     // 콜백 안에서 바로 호출하면 supabase-js가 교착될 수 있어 미룬다.
-    if (changed && user) setTimeout(() => ensureProfile().catch((e) => console.warn(e.message)));
+    if (changed && user) setTimeout(async () => {
+      try {
+        await ensureProfile();
+        admin = await isAdmin(); // 화면 표시용. 권한은 DB가 다시 검사한다.
+        document.querySelector("#admin-link").hidden = !admin;
+        if (admin && dirty === 0) render();
+      } catch (error) {
+        console.warn(error.message);
+      }
+    });
     // 토큰 갱신 때는 다시 그리지 않는다. 편집 중인 글이 사라지지 않게 한다.
     if (changed && dirty === 0) render();
   });

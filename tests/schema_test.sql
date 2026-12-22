@@ -78,4 +78,51 @@ begin
   end;
 end $$;
 reset role;
+-- 전체 롤백: 갑(a)=관리자, 을(b)=차단 해제 후 훼손자, 병(d)=선량한 사용자
+update profiles set is_blocked = false;
+insert into auth.users values ('00000000-0000-0000-0000-00000000000d', '{}');
+insert into auth.identities values ('00000000-0000-0000-0000-00000000000d', 'google', '{"name":"병"}');
+insert into passages (work_slug, ref, seq, text) select 'w', r, r::int, 'x' from unnest(array['2','3','4']) r;
+set role service_role;
+select add_ai_draft('w', '2', 'AI2', '', 'm'), add_ai_draft('w', '4', 'AI4', '', 'm');
+reset role;
+create temp table ids as select ref, id, current_revision_id as rev from passages;
+grant select on ids to authenticated;
+
+set role authenticated;
+-- 2: AI -> 훼손 -> 훼손,  3: 미번역 -> 훼손,  4: AI -> 훼손 -> 병의 수정
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select save_translation(id, '훼손', '', '', rev) from ids where ref in ('2','3','4');
+select save_translation(id, '훼손 또', '', '', current_revision_id) from passages where ref = '2';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+select save_translation(id, '병의 수정', '', '', current_revision_id) from passages where ref = '4';
+select pg_temp.must_fail('select rollback_user(''00000000-0000-0000-0000-00000000000b'', false)', 'admin_required');
+select pg_temp.must_fail('select list_blocked()', 'admin_required');
+
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select rollback_user(''00000000-0000-0000-0000-00000000000a'', false)', 'cannot_rollback_admin');
+do $$
+declare
+  bad uuid := '00000000-0000-0000-0000-00000000000b';
+  preview jsonb;
+  done jsonb;
+  total bigint;
+begin
+  select count(*) into total from revisions;
+  preview := rollback_user(bad);
+  assert (select count(*) from revisions) = total, 'dry run must not write';
+  assert (select count(*) from list_blocked()) = 0, 'dry run must not block';
+  done := rollback_user(bad, false);
+  assert done = preview, done::text;
+  assert done ->> 'restored' = '1' and done ->> 'cleared' = '1', done::text;
+  assert done -> 'review' = '[{"ref":"4","seq":4,"work":"w"}]', done::text;
+  assert (select r.body from passages p join revisions r on r.id = p.current_revision_id where p.ref = '2') = 'AI2';
+  assert (select current_revision_id from passages where ref = '3') is null;
+  assert (select r.body from passages p join revisions r on r.id = p.current_revision_id where p.ref = '4') = '병의 수정';
+  assert (select count(*) from revisions) = total + 1, 'history is kept';
+  assert (select count(*) from list_blocked()) = 1;
+  done := rollback_user(bad, false);
+  assert done ->> 'restored' = '0' and done ->> 'cleared' = '0', 'second run is a no-op: ' || done::text;
+end $$;
+reset role;
 \echo SCHEMA TESTS PASSED
