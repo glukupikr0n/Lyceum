@@ -1,1 +1,72 @@
 # Lyceum
+
+그리스어·라틴어 원전에 AI 한국어 초벌 번역을 붙이고, 사람들이 함께 고치는 웹사이트.
+
+## 구성
+
+| 위치 | 내용 |
+|---|---|
+| `web/` | 정적 사이트 (GitHub Pages) |
+| `supabase/schema.sql` | DB 테이블과 권한 (Supabase = Postgres + 구글 로그인) |
+| `pipeline/` | 원문 수집, AI 번역, DB 동기화 |
+| `sources.json` | 수집할 작품 목록 (CTS URN) |
+| `web/public/data/` | 수집한 원문과 AI 초벌 (커밋됨) |
+| `translations/` | DB의 번역과 전체 수정 이력 백업 (매일 커밋) |
+
+- 누구나 읽을 수 있고, 구글로 로그인해야 고칠 수 있습니다.
+- 모든 수정은 사용자 ID(Supabase `auth.users.id`)와 함께 새 판으로 쌓입니다. 덮어쓰거나 지우지 않습니다.
+- 두 사람이 같은 단락을 동시에 고치면 나중 저장은 거절됩니다.
+- 표시 이름과 수정 이력은 **공개**됩니다. 이메일은 공개 테이블에 저장하지 않습니다.
+
+## 처음 설정
+
+1. **Supabase**: 프로젝트를 만들고 SQL Editor에서 `supabase/schema.sql` 전체를 실행합니다.
+2. **구글 로그인**
+   - Google Cloud Console에서 OAuth 클라이언트(웹 애플리케이션)를 만듭니다.
+   - 승인된 리디렉션 URI: `https://<프로젝트>.supabase.co/auth/v1/callback`
+   - Supabase의 Authentication → Providers → Google에 클라이언트 ID와 비밀키를 넣습니다.
+   - Authentication → URL Configuration의 Site URL과 Redirect URLs에 사이트 주소를 넣습니다.
+3. **GitHub** (Settings → Secrets and variables → Actions)
+   - Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
+   - Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`
+4. **GitHub Pages**: Settings → Pages → Source를 "GitHub Actions"로 지정합니다. 비공개 저장소는 유료 요금제가 필요합니다.
+5. **원문 올리기**: 아래 명령을 한 번 실행하거나, Actions의 "AI draft translation"을 실행합니다.
+   ```bash
+   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python pipeline/sync.py push
+   ```
+6. **첫 관리자**: 한 번 로그인한 뒤 SQL Editor에서 실행합니다.
+   ```sql
+   update public.profiles set is_admin = true where id = '<Authentication → Users의 내 ID>';
+   ```
+   문제 사용자는 `select public.set_blocked('<ID>', true);` (관리자 로그인 상태의 API 호출) 또는 SQL Editor의 `update public.profiles set is_blocked = true where id = '<ID>';`로 차단합니다.
+
+## 작품 추가와 번역
+
+`sources.json`에 항목을 추가합니다. `urn`은 [canonical-greekLit](https://github.com/PerseusDL/canonical-greekLit),
+[canonical-latinLit](https://github.com/PerseusDL/canonical-latinLit),
+[First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek)의 `data/` 파일명에서 가져옵니다.
+`refs`를 넣으면 해당 권/장만 수집합니다.
+
+```bash
+pip install -r pipeline/requirements.txt
+python pipeline/ingest.py apology
+python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
+```
+
+PDF 원문은 `python pipeline/ingest_pdf.py --help`를 보세요. 텍스트 레이어가 있어야 하며,
+**공개 배포가 허용된 자료만** 넣으세요.
+
+이미 DB에 올라간 단락의 원문은 `sync.py push`가 바꾸지 않습니다.
+
+## 로컬 실행과 테스트
+
+```bash
+cd web && npm ci && npm run dev        # .env.local이 없으면 읽기 전용 미리보기
+python -m unittest discover tests
+tests/run_schema_test.sh               # 로컬 PostgreSQL 필요 (버릴 수 있는 서버에서만)
+```
+
+## 저작권
+
+원문: Perseus Digital Library, Open Greek and Latin — CC BY-SA 4.0. 번역도 CC BY-SA 4.0으로 공개합니다.
+저장소의 예시 초벌은 검토되지 않은 AI 번역입니다.

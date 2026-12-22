@@ -1,0 +1,89 @@
+"""저장소 <-> Supabase.
+
+    python pipeline/sync.py push     # 원문과 AI 초벌을 DB에 올린다 (사람의 수정은 건드리지 않음)
+    python pipeline/sync.py export   # 번역과 전체 수정 이력을 translations/ 에 저장한다
+필요: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+"""
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from common import DATA, DRAFTS, ROOT, read_json, write_json
+
+PAGE = 500
+
+
+def api(method, path, body=None, prefer=None, **params):
+    base, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not base or not key:
+        sys.exit("SUPABASE_URL 과 SUPABASE_SERVICE_ROLE_KEY 를 설정하세요.")
+    url = f"{base.rstrip('/')}/rest/v1/{path}"
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    headers = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    if prefer:
+        headers["Prefer"] = prefer
+    data = None if body is None else json.dumps(body).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data, headers, method=method), timeout=60) as response:
+            payload = response.read()
+    except urllib.error.HTTPError as error:
+        sys.exit(f"{method} {path}: {error.code} {error.read().decode(errors='replace')[:500]}")
+    return json.loads(payload) if payload else None
+
+
+def select_all(table, **params):
+    rows = []
+    while True:
+        page = api("GET", table, limit=PAGE, offset=len(rows), **params)
+        rows += page
+        if len(page) < PAGE:
+            return rows
+
+
+def push():
+    for entry in read_json(DATA / "index.json", []):
+        work = read_json(DATA / f"{entry['slug']}.json")
+        passages = work.pop("passages")
+        upsert = "resolution=merge-duplicates,return=minimal"
+        api("POST", "works", [work], upsert, on_conflict="slug")
+        # 이미 번역이 붙은 단락의 원문이 조용히 바뀌지 않도록 새 단락만 넣는다.
+        for i in range(0, len(passages), PAGE):
+            rows = [{"work_slug": work["slug"], **p} for p in passages[i : i + PAGE]]
+            api("POST", "passages", rows, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
+        added = 0
+        for ref, draft in read_json(DRAFTS / f"{work['slug']}.json", {}).items():
+            added += bool(api("POST", "rpc/add_ai_draft", {
+                "p_work": work["slug"], "p_ref": ref, "p_body": draft["text"],
+                "p_notes": draft.get("notes", ""), "p_model": draft.get("model", "")}))
+        print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새 초벌 {added}개")
+
+
+def export():
+    for work in select_all("works", select="slug,title,license", order="slug"):
+        passages = select_all("passages", select="id,ref", work_slug=f"eq.{work['slug']}", order="seq")
+        history = select_all(
+            "revisions",
+            select="id,passage_id,parent_id,body,notes,comment,author_id,is_ai,ai_model,created_at,"
+                   "profiles(display_name),passages!revisions_passage_id_fkey!inner(work_slug)",
+            **{"passages.work_slug": f"eq.{work['slug']}"}, order="id")
+        by_passage = {}
+        for row in history:
+            row.pop("passages", None)
+            row["author"] = (row.pop("profiles", None) or {}).get("display_name")
+            by_passage.setdefault(row.pop("passage_id"), []).append(row)
+        write_json(ROOT / "translations" / f"{work['slug']}.json", {
+            **work,
+            "passages": [{"ref": p["ref"], "revisions": by_passage[p["id"]]} for p in passages if p["id"] in by_passage],
+        })
+        print(f"{work['slug']}: 수정 이력 {len(history)}건 저장")
+
+
+if __name__ == "__main__":
+    commands = {"push": push, "export": export}
+    if len(sys.argv) != 2 or sys.argv[1] not in commands:
+        sys.exit(__doc__)
+    commands[sys.argv[1]]()
