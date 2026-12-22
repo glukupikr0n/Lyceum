@@ -95,7 +95,7 @@
 > PROIEL과 Gorman 자료는 **비상업(CC BY-NC-SA)** 조건입니다. 광고·유료 서비스를 붙이려면 빼야 합니다.
 
 ```bash
-python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
+python pipeline/gloss.py apology --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
 ```
 
 | 언어 | 사전 | 출처 / 라이선스 |
@@ -119,6 +119,9 @@ python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI
 코드 지도, 고친 뒤 확인하는 법, 보안 규칙은 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)에 있습니다.
 
 ## 작품 추가와 번역
+
+지금은 시험용으로 『소크라테스의 변명』 하나만 들어 있습니다. 나머지 네 작품(일리아스 1권, 선서, 갈리아 전기 1권,
+아이네이스 1권)은 "Keep only the Apology" 커밋을 `git revert`하면 돌아옵니다.
 
 `sources.json`에 항목을 추가합니다. `urn`은 [canonical-greekLit](https://github.com/PerseusDL/canonical-greekLit),
 [canonical-latinLit](https://github.com/PerseusDL/canonical-latinLit),
