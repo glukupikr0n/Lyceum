@@ -1,8 +1,10 @@
-// 화면 세 개: 작품 목록, 작품 본문, 최근 수정. 각 함수는 화면에 넣을 요소 목록을 돌려준다.
+// 화면: 작품 목록, 작품 본문, 최근 수정. (검색·표기집·검토·관리는 각자의 파일) 각 함수는 화면에 넣을 요소 목록을 돌려준다.
 import { rollbackButton } from "./admin.js";
-import { db, PAGE_SIZE, listWorks, loadWork, recent } from "./data.js";
-import { h } from "./dom.js";
+import { talkButton } from "./comments.js";
+import { allRows, db, PAGE_SIZE, listWorks, loadWork, recent } from "./data.js";
+import { h, rowLink } from "./dom.js";
 import { originalText } from "./lexicon.js";
+import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
 import { state, statusOf, when, who } from "./state.js";
 import { translationView } from "./translation.js";
 
@@ -19,21 +21,36 @@ export async function worksView() {
     group("grc", "Ἑλληνικά — 그리스어"), group("lat", "Latina — 라틴어")];
 }
 
-export async function workView(slug, page) {
-  const { work, passages, total } = await loadWork(slug, page);
+// at: 바로 갈 줄의 ref (고유 링크). 있으면 page 대신 그 줄이 있는 쪽을 연다.
+export async function workView(slug, page, at) {
+  let target = null;
+  if (at) {
+    target = findRow((await allRows(slug, { textOnly: true })).rows, at);
+    if (target) page = Math.ceil(target.seq / PAGE_SIZE);
+  }
+  const [{ work, passages, total }, { english, meter }] = await Promise.all([loadWork(slug, page), extras(slug)]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const link = (n, label) => (n >= 1 && n <= pages ? h("a", { href: `#/w/${encodeURIComponent(slug)}/${n}` }, label) : h("span"));
   const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞"), h("span", {}, `${page} / ${pages}`), link(page + 1, "뒤 →"));
+  const list = h("div", { class: "rows" }, passages.map((p) => {
+    const article = h("article", { id: `p${p.seq}`, class: target?.ref === p.ref ? "line target" : "line" });
+    article.append(...[
+      h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article)),
+      h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
+      translationView(p, state.render),
+      english?.rows[p.ref] && h("p", { class: "english", lang: "en" }, english.rows[p.ref]),
+    ].filter(Boolean));
+    return article;
+  }));
   return [
     h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · `, h("i", { lang: work.lang }, `${work.author}, ${work.title}`), " · ",
       /^https?:\/\//.test(work.source_url) ? h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본") : "",
-      ` · ${work.license}`),
+      ` · ${work.license}`, english && ` · 영역: ${english.credit}`),
+    at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
+    toolbar({ work, passages, list, english, meter }),
     pager(),
-    passages.map((p) => h("article", { id: `p${p.seq}` },
-      h("span", { class: "ref" }, p.ref),
-      originalText(p, work),
-      translationView(p, state.render))),
+    list,
     pager(),
   ];
 }
@@ -43,9 +60,9 @@ export async function recentView() {
   const rows = await recent();
   return [h("h1", {}, "최근 수정"), rows.length === 0 && h("p", {}, "아직 수정이 없습니다."),
     h("ul", { class: "recent" }, rows.map((r) => {
-      const { work, ref, seq } = r.passage;
+      const { work, ref } = r.passage;
       return h("li", {},
-        h("a", { href: `#/w/${encodeURIComponent(work.slug)}/${Math.ceil(seq / PAGE_SIZE)}` }, `${work.title_ko} ${ref}`),
+        h("a", { href: rowLink(work.slug, ref) }, `${work.title_ko} ${ref}`),
         h("div", { class: "meta" }, h("span", { class: statusOf(r)[1] }, statusOf(r)[0]), h("span", {}, who(r)),
           h("time", {}, when(r.created_at))),
         r.comment && h("p", { class: "comment" }, r.comment),

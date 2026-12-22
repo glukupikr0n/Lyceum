@@ -1,4 +1,4 @@
-"""텍스트 레이어가 있는 PDF 원문을 쪽 단위로 추가한다. 스캔본은 먼저 OCR이 필요하다.
+"""텍스트 레이어가 있는 PDF 원문을 줄 단위로 추가한다. 스캔본은 먼저 OCR이 필요하다.
 
     python pipeline/ingest_pdf.py book.pdf --slug my-text --lang grc \
         --author "..." --title "..." --source-url https://... --license "Public Domain" --pages 5-20
@@ -32,7 +32,9 @@ def main():
     for number in range(first, last + 1):
         text = (reader.pages[number - 1].extract_text() or "").strip()
         if text:
-            passages.append({"ref": f"p.{number}", "seq": len(passages) + 1, "text": text})
+            # 글의 한 줄이 화면의 한 줄이다. ref = "p.<쪽>.<줄>"
+            for line, content in enumerate((t.strip() for t in text.splitlines() if t.strip()), 1):
+                passages.append({"ref": f"p.{number}.{line}", "seq": len(passages) + 1, "text": content})
         else:
             empty.append(number)
     if empty:
@@ -46,7 +48,7 @@ def main():
         "source_url": args.source_url, "license": args.license,
     }
     save_work(meta, passages)
-    print(f"{args.slug}: {len(passages)}쪽. 원문과 반드시 대조하세요.")
+    print(f"{args.slug}: {len(passages)}줄. 원문과 반드시 대조하세요.")
 
 
 if __name__ == "__main__":

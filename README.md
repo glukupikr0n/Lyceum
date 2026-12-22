@@ -14,9 +14,10 @@
 | `translations/` | DB의 번역과 전체 수정 이력 백업 (매일 커밋) |
 
 - 누구나 읽을 수 있고, 구글로 로그인한 뒤 **관리자의 승인**을 받아야 고칠 수 있습니다.
+- 화면의 한 줄은 **운문 한 행, 산문 한 문장**입니다. 번역·수정·검토를 줄마다 합니다.
 - 모든 수정은 사용자 ID(Supabase `auth.users.id`)와 함께 새 판으로 쌓입니다. 덮어쓰거나 지우지 않습니다.
 - 두 사람이 같은 단락을 동시에 고치면 나중 저장은 거절됩니다.
-- 표시 이름과 수정 이력은 **공개**됩니다. 이메일은 공개 테이블에 저장하지 않습니다.
+- 표시 이름과 수정 이력, 토론 댓글은 **공개**됩니다. 이메일은 공개 테이블에 저장하지 않습니다.
 
 ## 처음 설정
 
@@ -40,6 +41,23 @@
    update public.profiles set is_admin = true where id = '<Authentication → Users의 내 ID>';
    ```
 
+## 읽기와 협업 기능
+
+| 기능 | 설명 |
+|---|---|
+| 행 바로가기 | "1.33"처럼 입력해 이동하고, 줄 번호를 눌러 그 줄의 주소를 씁니다 |
+| 영역 대조 · 운율 | Perseus의 공개 영역본, 헥사메터 장단 표시(기계 분석)를 켜고 끕니다 |
+| 여러 줄 편집 | 여러 줄의 번역을 한 화면에서 고쳐 저장합니다 (10분에 150줄까지) |
+| 표기집 | 용어·고유명사 표기를 모읍니다. 검토자 이상이 고치고, AI 초벌에 반영됩니다 |
+| 토론 | 줄마다 댓글을 답니다 (승인된 사람, 10분에 20개). 본인과 관리자가 숨길 수 있습니다 |
+| 검토 화면 | 작품별 진행률과 검토를 기다리는 줄 |
+| 검색 | 원문(그리스어 악센트 무시)과 번역 검색, 같은 표제어의 다른 용례 |
+| 문법서 링크 | 분석 결과에서 Smyth, Allen & Greenough의 해당 절로 |
+| 국역본·읽을거리 | 한국어 번역본의 서점 검색 링크와 참고 문헌 |
+| 내보내기 | 인쇄용 화면(PDF 저장), EPUB |
+
+국역본과 참고 문헌은 `web/public/data/reading/<작품>.json`을 손으로 고칩니다. **확인한 서지만** 넣으세요.
+
 ## 승인제와 검토 상태
 
 | 역할 | 할 수 있는 것 | 되는 방법 |
@@ -59,6 +77,7 @@
 - 바뀔 건수를 먼저 보여 주고 확인을 받습니다.
 - 현재 번역이 그 사용자의 것인 단락은, 차단되지 않은 사람(또는 AI)의 가장 최근 판을 새 판으로 복원합니다. 없으면 미번역이 됩니다.
 - 그 뒤에 다른 사람이 덧고친 단락은 건드리지 않고 목록으로 알려 줍니다.
+- 그 사용자의 토론 댓글은 숨기고, 표기집에서 고친 항목은 직접 확인하도록 알려 줍니다.
 - 그 사용자가 한 검토 표시는 모두 풀리고 역할은 승인 대기가 됩니다.
 - 이력은 지워지지 않으므로 훼손 글도 이력에는 남습니다. 차단은 "관리" 화면에서 풀 수 있습니다.
 - `schema.sql`을 이미 실행한 DB라면 다시 한 번 실행하세요.
@@ -76,7 +95,7 @@
 > PROIEL과 Gorman 자료는 **비상업(CC BY-NC-SA)** 조건입니다. 광고·유료 서비스를 붙이려면 빼야 합니다.
 
 ```bash
-python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
+python pipeline/gloss.py apology --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
 ```
 
 | 언어 | 사전 | 출처 / 라이선스 |
@@ -101,6 +120,9 @@ python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI
 
 ## 작품 추가와 번역
 
+지금은 시험용으로 『소크라테스의 변명』 하나만 들어 있습니다. 나머지 네 작품(일리아스 1권, 선서, 갈리아 전기 1권,
+아이네이스 1권)은 "Keep only the Apology" 커밋을 `git revert`하면 돌아옵니다.
+
 `sources.json`에 항목을 추가합니다. `urn`은 [canonical-greekLit](https://github.com/PerseusDL/canonical-greekLit),
 [canonical-latinLit](https://github.com/PerseusDL/canonical-latinLit),
 [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek)의 `data/` 파일명에서 가져옵니다.
@@ -115,7 +137,11 @@ python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, �
 PDF 원문은 `python pipeline/ingest_pdf.py --help`를 보세요. 텍스트 레이어가 있어야 하며,
 **공개 배포가 허용된 자료만** 넣으세요.
 
-이미 DB에 올라간 단락의 원문은 `sync.py push`가 바꾸지 않습니다.
+이미 DB에 올라간 줄의 원문은 `sync.py push`가 바꾸지 않습니다.
+예전 방식(10행 묶음)으로 이미 올린 DB가 있다면, 사람의 수정이 쌓이기 전에 비우고 다시 올리세요.
+```sql
+truncate public.passages, public.revisions restart identity cascade;
+```
 
 ## 로컬 실행과 테스트
 
@@ -128,4 +154,4 @@ tests/run_schema_test.sh               # 로컬 PostgreSQL 필요 (버릴 수 �
 ## 저작권
 
 원문: Perseus Digital Library, Open Greek and Latin — CC BY-SA 4.0. 번역도 CC BY-SA 4.0으로 공개합니다.
-저장소의 예시 초벌은 검토되지 않은 AI 번역입니다.
+저장소의 예시 초벌(『소크라테스의 변명』 일부)은 검토되지 않은 AI 번역입니다.

@@ -19,6 +19,13 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 |---|---|
 | 작품 추가 | `sources.json` |
 | 원문 자르는 방식 | `pipeline/ingest.py` |
+| 영역 대조 | `pipeline/english.py`, `sources.json`의 `english*` |
+| 운율 분석 | `pipeline/meter.py` |
+| 표기집 초기값 | `web/public/data/glossary.json` (DB에 올린 뒤에는 "표기집" 화면에서) |
+| 국역본·읽을거리 | `web/public/data/reading/`, `web/src/bibliography.js` (서점 주소) |
+| 문법서 링크 | `web/src/grammar.js` |
+| 토론·검색·검토·표기집 화면 | `web/src/comments.js`, `search.js`, `review.js`, `glossary.js` |
+| 바로가기·보기 설정·여러 줄·내보내기 | `web/src/reading.js`, `bulk.js`, `export.js` |
 | 번역 지침·모델 | `pipeline/translate.py` (`SYSTEM`, `MODEL`) |
 | 낱말 뜻 지침 | `pipeline/gloss.py` |
 | 사전 추가 | `pipeline/dictionary.py`, `setup_lexicon.sh`, `web/src/lexicon.js` |

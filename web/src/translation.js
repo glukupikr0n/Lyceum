@@ -1,4 +1,4 @@
-// 단락 하나의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
+// 한 줄(운문 한 행, 산문 한 문장)의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
 import { login } from "./auth.js";
 import { db, history, save, setReviewed } from "./data.js";
 import { rollbackButton } from "./admin.js";
@@ -30,7 +30,7 @@ export function translationView(passage, refresh) {
   function show() {
     const rev = passage.rev;
     box.replaceChildren(
-      rev ? h("p", { class: "body" }, rev.body) : h("p", { class: "empty" }, "아직 번역이 없습니다."),
+      rev ? h("p", { class: "body" }, rev.body) : h("p", { class: "empty" }, "—"),
       rev?.notes ? h("p", { class: "notes" }, rev.notes) : "",
       h("div", { class: "meta" },
         rev && h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]),
@@ -46,8 +46,8 @@ export function translationView(passage, refresh) {
   }
 
   function edit(initial = passage.rev, comment = "") {
-    const body = h("textarea", { rows: 8, required: true, "aria-label": "번역문" });
-    const notes = h("textarea", { rows: 3, "aria-label": "주석" });
+    const body = h("textarea", { rows: 3, required: true, "aria-label": "번역문" });
+    const notes = h("textarea", { rows: 2, "aria-label": "주석" });
     const reason = h("input", { maxlength: 500, placeholder: "무엇을 왜 고쳤는지 (선택)", "aria-label": "수정 이유" });
     body.value = initial?.body ?? "";
     notes.value = initial?.notes ?? "";

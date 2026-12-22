@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const db = url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 60; // 한 쪽에 보이는 줄 수
 
 // revisions에서 profiles로 가는 길이 둘(작성자, 검토자)이라 외래키 이름을 적어야 한다.
 const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at," +
@@ -41,9 +41,74 @@ export async function loadWork(slug, page) {
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
   const { data, count } = check(await db.from("passages")
-    .select(`id,ref,seq,text,current_revision_id,rev:revisions!passages_current_fk(${REV})`, { count: "exact" })
+    .select(`id,ref,seq,text,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
+      { count: "exact" })
     .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1));
   return { work, passages: data, total: count };
+}
+
+// 작품의 모든 줄. textOnly면 번역 없이 원문만(바로가기·검색용).
+export async function allRows(slug, { textOnly = false } = {}) {
+  if (!db || textOnly) {
+    const safe = encodeURIComponent(slug);
+    const work = await cached(`data/${safe}.json`);
+    if (textOnly) return { work, rows: work.passages };
+    const drafts = await json(`data/drafts/${safe}.json`, {});
+    return { work, rows: work.passages.map((p) => ({ ...p, rev: drafts[p.ref] ? { body: drafts[p.ref].text, is_ai: true } : null })) };
+  }
+  const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
+  const rows = [];
+  for (let from = 0; ; from += 500) {
+    const { data } = check(await db.from("passages")
+      .select("ref,seq,text,rev:revisions!passages_current_fk(body,is_ai,reviewed_at)")
+      .eq("work_slug", slug).order("seq").range(from, from + 499));
+    rows.push(...data);
+    if (data.length < 500) return { work, rows };
+  }
+}
+
+export async function searchTranslations(query) {
+  if (!db) {
+    const found = [];
+    for (const work of await listWorks()) {
+      const drafts = await json(`data/drafts/${encodeURIComponent(work.slug)}.json`, {});
+      for (const [ref, d] of Object.entries(drafts)) {
+        if (d.text.includes(query)) found.push({ slug: work.slug, ref, text: d.text });
+      }
+    }
+    return found.slice(0, 100);
+  }
+  const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`; // LIKE의 특수 문자는 글자 그대로 찾는다
+  const { data } = check(await db.from("passages")
+    .select("work_slug,ref,rev:revisions!passages_current_fk!inner(body)")
+    .ilike("rev.body", pattern).order("work_slug").order("seq").limit(100));
+  return data.map((r) => ({ slug: r.work_slug, ref: r.ref, text: r.rev.body }));
+}
+
+export async function progress() {
+  if (db) return check(await db.from("work_progress").select("*")).data;
+  return Promise.all((await listWorks()).map(async (w) => {
+    const drafts = await json(`data/drafts/${encodeURIComponent(w.slug)}.json`, {});
+    return { slug: w.slug, total: w.count, translated: Object.keys(drafts).length, edited: 0, reviewed: 0 };
+  }));
+}
+
+// 사람이 고쳤지만 아직 검토하지 않은 줄.
+export async function reviewQueue() {
+  return check(await db.from("passages")
+    .select(`work_slug,ref,rev:revisions!passages_current_fk!inner(${REV})`)
+    .eq("rev.is_ai", false).is("rev.reviewed_at", null).order("work_slug").order("seq").limit(100)).data;
+}
+
+export async function listComments(passageId) {
+  return check(await db.from("comments")
+    .select("id,author_id,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
+    .eq("passage_id", passageId).order("id")).data;
+}
+
+export async function listGlossary() {
+  if (!db) return json("data/glossary.json", []);
+  return check(await db.from("glossary").select("id,lang,term,korean,note").order("lang").order("term").limit(1000)).data;
 }
 
 // 형태 분석과 사전은 배포할 때 만든 정적 파일이다 (pipeline/lexicon.py).
@@ -55,6 +120,10 @@ function cached(path) {
 export const wordForms = (slug) => cached(`data/lex/forms/${encodeURIComponent(slug)}.json`);
 export const wordContext = (slug) => cached(`data/lex/context/${encodeURIComponent(slug)}.json`);
 export const dictionaryShard = (lang, number) => cached(`data/lex/${lang}/${Number(number)}.json`);
+export const concordance = (lang) => cached(`data/lex/conc/${encodeURIComponent(lang)}.json`);
+export const readingList = (slug) => cached(`data/reading/${encodeURIComponent(slug)}.json`);
+export const englishRows = (slug) => cached(`data/english/${encodeURIComponent(slug)}.json`);
+export const meterRows = (slug) => cached(`data/meter/${encodeURIComponent(slug)}.json`);
 
 export async function history(passageId) {
   return check(await db.from("revisions").select(REV).eq("passage_id", passageId).order("id", { ascending: false })).data;
@@ -77,6 +146,10 @@ export const myStatus = () => rpc("my_status");
 export const listMembers = () => rpc("list_members");
 export const setRole = (id, role) => rpc("set_role", { p_user: id, p_role: role });
 export const setReviewed = (revisionId, reviewed) => rpc("set_reviewed", { p_revision: revisionId, p_reviewed: reviewed });
+export const addComment = (passage, body) => rpc("add_comment", { p_passage: passage, p_body: body });
+export const hideComment = (id) => rpc("hide_comment", { p_id: id });
+export const saveGlossary = (lang, term, korean, note) => rpc("save_glossary", { p_lang: lang, p_term: term, p_korean: korean, p_note: note });
+export const deleteGlossary = (id) => rpc("delete_glossary", { p_id: id });
 export const unblock = (id) => rpc("set_blocked", { p_user: id, p_blocked: false });
 export const rollbackUser = (id, dryRun) => rpc("rollback_user", { p_user: id, p_dry_run: dryRun });
 

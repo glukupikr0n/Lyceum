@@ -64,6 +64,10 @@ def push():
                 "p_work": work["slug"], "p_ref": ref, "p_body": draft["text"],
                 "p_notes": draft.get("notes", ""), "p_model": draft.get("model", "")}))
         print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새 초벌 {added}개")
+    terms = read_json(DATA / "glossary.json", [])
+    if terms:
+        # 사이트에서 이미 고친 표기는 덮어쓰지 않는다.
+        api("POST", "glossary", terms, "resolution=ignore-duplicates,return=minimal", on_conflict="lang,term")
 
 
 def export():
@@ -81,11 +85,27 @@ def export():
             row["author"] = (row.pop("profiles", None) or {}).get("display_name")
             row["reviewer"] = (row.pop("reviewer", None) or {}).get("display_name")
             by_passage.setdefault(row.pop("passage_id"), []).append(row)
-        write_json(ROOT / "translations" / f"{work['slug']}.json", {
-            **work,
-            "passages": [{"ref": p["ref"], "revisions": by_passage[p["id"]]} for p in passages if p["id"] in by_passage],
-        })
+        comments = {}
+        for row in select_all(
+                "comments", order="id", hidden_at="is.null",
+                select="id,passage_id,body,author_id,created_at,profiles!comments_author_id_fkey(display_name),"
+                       "passages!comments_passage_id_fkey!inner(work_slug)",
+                **{"passages.work_slug": f"eq.{work['slug']}"}):
+            row.pop("passages", None)
+            row["author"] = (row.pop("profiles", None) or {}).get("display_name")
+            comments.setdefault(row.pop("passage_id"), []).append(row)
+        rows = []
+        for p in passages:
+            if p["id"] in by_passage or p["id"] in comments:
+                row = {"ref": p["ref"], "revisions": by_passage.get(p["id"], [])}
+                if p["id"] in comments:
+                    row["comments"] = comments[p["id"]]
+                rows.append(row)
+        write_json(ROOT / "translations" / f"{work['slug']}.json", {**work, "passages": rows})
         print(f"{work['slug']}: 수정 이력 {len(history)}건 저장")
+    terms = select_all("glossary", select="lang,term,korean,note", order="lang,term")
+    if terms:  # 비어 있는 DB가 저장소의 표기집을 지우지 않게 한다
+        write_json(DATA / "glossary.json", terms)
 
 
 if __name__ == "__main__":

@@ -10,8 +10,8 @@ on:
         description: "작품 slug (sources.json)"
         required: true
       limit:
-        description: "번역할 최대 단락 수"
-        default: "30"
+        description: "번역할 최대 줄 수"
+        default: "120"
       gloss:
         description: "문맥상 낱말 뜻도 만들기 (추가 비용)"
         type: boolean

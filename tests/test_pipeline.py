@@ -7,29 +7,32 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-from ingest import parse_tei, raw_url, wanted  # noqa: E402
+from ingest import parse_tei, raw_url, split_sentences, wanted  # noqa: E402
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
 <div type="textpart" n="1"><head>H</head>%s</div></div></body></text></TEI>"""
 
 
 class IngestTest(unittest.TestCase):
-    def parse(self, inner):
-        return parse_tei((TEI % inner).encode())
+    def parse(self, inner, lang="lat"):
+        return parse_tei((TEI % inner).encode(), lang)
 
     def test_skips_notes_and_heads_and_joins_broken_words(self):
         got = self.parse('<p>Gal<lb break="no"/>\n  lia <note>주</note>est <del>omnis</del></p>')
         self.assertEqual(got, [{"ref": "1", "seq": 1, "text": "Gallia est [omnis]"}])
 
-    def test_verse_is_grouped_by_ten_lines(self):
-        got = self.parse("".join(f'<l n="{n}">v{n}</l>' for n in range(1, 13)))
-        self.assertEqual([p["ref"] for p in got], ["1.1-10", "1.11-12"])
+    def test_each_verse_line_is_one_row_and_missing_numbers_are_counted(self):
+        got = self.parse('<l n="5">a</l><l>b</l><l n="7a">c</l><l>d</l>')
+        self.assertEqual([(p["ref"], p["text"]) for p in got], [("1.5", "a"), ("1.6", "b"), ("1.7a", "c"), ("1.8", "d")])
 
-    def test_long_prose_is_split_without_loss(self):
-        text = " ".join(f"Sententia {n}." for n in range(300))
+    def test_prose_is_one_sentence_per_row_without_loss(self):
+        text = "Hi differunt. Gallos flumen dividit? M. Messala a. d. V. Kal. Apr. venit; et manet."
         got = self.parse(f"<p>{text}</p>")
-        self.assertGreater(len(got), 1)
+        self.assertEqual([p["ref"] for p in got], ["1#1", "1#2", "1#3"])
         self.assertEqual(" ".join(p["text"] for p in got), text)
+
+    def test_greek_question_mark_splits_but_raised_dot_does_not(self):
+        self.assertEqual(split_sentences("τίς εἶ; οὐκ οἶδα· ἐγὼ μέν.", "grc"), ["τίς εἶ;", "οὐκ οἶδα· ἐγὼ μέν."])
 
     def test_ref_filter_and_url(self):
         self.assertTrue(wanted("1.2", ["1"]))
