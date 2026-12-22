@@ -16,8 +16,9 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from betacode import APOSTROPHES, from_unicode, to_unicode
+from betacode import from_unicode, to_unicode
 from common import DATA, ROOT, read_json, write_json
+from context import CORPUS, GOLD, RELATIONS, align, estimate, frequencies, korean, read_treebank
 
 CACHE = Path(os.environ.get("LYCEUM_CACHE", ROOT / ".cache"))
 LEX = DATA / "lex"
@@ -185,6 +186,48 @@ def shard(key):
     return int.from_bytes(hashlib.sha1(key.encode()).digest()[:2], "big") % SHARDS
 
 
+def split_terms(parse):
+    """'1st person singular' -> ['1st person', 'singular']"""
+    return re.findall(r"\d\w\w person|future perfect|\S+", parse)
+
+
+def write_context(slug, lang, table, link):
+    """단락마다 본문 단어 순서대로 문맥 분석(없으면 null)을 쓴다."""
+    passages = read_json(DATA / f"{slug}.json")["passages"]
+    words = [(p["ref"], w) for p in passages for w in tokens(p["text"], lang)]
+    gold, source = {}, ""
+    if slug in GOLD:
+        path, kind, prefix, source = GOLD[slug]
+        gold = align([w for _, w in words], read_treebank(CACHE / "treebanks" / path, kind, prefix))
+    glosses = read_json(DATA / "gloss" / f"{slug}.json", {})
+    out, counts = {}, {"사람": 0, "빈도": 0, "AI": 0}
+    for position, (ref, word) in enumerate(words):
+        row = out.setdefault(ref, [])
+        index = len(row)
+        item = None
+        if position in gold:
+            t = gold[position]
+            item = {"kind": "gold", "source": source, "role": RELATIONS.get(t["relation"], ""), "head": t["head"]}
+            counts["사람"] += 1
+        elif found := estimate(word, table):
+            t, count, total = found
+            item = {"kind": "frequency", "count": count, "total": total}
+            counts["빈도"] += 1
+        if item:
+            item.update(lemma=t["lemma"], parse=" ".join(t["words"]), ko=korean(t["words"]), entries=link(t["lemma"]))
+        gloss = glosses.get(ref, {}).get(str(index))
+        if gloss and gloss["form"] == word:  # 원문이 바뀌면 옛 뜻풀이는 버린다
+            item = item or {"kind": "ai"}
+            item["gloss"] = gloss["gloss"]
+            if item["kind"] != "gold" and gloss.get("lemma"):
+                item.update(kind="ai", lemma=gloss["lemma"], parse=gloss["parse"], ko=gloss["ko"],
+                            entries=link(gloss["lemma"]))
+            counts["AI"] += 1
+        row.append(item)
+    write_json(LEX / "context" / f"{slug}.json", out)
+    print(f"  {slug}: 단어 {len(words)}개 중 " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+
+
 def main():
     if not (CACHE / "morpheus" / "bin" / "cruncher").exists():
         sys.exit("먼저 pipeline/setup_lexicon.sh 를 실행하세요.")
@@ -207,37 +250,55 @@ def main():
                 sys.exit(f"사전 파일이 없습니다: {files}")
 
         used, shards, results = {}, {}, {}
+
+        def link(lemma):
+            """표제어의 사전 항목 [[사전, 키, 조각]]. 처음 쓰는 항목은 그려서 모아 둔다."""
+            found = []
+            for name, index in indexes.items():
+                match, entries = find_entries(lemma, index, lang)
+                for position, (number, xml) in enumerate(entries):
+                    key = f"{name}:{match}{number}:{position}"
+                    if key not in used:
+                        try:
+                            used[key] = render_entry(xml, name in BETA_CODE)
+                        except ET.ParseError as error:
+                            print(f"사전 항목을 읽지 못함 {key}: {error}", file=sys.stderr)
+                            used[key] = None
+                        if used[key]:
+                            shards.setdefault(shard(key), {})[key] = used[key]
+                    if used[key]:
+                        found.append([name, key, shard(key)])
+            return found
+
         for word in unique:
             seen, items = set(), []
             for form in asked[word]:
                 for pos, lemma, features, dialect in analyses.get(form, []):
                     base = clean_lemma(lemma)[0]
+                    parse = expand(features)
                     item = {"lemma": to_unicode(base) if lang == "grc" else base,
-                            "pos": POS.get(pos, ""), "parse": expand(features), "dialect": dialect}
+                            "pos": POS.get(pos, ""), "parse": parse, "dialect": dialect,
+                            "ko": korean(split_terms(parse))}
                     signature = tuple(item.values())
                     if signature in seen:
                         continue
                     seen.add(signature)
-                    item["entries"] = []
-                    for name, index in indexes.items():
-                        match, entries = find_entries(lemma, index, lang)
-                        for position, (number, xml) in enumerate(entries):
-                            key = f"{name}:{match}{number}:{position}"
-                            if key not in used:
-                                try:
-                                    used[key] = render_entry(xml, name in BETA_CODE)
-                                except ET.ParseError as error:
-                                    print(f"사전 항목을 읽지 못함 {key}: {error}", file=sys.stderr)
-                                    used[key] = None
-                                if used[key]:
-                                    shards.setdefault(shard(key), {})[key] = used[key]
-                            if used[key]:
-                                item["entries"].append([name, key, shard(key)])
+                    item["entries"] = link(lemma)
                     items.append(item)
             results[word] = items
 
         for slug, forms in words.items():
             write_json(LEX / "forms" / f"{slug}.json", {w: results[w] for w in forms})
+
+        corpus = []
+        for pattern, kind in CORPUS[lang]:
+            for path in sorted((CACHE / "treebanks").glob(pattern)):
+                corpus += read_treebank(path, kind)
+        if not corpus:
+            sys.exit("트리뱅크가 없습니다. pipeline/setup_lexicon.sh 를 실행하세요.")
+        table = frequencies(corpus)
+        for slug in words:
+            write_context(slug, lang, table, link)
         for number, entries in shards.items():
             write_json(LEX / lang / f"{number}.json", entries)
         parsed = sum(1 for w in unique if results[w])

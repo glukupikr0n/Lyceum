@@ -51,6 +51,7 @@ function cached(path) {
   return cache.get(path);
 }
 export const wordForms = (slug) => cached(`data/lex/forms/${encodeURIComponent(slug)}.json`);
+export const wordContext = (slug) => cached(`data/lex/context/${encodeURIComponent(slug)}.json`);
 export const dictionaryShard = (lang, number) => cached(`data/lex/${lang}/${Number(number)}.json`);
 
 export async function history(passageId) {

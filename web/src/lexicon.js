@@ -1,5 +1,5 @@
 // 원문의 단어를 누르면 형태 분석과 사전 항목을 옆 창에 보여 준다.
-import { dictionaryShard, wordForms } from "./data.js";
+import { dictionaryShard, wordContext, wordForms } from "./data.js";
 import { h } from "./dom.js";
 
 // lexicon.py의 GREEK_WORD / LATIN_WORD와 같은 규칙.
@@ -14,13 +14,15 @@ const NAMES = {
 
 export function originalText(passage, work) {
   const parts = passage.text.split(PATTERNS[work.lang] ?? PATTERNS.lat);
-  // split의 홀수 번째 조각이 단어다.
-  return h("p", { class: "original", lang: work.lang }, parts.map((part, i) =>
-    i % 2 ? h("span", {
-      class: "w", role: "button", tabindex: 0,
-      onclick: () => lookup(work, part),
-      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lookup(work, part); } },
-    }, part) : part));
+  // split의 홀수 번째 조각이 단어다. 단락 안 순번으로 문맥 분석을 찾는다.
+  return h("p", { class: "original", lang: work.lang }, parts.map((part, i) => {
+    if (!(i % 2)) return part;
+    const open = () => lookup(work, part, passage.ref, (i - 1) / 2);
+    return h("span", {
+      class: "w", role: "button", tabindex: 0, onclick: open,
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } },
+    }, part);
+  }));
 }
 
 const panel = document.querySelector("#lexicon");
@@ -68,7 +70,50 @@ function entry(lang, name, key, number, open) {
   return details;
 }
 
-async function lookup(work, word) {
+const parseLine = (a) => [a.pos, a.parse, a.dialect && `(${a.dialect})`].filter(Boolean).join(" · ");
+
+function badge(found) {
+  if (found.kind === "gold") return h("span", { class: "badge" }, `사람이 분석 · ${found.source}`);
+  if (found.kind === "frequency") {
+    return h("span", { class: "badge ai" }, `추정 · 다른 본문에서 ${found.total}회 중 ${found.count}회`);
+  }
+  return h("span", { class: "badge ai" }, "AI 판별 (검토 전)");
+}
+
+// 사전들을 묶음마다 하나씩 그린다. 첫 사전만 펼쳐 둔다.
+function dictionaries(lang, entries, openFirst) {
+  return entries.map(([name, key, number], i) => entry(lang, name, key, number, openFirst && i === 0));
+}
+
+function inContext(work, found) {
+  return h("section", { class: "context" },
+    h("h3", {}, "이 문맥에서"),
+    found.gloss && h("p", { class: "gloss" }, found.gloss, h("small", {}, " — AI 뜻풀이 (검토 전)")),
+    found.lemma && [
+      h("p", {}, h("strong", { lang: work.lang }, found.lemma), " · ", found.ko),
+      h("p", { class: "notes", lang: "en" }, found.parse),
+      found.role && h("p", {}, `구문: ${found.role}`,
+        found.head && [" (지배어 ", h("span", { lang: work.lang }, found.head), ")"]),
+      badge(found),
+      dictionaries(work.lang, found.entries, true),
+    ]);
+}
+
+function allAnalyses(work, analyses, openFirst) {
+  const lemmas = new Map();
+  for (const a of analyses) {
+    if (!lemmas.has(a.lemma)) lemmas.set(a.lemma, { forms: [], entries: new Map() });
+    const group = lemmas.get(a.lemma);
+    group.forms.push(a);
+    for (const item of a.entries) group.entries.set(item[1], item);
+  }
+  return [...lemmas].map(([lemma, group], i) => h("section", {},
+    h("h3", { lang: work.lang }, lemma),
+    h("ul", {}, group.forms.map((f) => h("li", {}, f.ko, h("small", { lang: "en" }, ` ${parseLine(f)}`)))),
+    dictionaries(work.lang, [...group.entries.values()], openFirst && i === 0)));
+}
+
+async function lookup(work, word, ref, index) {
   const mine = ++ticket;
   const content = h("div", {}, h("p", {}, "불러오는 중…"));
   panel.replaceChildren(
@@ -77,32 +122,26 @@ async function lookup(work, word) {
   panel.hidden = false;
   panel.scrollTop = 0;
   try {
-    const analyses = (await wordForms(work.slug))?.[word];
+    const [forms, context] = await Promise.all([wordForms(work.slug), wordContext(work.slug)]);
     if (mine !== ticket) return;
-    if (!analyses?.length) {
-      content.replaceChildren(h("p", {}, "분석 결과가 없습니다."), links(work, word, []));
-      return;
+    const analyses = forms?.[word] ?? [];
+    const found = context?.[ref]?.[index];
+    const lemmas = new Set([found?.lemma, ...analyses.map((a) => a.lemma)].filter(Boolean));
+    let others = null;
+    if (analyses.length) {
+      // 문맥 분석이 있으면 나머지 후보는 접어 둔다.
+      others = found?.lemma
+        ? h("details", { class: "others" }, h("summary", {}, `가능한 형태 분석 전체 (${analyses.length})`),
+            allAnalyses(work, analyses, false))
+        : [h("p", { class: "notes" }, "이 단어는 문맥 판별이 없어 가능한 분석을 모두 보여 줍니다."),
+            allAnalyses(work, analyses, true)];
     }
-    const lemmas = new Map();
-    for (const a of analyses) {
-      if (!lemmas.has(a.lemma)) lemmas.set(a.lemma, { forms: [], entries: new Map() });
-      const group = lemmas.get(a.lemma);
-      group.forms.push(a);
-      for (const [name, key, number] of a.entries) group.entries.set(key, [name, key, number]);
-    }
-    let first = true;
-    content.replaceChildren(
-      h("p", { class: "notes" }, "가능한 분석을 모두 보여 줍니다. 이 문맥에서 어느 것인지는 가려 주지 않습니다."),
-      ...[...lemmas].map(([lemma, group]) => h("section", {},
-        h("h3", { lang: work.lang }, lemma),
-        h("ul", {}, group.forms.map((f) => h("li", { lang: "en" },
-          [f.pos, f.parse, f.dialect && `(${f.dialect})`].filter(Boolean).join(" · ")))),
-        [...group.entries.values()].map(([name, key, number]) => {
-          const open = first;
-          first = false;
-          return entry(work.lang, name, key, number, open);
-        }))),
-      links(work, word, [...lemmas.keys()]));
+    content.replaceChildren(...[
+      found && inContext(work, found),
+      others,
+      !found && !analyses.length && h("p", {}, "분석 결과가 없습니다."),
+      links(work, word, [...lemmas]),
+    ].flat(Infinity).filter(Boolean));
   } catch (error) {
     if (mine === ticket) content.replaceChildren(h("p", { class: "error" }, error.message));
   }

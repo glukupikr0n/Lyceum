@@ -52,7 +52,19 @@
 
 ## 단어 분석과 사전
 
-원문의 단어를 누르면 가능한 형태 분석과 사전 항목(영어, 용례·출전 포함)이 옆 창에 뜹니다.
+원문의 단어를 누르면 **그 문맥에서의 분석**(한국어·영어 문법 용어, 구문 관계)과 사전 항목(영어, 용례·출전 포함)이 옆 창에 뜹니다.
+
+| 표시 | 뜻 | 대상 |
+|---|---|---|
+| 사람이 분석 | 트리뱅크의 분석을 본문에 맞춰 붙임 | 일리아스 1권(Perseus AGLDT), 변명(Gorman), 갈리아 전기 1권(PROIEL) |
+| 추정 | 다른 본문에서 그 형태의 가장 흔한 분석 | 사람 분석이 없는 단어 |
+| AI 판별 / AI 뜻풀이 | Morpheus 후보 중 AI가 고름, 문맥상의 한국어 뜻 | `gloss.py`를 실행한 단락 |
+
+> PROIEL과 Gorman 자료는 **비상업(CC BY-NC-SA)** 조건입니다. 광고·유료 서비스를 붙이려면 빼야 합니다.
+
+```bash
+python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
+```
 
 | 언어 | 사전 | 출처 / 라이선스 |
 |---|---|---|
@@ -62,7 +74,7 @@
 | | Abbott-Smith (신약) | translatable-exegetical-tools, 퍼블릭 도메인 |
 | 라틴어 | Lewis & Short | PerseusDL/lexica, CC BY-SA |
 
-- 형태 분석은 [Morpheus](https://github.com/perseids-tools/morpheus)(MPL 2.0)를 직접 빌드해 미리 계산합니다. 문맥에 따른 판별은 하지 않습니다.
+- 가능한 형태 분석 전체는 [Morpheus](https://github.com/perseids-tools/morpheus)(MPL 2.0)를 직접 빌드해 미리 계산합니다.
 - Slater의 핀다로스 사전(1969)은 저작권 때문에 싣지 않고 Perseus 링크만 제공합니다.
 - 생성물(`web/public/data/lex/`)은 커밋하지 않고 배포 때 만듭니다. **작품을 추가하면 다시 배포해야** 새 단어가 분석됩니다.
 - 로컬에서 보려면 (git, curl, make, gcc, flex 필요, 약 400MB 내려받음):

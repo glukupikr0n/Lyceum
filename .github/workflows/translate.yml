@@ -8,6 +8,10 @@ on:
       limit:
         description: "번역할 최대 단락 수"
         default: "30"
+      gloss:
+        description: "문맥상 낱말 뜻도 만들기 (추가 비용)"
+        type: boolean
+        default: false
 permissions:
   contents: write
   actions: write
@@ -28,6 +32,14 @@ jobs:
       - name: 원문이 없으면 수집
         run: test -f "web/public/data/$SLUG.json" || python pipeline/ingest.py "$SLUG"
       - run: python pipeline/translate.py "$SLUG" --limit "$LIMIT"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: 낱말 뜻풀이 (선택)
+        if: inputs.gloss
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y flex
+          pipeline/setup_lexicon.sh && python pipeline/lexicon.py
+          python pipeline/gloss.py "$SLUG" --limit "$LIMIT"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - name: 초벌을 저장소에 커밋

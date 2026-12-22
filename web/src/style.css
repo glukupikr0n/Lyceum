@@ -52,3 +52,8 @@ summary { cursor:pointer; font-size:.9rem; font-weight:700; }
 .lx-b { color:var(--muted); font-size:.88em; }
 .links { display:flex; flex-wrap:wrap; gap:.8rem; font-size:.85rem; margin-top:1rem; }
 .lv1{margin-left:.6rem}.lv2{margin-left:1.2rem}.lv3{margin-left:1.8rem}.lv4{margin-left:2.4rem}.lv5{margin-left:3rem}
+.context { border:1px solid var(--line); border-radius:.5rem; padding:0 .8rem .8rem; margin-top:1rem; }
+.context p { margin:.3rem 0; }
+.gloss { font-size:1.15rem; }
+.gloss small, #lexicon li small { color:var(--muted); font-size:.78rem; }
+.others { margin-top:1rem; }
