@@ -300,6 +300,36 @@ do $$ begin
 end $$;
 reset role;
 
+-- ---------- 읽을거리 ----------
+update profiles set is_blocked = false, role = 'editor' where id = '00000000-0000-0000-0000-00000000000b';
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select add_resource('w', 'translation', '', '새 번역', '옮긴이', '출판사', '2024', '978-89-5733-668-7', '', '');
+select add_resource('w', 'further', '', '논문', '', '', '', '', '', 'https://example.org/a');
+select pg_temp.must_fail('select add_resource(''w'',''further'','''',''x'','''','''','''','''','''',''javascript:alert(1)'')', 'check constraint');
+select pg_temp.must_fail('select add_resource(''w'',''further'','''',''논문'','''','''','''','''','''','''')', 'duplicate');
+select pg_temp.must_fail('select require_editor()', 'permission denied');
+select pg_temp.must_fail('insert into resources (work_slug, kind, title) values (''w'', ''further'', ''x'')', 'permission denied');
+select add_resource_comment(id, '좋은 번역') from resources where title = '새 번역';
+do $$ begin
+  assert (select isbn = '9788957336687' from resources where title = '새 번역'), 'isbn is normalised';
+  assert (select grp = '기타' from resources where title = '논문');
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$
+declare done jsonb;
+begin
+  done := rollback_user('00000000-0000-0000-0000-00000000000b', false);
+  assert done ->> 'resources' = '2', done::text;
+  assert not exists (select 1 from resources) and not exists (select 1 from resource_comments), 'hidden after rollback';
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail('select add_resource_comment(1, ''x'')', 'blocked');
+reset role;
+set role anon;
+select pg_temp.must_fail('select add_resource_comment(1, ''x'')', 'permission denied');
+reset role;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace

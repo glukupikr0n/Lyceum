@@ -22,7 +22,7 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 영역 대조 | `pipeline/english.py`, `sources.json`의 `english*` |
 | 운율 분석 | `pipeline/meter.py` |
 | 표기집 초기값 | `web/public/data/glossary.json` (DB에 올린 뒤에는 "표기집" 화면에서) |
-| 국역본·읽을거리 | `web/public/data/reading/`, `web/src/bibliography.js` (서점 주소) |
+| 국역본·읽을거리 | `web/public/data/reading/`(기본 항목), `web/src/bibliography.js`(화면·서점 주소), `schema.sql`의 `resources` |
 | 문법서 링크 | `web/src/grammar.js` |
 | 주석·번역안·토론, 검색·검토·표기집 화면 | `web/src/comments.js`, `search.js`, `review.js`, `glossary.js` |
 | 이어 읽기, 핵심어(기본 낱말 목록), 알림, 인용·신고 | `web/src/flow.js`, `terms.js`, `inbox.js`, `actions.js` |
