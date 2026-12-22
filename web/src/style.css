@@ -57,3 +57,4 @@ summary { cursor:pointer; font-size:.9rem; font-weight:700; }
 .gloss { font-size:1.15rem; }
 .gloss small, #lexicon li small { color:var(--muted); font-size:.78rem; }
 .others { margin-top:1rem; }
+.badge.done { border-color:#3c7a4b; color:#3c7a4b; font-weight:600; }

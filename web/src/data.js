@@ -6,7 +6,9 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const db = url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
 export const PAGE_SIZE = 20;
 
-const REV = "id,body,notes,comment,is_ai,ai_model,created_at,author:profiles(id,display_name)";
+// revisions에서 profiles로 가는 길이 둘(작성자, 검토자)이라 외래키 이름을 적어야 한다.
+const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at," +
+  "author:profiles!revisions_author_id_fkey(id,display_name),reviewer:profiles!revisions_reviewed_by_fkey(id,display_name)";
 
 function check({ data, error, count }) {
   if (error) throw new Error(error.message);
@@ -71,8 +73,10 @@ export async function ensureProfile() {
 async function rpc(name, args) {
   return check(await db.rpc(name, args)).data;
 }
-export const isAdmin = () => rpc("is_admin");
-export const listBlocked = () => rpc("list_blocked");
+export const myStatus = () => rpc("my_status");
+export const listMembers = () => rpc("list_members");
+export const setRole = (id, role) => rpc("set_role", { p_user: id, p_role: role });
+export const setReviewed = (revisionId, reviewed) => rpc("set_reviewed", { p_revision: revisionId, p_reviewed: reviewed });
 export const unblock = (id) => rpc("set_blocked", { p_user: id, p_blocked: false });
 export const rollbackUser = (id, dryRun) => rpc("rollback_user", { p_user: id, p_dry_run: dryRun });
 

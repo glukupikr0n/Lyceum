@@ -3,7 +3,7 @@ import { rollbackButton } from "./admin.js";
 import { db, PAGE_SIZE, listWorks, loadWork, recent } from "./data.js";
 import { h } from "./dom.js";
 import { originalText } from "./lexicon.js";
-import { state, when, who } from "./state.js";
+import { state, statusOf, when, who } from "./state.js";
 import { translationView } from "./translation.js";
 
 export async function worksView() {
@@ -46,7 +46,8 @@ export async function recentView() {
       const { work, ref, seq } = r.passage;
       return h("li", {},
         h("a", { href: `#/w/${encodeURIComponent(work.slug)}/${Math.ceil(seq / PAGE_SIZE)}` }, `${work.title_ko} ${ref}`),
-        h("div", { class: "meta" }, h("span", { class: "badge" }, who(r)), h("time", {}, when(r.created_at))),
+        h("div", { class: "meta" }, h("span", { class: statusOf(r)[1] }, statusOf(r)[0]), h("span", {}, who(r)),
+          h("time", {}, when(r.created_at))),
         r.comment && h("p", { class: "comment" }, r.comment),
         rollbackButton(r));
     }))];

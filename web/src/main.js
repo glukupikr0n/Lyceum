@@ -3,10 +3,10 @@
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
 import { renderAuth } from "./auth.js";
-import { db, ensureProfile, isAdmin } from "./data.js";
+import { db, ensureProfile, myStatus } from "./data.js";
 import { h } from "./dom.js";
 import { closeLexicon } from "./lexicon.js";
-import { state } from "./state.js";
+import { canEdit, state } from "./state.js";
 import { recentView, workView, worksView } from "./views.js";
 
 // 다른 사이트가 이 화면을 액자(iframe)에 넣고 버튼을 누르게 속이는 공격을 막는다.
@@ -33,11 +33,19 @@ async function render() {
   }
 }
 
-if (!db) {
-  const banner = document.querySelector("#banner");
-  banner.hidden = false;
-  banner.textContent = "읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.";
+// 상단 안내문. null이면 숨긴다.
+function banner(text) {
+  const element = document.querySelector("#banner");
+  element.hidden = !text;
+  element.textContent = text ?? "";
 }
+
+function applyStatus({ role, admin, blocked }) {
+  Object.assign(state, { role, admin, blocked });
+  document.querySelector("#admin-link").hidden = !admin;
+}
+
+if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
 window.addEventListener("hashchange", () => { closeLexicon(); window.scrollTo(0, 0); render(); });
 window.addEventListener("beforeunload", (event) => { if (state.dirty > 0) event.preventDefault(); });
 
@@ -48,16 +56,18 @@ if (db) {
     state.user = next;
     renderAuth();
     if (changed) {
-      state.admin = false;
-      document.querySelector("#admin-link").hidden = true;
+      applyStatus({ role: "pending", admin: false, blocked: false });
+      banner(null);
     }
     // 콜백 안에서 바로 호출하면 supabase-js가 교착될 수 있어 미룬다.
     if (changed && state.user) setTimeout(async () => {
       try {
         await ensureProfile();
-        state.admin = await isAdmin(); // 화면 표시용. 권한은 DB가 다시 검사한다.
-        document.querySelector("#admin-link").hidden = !state.admin;
-        if (state.admin && state.dirty === 0) render();
+        const status = await myStatus(); // 화면 표시용. 권한은 DB가 다시 검사한다.
+        applyStatus(status);
+        banner(status.blocked ? "이 계정은 수정이 제한되어 있습니다."
+          : !canEdit() ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
+        if (state.dirty === 0) render();
       } catch (error) {
         console.warn(error.message);
       }

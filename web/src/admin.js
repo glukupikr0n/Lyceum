@@ -1,5 +1,5 @@
 // 관리자 화면과 "차단 + 전체 롤백" 버튼.
-import { listBlocked, rollbackUser, unblock } from "./data.js";
+import { listMembers, rollbackUser, setRole, unblock } from "./data.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
@@ -26,14 +26,44 @@ export function rollbackButton(rev) {
     && h("button", { class: "danger", onclick: () => rollback(rev.author) }, "차단 + 전체 롤백");
 }
 
+const ROLE_NAMES = { pending: "승인 대기", editor: "편집자", reviewer: "검토자" };
+
+async function change(action) {
+  try {
+    await action();
+    await state.render();
+  } catch (error) {
+    alert(explain(error));
+  }
+}
+
+function memberRow(m) {
+  const roleButton = (role, label) => h("button", { onclick: () => change(() => setRole(m.id, role)) }, label);
+  const actions = m.is_admin ? [h("span", { class: "badge" }, "관리자")]
+    : m.is_blocked ? [h("button", { onclick: () => change(() => unblock(m.id)) }, "차단 해제")]
+    : [
+        m.role === "pending" && roleButton("editor", "편집자로 승인"),
+        m.role !== "reviewer" && roleButton("reviewer", "검토자로"),
+        m.role === "reviewer" && roleButton("editor", "편집자로"),
+        m.role !== "pending" && roleButton("pending", "승인 취소"),
+        rollbackButton({ is_ai: false, author: m }),
+      ];
+  return h("li", {},
+    h("div", {}, h("strong", {}, m.display_name), ` ${m.email ?? ""}`),
+    h("small", {}, `${m.id} · 수정 ${m.edits}건`),
+    h("div", { class: "meta" }, actions));
+}
+
 export async function adminView() {
   if (!state.admin) return [h("p", {}, "관리자만 볼 수 있습니다.")];
-  const blocked = await listBlocked();
-  return [h("h1", {}, "차단한 사용자"),
-    h("p", { class: "lead" }, "차단을 풀어도 되돌린 번역은 그대로입니다. 필요하면 단락의 이력에서 복원하세요."),
-    blocked.length === 0 && h("p", {}, "차단한 사용자가 없습니다."),
-    h("ul", { class: "recent" }, blocked.map((b) => h("li", {}, `${b.display_name} `, h("small", {}, b.id), " ",
-      h("button", { onclick: async () => {
-        try { await unblock(b.id); await state.render(); } catch (error) { alert(explain(error)); }
-      } }, "차단 해제"))))];
+  const members = await listMembers();
+  const group = (title, rows) => h("section", {}, h("h2", {}, `${title} (${rows.length})`),
+    rows.length === 0 ? h("p", {}, "없습니다.") : h("ul", { class: "recent" }, rows.map(memberRow)));
+  const active = members.filter((m) => !m.is_blocked);
+  return [h("h1", {}, "회원 관리"),
+    h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
+    group("승인 대기", active.filter((m) => !m.is_admin && m.role === "pending")),
+    ...["reviewer", "editor"].map((role) => group(ROLE_NAMES[role], active.filter((m) => !m.is_admin && m.role === role))),
+    group("관리자", active.filter((m) => m.is_admin)),
+    group("차단", members.filter((m) => m.is_blocked))];
 }

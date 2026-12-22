@@ -71,13 +71,15 @@ def export():
         passages = select_all("passages", select="id,ref", work_slug=f"eq.{work['slug']}", order="seq")
         history = select_all(
             "revisions",
-            select="id,passage_id,parent_id,body,notes,comment,author_id,is_ai,ai_model,restored_from,created_at,"
-                   "profiles(display_name),passages!revisions_passage_id_fkey!inner(work_slug)",
+            select="id,passage_id,parent_id,body,notes,comment,author_id,is_ai,ai_model,restored_from,created_at,reviewed_at,"
+                   "profiles!revisions_author_id_fkey(display_name),"
+                   "reviewer:profiles!revisions_reviewed_by_fkey(display_name),passages!revisions_passage_id_fkey!inner(work_slug)",
             **{"passages.work_slug": f"eq.{work['slug']}"}, order="id")
         by_passage = {}
         for row in history:
             row.pop("passages", None)
             row["author"] = (row.pop("profiles", None) or {}).get("display_name")
+            row["reviewer"] = (row.pop("reviewer", None) or {}).get("display_name")
             by_passage.setdefault(row.pop("passage_id"), []).append(row)
         write_json(ROOT / "translations" / f"{work['slug']}.json", {
             **work,

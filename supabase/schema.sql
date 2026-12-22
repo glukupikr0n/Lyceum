@@ -57,6 +57,14 @@ create table if not exists public.revisions (
 );
 -- 롤백으로 복원한 판이면 원본 판의 id.
 alter table public.revisions add column if not exists restored_from bigint references public.revisions (id);
+-- 검토 상태는 "판"에 붙는다. 새로 고치면 새 판이 생기므로 검토 완료가 자동으로 풀린다.
+--   AI 초벌(is_ai) / 수정됨 / 검토 완료(reviewed_at이 있음)
+alter table public.revisions add column if not exists reviewed_by uuid references public.profiles (id);
+alter table public.revisions add column if not exists reviewed_at timestamptz;
+-- 역할: pending(승인 대기, 읽기만) / editor(수정) / reviewer(수정 + 검토). 관리자는 is_admin.
+alter table public.profiles add column if not exists role text not null default 'pending'
+  check (role in ('pending', 'editor', 'reviewer'));
+create index if not exists revisions_reviewer on public.revisions (reviewed_by);
 create index if not exists revisions_passage on public.revisions (passage_id, id desc);
 create index if not exists revisions_author on public.revisions (author_id, id desc);
 
@@ -91,18 +99,22 @@ alter table public.revisions enable row level security;
 
 revoke all on public.profiles, public.works, public.passages, public.revisions from anon, authenticated;
 grant select on public.works, public.passages, public.revisions to anon, authenticated;
--- 차단·관리자 여부는 공개하지 않는다.
+-- 역할·차단·관리자 여부는 공개하지 않는다. 이름은 수정이나 검토를 한 사람만 보인다.
 grant select (id, display_name) on public.profiles to anon, authenticated;
 grant all on public.profiles, public.works, public.passages, public.revisions to service_role;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles', 'works', 'passages', 'revisions'] loop
+  foreach t in array array['works', 'passages', 'revisions'] loop
     execute format('drop policy if exists public_read on public.%I', t);
     execute format('create policy public_read on public.%I for select using (true)', t);
   end loop;
 end $$;
+
+drop policy if exists public_read on public.profiles;
+create policy public_read on public.profiles for select using (
+  exists (select 1 from public.revisions r where r.author_id = profiles.id or r.reviewed_by = profiles.id));
 
 -- 사용자 수정. p_base는 편집을 시작할 때 보던 판. 그 사이 남이 고쳤으면 거절한다.
 create or replace function public.save_translation(
@@ -120,6 +132,10 @@ begin
   perform 1 from public.profiles where id = uid for update;
   if not exists (select 1 from public.profiles where id = uid and not is_blocked) then
     raise exception 'blocked';
+  end if;
+  -- 승인제: 관리자가 편집자 이상으로 승인한 사람만 저장할 수 있다.
+  if not exists (select 1 from public.profiles where id = uid and (is_admin or role in ('editor', 'reviewer'))) then
+    raise exception 'not_approved';
   end if;
   if coalesce(btrim(p_body), '') = '' then raise exception 'empty'; end if;
   if length(p_body) > 20000 or length(coalesce(p_notes, '')) > 20000
@@ -178,17 +194,66 @@ begin
   update public.profiles set is_blocked = p_blocked where id = p_user;
 end $$;
 
-create or replace function public.list_blocked() returns table (id uuid, display_name text)
+drop function if exists public.list_blocked();
+
+-- 로그인한 본인의 상태. 화면 표시용이며 권한 검사는 각 함수가 따로 한다.
+create or replace function public.my_status() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked)
+                   from public.profiles where id = auth.uid()),
+                  jsonb_build_object('role', 'pending', 'admin', false, 'blocked', false))
+$$;
+
+-- 관리자용 회원 목록. 이메일은 승인할 사람을 알아보기 위한 것으로, 관리자에게만 보인다.
+create or replace function public.list_members()
+returns table (id uuid, display_name text, email text, role text, is_admin boolean, is_blocked boolean, edits bigint)
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
-  return query select p.id, p.display_name from public.profiles p where p.is_blocked order by p.display_name;
+  return query
+    select p.id, p.display_name,
+           (select i.identity_data ->> 'email' from auth.identities i
+             where i.user_id = p.id and i.provider = 'google' limit 1),
+           p.role, p.is_admin, p.is_blocked,
+           (select count(*) from public.revisions r where r.author_id = p.id)
+      from public.profiles p order by p.created_at desc;
+end $$;
+
+create or replace function public.set_role(p_user uuid, p_role text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  update public.profiles set role = p_role where id = p_user;  -- 값은 테이블 check가 검사한다
+  if not found then raise exception 'no_user'; end if;
+end $$;
+
+-- 검토 완료 표시/취소. 현재 판만 검토할 수 있고, 자기가 쓴 판은 검토할 수 없다(관리자는 예외).
+create or replace function public.set_reviewed(p_revision bigint, p_reviewed boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  author uuid;
+begin
+  if not exists (select 1 from public.profiles
+                 where id = uid and not is_blocked and (is_admin or role = 'reviewer')) then
+    raise exception 'reviewer_required';
+  end if;
+  -- 단락을 잠가, 검토하는 사이에 다른 수정이 끼어들지 못하게 한다.
+  perform 1 from public.passages where current_revision_id = p_revision for update;
+  if not found then raise exception 'conflict'; end if;
+  select author_id into author from public.revisions where id = p_revision;
+  if p_reviewed and author = uid and not public.is_admin() then raise exception 'own_revision'; end if;
+  update public.revisions
+     set reviewed_by = case when p_reviewed then uid end,
+         reviewed_at = case when p_reviewed then now() end
+   where id = p_revision;
 end $$;
 
 -- 사용자를 차단하고 그 사람의 수정을 전부 되돌린다. p_dry_run이면 무엇이 바뀔지만 알려 준다.
 --  * 현재 판이 그 사용자의 것: 차단되지 않은 사람(또는 AI)의 가장 최근 판을 새 판으로 복원.
 --    그런 판이 없으면 미번역으로 되돌린다.
 --  * 그 뒤에 다른 사람이 고친 단락: 건드리지 않고 review 목록에 담는다.
+-- 그 사람이 한 검토 표시는 모두 풀고, 역할은 승인 대기로 내린다.
 -- 이력은 지우지 않는다.
 create or replace function public.rollback_user(p_user uuid, p_dry_run boolean default true) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -206,7 +271,8 @@ begin
   end if;
   if not exists (select 1 from public.profiles where id = p_user) then raise exception 'no_user'; end if;
   if not p_dry_run then
-    update public.profiles set is_blocked = true where id = p_user;
+    update public.profiles set is_blocked = true, role = 'pending' where id = p_user;
+    update public.revisions set reviewed_by = null, reviewed_at = null where reviewed_by = p_user;
   end if;
 
   for item in
@@ -243,9 +309,12 @@ begin
     else
       restored := restored + 1;
       if not p_dry_run then
-        insert into public.revisions (passage_id, parent_id, body, notes, comment, author_id, restored_from)
+        insert into public.revisions (passage_id, parent_id, body, notes, comment, author_id, restored_from,
+                                      reviewed_by, reviewed_at)
         values (item.id, item.current_revision_id, good.body, good.notes,
-                '차단 사용자 롤백: #' || good.id || ' 판 복원', auth.uid(), good.id)
+                '차단 사용자 롤백: #' || good.id || ' 판 복원', auth.uid(), good.id,
+                nullif(good.reviewed_by, p_user),
+                case when good.reviewed_by <> p_user then good.reviewed_at end)
         returning id into new_id;
         update public.passages set current_revision_id = new_id where id = item.id;
       end if;
@@ -257,8 +326,14 @@ end $$;
 -- ---------- 실행 권한: 함수마다 누가 부를 수 있는지 여기에 모두 적는다 ----------
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
-revoke execute on function public.list_blocked() from public, anon;
-grant execute on function public.list_blocked() to authenticated;
+revoke execute on function public.my_status() from public, anon;
+grant execute on function public.my_status() to authenticated;
+revoke execute on function public.list_members() from public, anon;
+grant execute on function public.list_members() to authenticated;
+revoke execute on function public.set_role(uuid, text) from public, anon;
+grant execute on function public.set_role(uuid, text) to authenticated;
+revoke execute on function public.set_reviewed(bigint, boolean) from public, anon;
+grant execute on function public.set_reviewed(bigint, boolean) to authenticated;
 revoke execute on function public.rollback_user(uuid, boolean) from public, anon;
 grant execute on function public.rollback_user(uuid, boolean) to authenticated;
 revoke execute on function public.ensure_profile() from public, anon;

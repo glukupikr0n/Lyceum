@@ -1,14 +1,31 @@
 // 단락 하나의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
 import { login } from "./auth.js";
-import { db, history, save } from "./data.js";
+import { db, history, save, setReviewed } from "./data.js";
 import { rollbackButton } from "./admin.js";
 import { diffWords } from "./diff.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
-import { state, when, who } from "./state.js";
+import { canEdit, canReview, state, statusOf, when, who } from "./state.js";
 
 export function translationView(passage, refresh) {
   const box = h("div", { class: "translation" });
+
+  async function review(reviewed) {
+    try {
+      await setReviewed(passage.current_revision_id, reviewed);
+      await refresh();
+    } catch (error) {
+      alert(explain(error, "검토 표시 실패"));
+    }
+  }
+
+  // 자기 판은 검토할 수 없다(관리자 제외). DB도 같은 규칙으로 거절한다.
+  function reviewButton(rev) {
+    if (!state.user || !canReview()) return null;
+    if (rev.reviewed_at) return h("button", { onclick: () => review(false) }, "검토 취소");
+    if (!state.admin && rev.author?.id === state.user.id) return null;
+    return h("button", { onclick: () => review(true) }, "검토 완료");
+  }
 
   function show() {
     const rev = passage.rev;
@@ -16,9 +33,14 @@ export function translationView(passage, refresh) {
       rev ? h("p", { class: "body" }, rev.body) : h("p", { class: "empty" }, "아직 번역이 없습니다."),
       rev?.notes ? h("p", { class: "notes" }, rev.notes) : "",
       h("div", { class: "meta" },
-        rev && h("span", { class: rev.is_ai ? "badge ai" : "badge" }, who(rev)),
+        rev && h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]),
+        rev && !rev.is_ai && h("span", {}, who(rev)),
         rev?.created_at && h("time", {}, when(rev.created_at)),
-        db && h("button", { onclick: () => (state.user ? edit() : login()) }, rev ? "수정" : "번역하기"),
+        rev?.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? "이름 없음"}`),
+        // 로그인 전에는 로그인으로 안내하고, 승인 전 계정에는 버튼을 숨긴다.
+        db && (!state.user || canEdit()) &&
+          h("button", { onclick: () => (state.user ? edit() : login()) }, rev ? "수정" : "번역하기"),
+        db && rev && reviewButton(rev),
         db && h("button", { onclick: showHistory }, "이력")),
     );
   }
@@ -60,13 +82,15 @@ export function translationView(passage, refresh) {
         h("ol", { class: "history" }, revisions.map((rev, i) => {
           const older = revisions[i + 1];
           return h("li", {},
-            h("div", { class: "meta" }, h("span", { class: rev.is_ai ? "badge ai" : "badge" }, who(rev)), h("time", {}, when(rev.created_at))),
+            h("div", { class: "meta" }, h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]), h("span", {}, who(rev)),
+              h("time", {}, when(rev.created_at)),
+              rev.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? "이름 없음"}`)),
             rev.comment && h("p", { class: "comment" }, rev.comment),
             h("p", { class: "body" }, older
               ? diffWords(older.body, rev.body).map((p) => h(p.type === "add" ? "ins" : p.type === "del" ? "del" : "span", {}, p.text))
               : rev.body),
             older && older.notes !== rev.notes && h("p", { class: "notes" }, `주석: ${rev.notes || "(삭제)"}`),
-            state.user && rev.id !== passage.current_revision_id && h("button", { onclick: () => edit(rev, `${when(rev.created_at)} ${who(rev)} 판으로 되돌림`) }, "이 판으로 되돌리기"),
+            state.user && canEdit() && rev.id !== passage.current_revision_id && h("button", { onclick: () => edit(rev, `${when(rev.created_at)} ${who(rev)} 판으로 되돌림`) }, "이 판으로 되돌리기"),
             rollbackButton(rev));
         })));
     } catch (error) {

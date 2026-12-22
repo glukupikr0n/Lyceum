@@ -1,6 +1,10 @@
 // DB 함수가 돌려주는 오류 이름(supabase/schema.sql의 raise exception) -> 화면 문구.
 const MESSAGES = {
   login_required: "로그인이 필요합니다.",
+  not_approved: "관리자의 승인을 받은 뒤에 수정할 수 있습니다.",
+  reviewer_required: "검토자만 할 수 있습니다.",
+  own_revision: "자신이 쓴 판은 검토할 수 없습니다.",
+  no_user: "없는 사용자입니다.",
   blocked: "이 계정은 수정이 제한되어 있습니다.",
   conflict: "그 사이에 다른 사람이 고쳤습니다. 입력한 글을 복사해 두고 새로고침한 뒤 다시 수정하세요.",
   empty: "번역문이 비어 있습니다.",
