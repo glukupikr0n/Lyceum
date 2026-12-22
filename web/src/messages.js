@@ -3,6 +3,7 @@ const MESSAGES = {
   login_required: "로그인이 필요합니다.",
   not_approved: "관리자의 승인을 받은 뒤에 수정할 수 있습니다.",
   reviewer_required: "검토자만 할 수 있습니다.",
+  not_yours: "지울 수 없는 댓글입니다.",
   own_revision: "자신이 쓴 판은 검토할 수 없습니다.",
   no_user: "없는 사용자입니다.",
   blocked: "이 계정은 수정이 제한되어 있습니다.",

@@ -1,6 +1,7 @@
 // 원문의 단어를 누르면 형태 분석과 사전 항목을 옆 창에 보여 준다.
-import { dictionaryShard, wordContext, wordForms } from "./data.js";
-import { h } from "./dom.js";
+import { allRows, concordance, dictionaryShard, wordContext, wordForms } from "./data.js";
+import { h, rowLink } from "./dom.js";
+import { grammarLinks } from "./grammar.js";
 
 // lexicon.py의 GREEK_WORD / LATIN_WORD와 같은 규칙.
 const PATTERNS = {
@@ -85,6 +86,34 @@ function dictionaries(lang, entries, openFirst) {
   return entries.map(([name, key, number], i) => entry(lang, name, key, number, openFirst && i === 0));
 }
 
+// 같은 표제어가 나오는 다른 줄. 펼칠 때에야 불러온다.
+function usages(lang, lemma) {
+  const body = h("ul", { class: "usages" });
+  const details = h("details", {}, h("summary", {}, `다른 용례: ${lemma}`), body);
+  let loaded = false;
+  details.addEventListener("toggle", async () => {
+    if (loaded || !details.open) return;
+    loaded = true;
+    try {
+      const found = (await concordance(lang))?.[lemma];
+      if (!found) return body.replaceChildren(h("li", {}, "용례 자료가 없습니다."));
+      const texts = new Map();
+      for (const slug of new Set(found.rows.map(([s]) => s))) {
+        const { work, rows } = await allRows(slug, { textOnly: true });
+        texts.set(slug, { title: work.title_ko, rows: new Map(rows.map((r) => [r.ref, r.text])) });
+      }
+      body.replaceChildren(h("li", { class: "notes" }, `모두 ${found.total}곳` + (found.total > found.rows.length ? ` 중 ${found.rows.length}곳` : "")),
+        ...found.rows.map(([slug, ref]) => h("li", {},
+          h("a", { href: rowLink(slug, ref), onclick: closeLexicon }, `${texts.get(slug).title} ${ref}`),
+          h("span", { lang }, ` ${texts.get(slug).rows.get(ref) ?? ""}`))));
+    } catch (error) {
+      loaded = false;
+      body.replaceChildren(h("li", { class: "error" }, error.message));
+    }
+  });
+  return details;
+}
+
 function inContext(work, found) {
   return h("section", { class: "context" },
     h("h3", {}, "이 문맥에서"),
@@ -95,6 +124,8 @@ function inContext(work, found) {
       found.role && h("p", {}, `구문: ${found.role}`,
         found.head && [" (지배어 ", h("span", { lang: work.lang }, found.head), ")"]),
       badge(found),
+      grammarLinks(work.lang, found.parse),
+      usages(work.lang, found.lemma),
       dictionaries(work.lang, found.entries, true),
     ]);
 }
@@ -110,6 +141,8 @@ function allAnalyses(work, analyses, openFirst) {
   return [...lemmas].map(([lemma, group], i) => h("section", {},
     h("h3", { lang: work.lang }, lemma),
     h("ul", {}, group.forms.map((f) => h("li", {}, f.ko, h("small", { lang: "en" }, ` ${parseLine(f)}`)))),
+    grammarLinks(work.lang, group.forms.map((f) => f.parse).join(" ")),
+    openFirst && usages(work.lang, lemma),
     dictionaries(work.lang, [...group.entries.values()], openFirst && i === 0)));
 }
 

@@ -7,6 +7,7 @@
     forms/<작품>.json    단어 형태 -> 가능한 분석 전체
     context/<작품>.json  단락별, 단어 순서대로의 문맥 분석 (context.py)
     <grc|lat>/<번호>.json 사전 항목을 256조각으로 나눈 것 (dictionary.py)
+    conc/<grc|lat>.json  표제어 -> 그 낱말이 나오는 줄 [[작품, ref]] (용례 검색)
 """
 import os
 import re
@@ -92,7 +93,7 @@ def split_terms(parse):
     return re.findall(r"\d\w\w person|future perfect|\S+", parse)
 
 
-def write_context(slug, lang, table, link):
+def write_context(slug, lang, table, link, uses):
     """단락마다 본문 단어 순서대로 문맥 분석(없으면 null)을 쓴다."""
     passages = read_json(DATA / f"{slug}.json")["passages"]
     words = [(p["ref"], w) for p in passages for w in tokens(p["text"], lang)]
@@ -125,6 +126,8 @@ def write_context(slug, lang, table, link):
                             entries=link(gloss["lemma"]))
             counts["AI"] += 1
         row.append(item)
+        if item and item.get("lemma"):
+            uses.setdefault(item["lemma"], {})[(slug, ref)] = True  # 순서를 지키는 집합
     write_json(LEX / "context" / f"{slug}.json", out)
     print(f"  {slug}: 단어 {len(words)}개 중 " + ", ".join(f"{k} {v}" for k, v in counts.items()))
 
@@ -198,8 +201,12 @@ def main():
         if not corpus:
             sys.exit("트리뱅크가 없습니다. pipeline/setup_lexicon.sh 를 실행하세요.")
         table = frequencies(corpus)
+        uses = {}
         for slug in words:
-            write_context(slug, lang, table, link)
+            write_context(slug, lang, table, link, uses)
+        # 흔한 낱말(관사 등)은 앞의 100곳만 싣고 전체 수를 적는다.
+        write_json(LEX / "conc" / f"{lang}.json",
+                   {lemma: {"total": len(rows), "rows": list(rows)[:100]} for lemma, rows in uses.items()})
         for number, entries in shards.items():
             write_json(LEX / lang / f"{number}.json", entries)
         parsed = sum(1 for w in unique if results[w])

@@ -10,7 +10,8 @@ async function rollback(author) {
     const plan = await rollbackUser(author.id, true);
     const ok = confirm(`${author.display_name} (${author.id})\n이 사용자를 차단하고 수정을 되돌립니다.\n\n` +
       `이전 판으로 복원: ${plan.restored}건\n미번역으로 비움: ${plan.cleared}건\n` +
-      `남이 덧고쳐 그대로 두는 단락: ${plan.review.length}건\n\n계속할까요?`);
+      `남이 덧고쳐 그대로 두는 단락: ${plan.review.length}건\n숨길 댓글: ${plan.comments}건\n` +
+      `직접 확인할 표기집 항목: ${plan.glossary.join(", ") || "없음"}\n\n계속할까요?`);
     if (!ok) return;
     const done = await rollbackUser(author.id, false);
     const list = done.review.map((r) => `${r.work} ${r.ref}`).join("\n");

@@ -1,0 +1,68 @@
+{
+ "translations": [
+  {
+   "translator": "천병희",
+   "title": "아이네이스",
+   "publisher": "숲",
+   "year": "2007",
+   "isbn": "",
+   "note": ""
+  },
+  {
+   "translator": "김남우",
+   "title": "아이네이스 1 (1–4권)",
+   "publisher": "열린책들",
+   "year": "2013",
+   "isbn": "",
+   "note": ""
+  },
+  {
+   "translator": "김남우",
+   "title": "아이네이스 2 (5–8권)",
+   "publisher": "열린책들",
+   "year": "2021",
+   "isbn": "",
+   "note": ""
+  },
+  {
+   "translator": "김남우",
+   "title": "아이네이스 3 (9–12권)",
+   "publisher": "열린책들",
+   "year": "2025",
+   "isbn": "",
+   "note": ""
+  }
+ ],
+ "further": [
+  {
+   "group": "주석서",
+   "cite": "R. G. Austin, P. Vergili Maronis Aeneidos Liber Primus (Oxford: Clarendon Press, 1971).",
+   "note": "",
+   "url": ""
+  },
+  {
+   "group": "주석서",
+   "cite": "R. T. Ganiban (ed.), Vergil: Aeneid Books 1–6 (Focus, 2012).",
+   "note": "",
+   "url": ""
+  },
+  {
+   "group": "고전적 연구",
+   "cite": "B. Otis, Virgil: A Study in Civilized Poetry (Oxford: Clarendon Press, 1963).",
+   "note": "",
+   "url": ""
+  },
+  {
+   "group": "고전적 연구",
+   "cite": "A. Parry, \"The Two Voices of Virgil's Aeneid\", Arion 2 (1963) 66–80.",
+   "note": "승리의 공적 목소리와 애도의 사적 목소리.",
+   "url": ""
+  },
+  {
+   "group": "고전적 연구",
+   "cite": "R. O. A. M. Lyne, Further Voices in Vergil's Aeneid (Oxford, 1987).",
+   "note": "",
+   "url": ""
+  }
+ ]
+}

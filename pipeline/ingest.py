@@ -15,6 +15,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 from common import ROOT, read_json, save_work
+from english import write_english
+from meter import write_meter
 
 TEI = "{http://www.tei-c.org/ns/1.0}"
 # 문장 끝: 구두점(뒤에 닫는 따옴표·괄호가 올 수 있다) 다음의 공백.
@@ -136,6 +138,11 @@ def ingest(source):
     meta.update(source_url=url, license="CC BY-SA 4.0")
     save_work(meta, passages)
     print(f"{source['slug']}: {len(passages)}개 단락")
+    if source.get("meter") == "hexameter":
+        done, total = write_meter(source["slug"], source["lang"], passages)
+        print(f"  운율: {total}행 중 {done}행 분석")
+    if source.get("english"):
+        print(f"  영역본: {write_english(source, passages)}덩어리")
 
 
 if __name__ == "__main__":

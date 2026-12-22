@@ -1,11 +1,19 @@
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   views.js 목록·본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
+//   reading.js 바로가기·영역·운율 | bulk.js 여러 줄 편집 | comments.js 토론
+//   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
 import { renderAuth } from "./auth.js";
+import { readingView } from "./bibliography.js";
 import { db, ensureProfile, myStatus } from "./data.js";
 import { h } from "./dom.js";
+import { printView } from "./export.js";
+import { glossaryView } from "./glossary.js";
 import { closeLexicon } from "./lexicon.js";
+import { reviewView } from "./review.js";
+import { searchView } from "./search.js";
+import { setupTheme } from "./theme.js";
 import { canEdit, state } from "./state.js";
 import { recentView, workView, worksView } from "./views.js";
 
@@ -18,16 +26,38 @@ if (window.top !== window.self) {
 
 const app = document.querySelector("#app");
 
+// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/search[/<말>] · #/glossary · #/review · #/recent · #/admin
+function route() {
+  const [, name, first, second, third] = location.hash.split("/");
+  const decode = (part) => decodeURIComponent(part ?? "");
+  if (name === "w" && first) {
+    return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
+  }
+  if (name === "reading" && first) return readingView(decode(first));
+  if (name === "print" && first) return printView(decode(first));
+  if (name === "search") return searchView(decode(first));
+  if (name === "glossary") return glossaryView();
+  if (name === "review") return reviewView();
+  if (name === "recent") return recentView();
+  return name === "admin" ? adminView() : worksView();
+}
+
 let ticket = 0;
+let shown = "";
 async function render() {
   const mine = ++ticket;
-  const [, route, slug, page] = location.hash.split("/");
   try {
-    const view = route === "w" && slug ? await workView(decodeURIComponent(slug), Math.max(1, Number(page) || 1))
-      : route === "recent" ? await recentView() : route === "admin" ? await adminView() : await worksView();
+    const view = await route();
     if (mine !== ticket) return; // 늦게 도착한 이전 화면은 버린다
     state.dirty = 0;
     app.replaceChildren(...view.flat().filter(Boolean));
+    // 주소가 바뀌었을 때만 화면을 옮긴다. 저장 뒤 다시 그릴 때는 읽던 자리를 지킨다.
+    if (shown !== location.hash) {
+      shown = location.hash;
+      const target = app.querySelector(".target");
+      if (target) target.scrollIntoView({ block: "center" });
+      else window.scrollTo(0, 0);
+    }
   } catch (error) {
     if (mine === ticket) app.replaceChildren(h("p", { class: "error" }, `오류: ${error.message}`));
   }
@@ -46,7 +76,8 @@ function applyStatus({ role, admin, blocked }) {
 }
 
 if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
-window.addEventListener("hashchange", () => { closeLexicon(); window.scrollTo(0, 0); render(); });
+window.addEventListener("hashchange", () => { closeLexicon(); render(); });
+setupTheme(document.querySelector("#theme"));
 window.addEventListener("beforeunload", (event) => { if (state.dirty > 0) event.preventDefault(); });
 
 if (db) {

@@ -82,7 +82,7 @@ set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 do $$
 declare base bigint := 2;
 begin
-  for i in 1..29 loop base := save_translation(1, 'v' || i, '', '', base); end loop;
+  for i in 1..149 loop base := save_translation(1, 'v' || i, '', '', base); end loop;
   begin
     perform save_translation(1, 'over', '', '', base);
     assert false, 'rate limit missing';
@@ -201,4 +201,57 @@ do $$ begin
   assert exists (select 1 from profiles where display_name = '병');
 end $$;
 reset role;
+-- ---------- 토론, 표기집, 진행률 ----------
+update profiles set is_blocked = false;
+update profiles set role = 'editor' where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select add_comment(id, '을의 댓글') from passages where ref = '5';
+select add_comment(id, '을의 댓글 2') from passages where ref = '5';
+select pg_temp.must_fail('select add_comment(id, '' '') from passages where ref = ''5''', 'empty');
+select pg_temp.must_fail('select add_comment(id, repeat(''x'', 2001)) from passages where ref = ''5''', 'too_long');
+select pg_temp.must_fail('insert into comments (passage_id, author_id, body) select id, auth.uid(), ''x'' from passages limit 1', 'permission denied');
+select pg_temp.must_fail('update comments set body = ''위조''', 'permission denied');
+-- 편집자는 표기집을 고칠 수 없다.
+select pg_temp.must_fail('select save_glossary(''lat'', ''Roma'', ''로마'', '''')', 'reviewer_required');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+select pg_temp.must_fail('select hide_comment(min(id)) from comments', 'not_yours');
+select add_comment(id, '병의 댓글') from passages where ref = '5';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select hide_comment(min(id)) from comments;
+do $$ begin assert (select count(*) from comments) = 2, 'hidden comment is not readable'; end $$;
+reset role;
+update profiles set role = 'reviewer' where id = '00000000-0000-0000-0000-00000000000b';
+set role authenticated;
+select save_glossary('lat', 'Roma', '로마', '');
+select save_glossary('lat', 'Roma', '로마시', '고침');
+do $$ begin assert (select korean from glossary where term = 'Roma') = '로마시'; end $$;
+select pg_temp.must_fail('insert into glossary (lang, term, korean) values (''lat'', ''a'', ''b'')', 'permission denied');
+select pg_temp.must_fail('select updated_by from glossary', 'permission denied');
+select pg_temp.must_fail('select save_glossary(''eng'', ''a'', ''b'', '''')', 'check constraint');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$
+declare done jsonb;
+begin
+  done := rollback_user('00000000-0000-0000-0000-00000000000b', false);
+  assert done ->> 'comments' = '1' and done -> 'glossary' = '["Roma"]', done::text;
+  assert (select count(*) from comments) = 1, 'blocked user comments are hidden';
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail('select add_comment(id, ''x'') from passages where ref = ''5''', 'blocked');
+select pg_temp.must_fail('select delete_glossary(id) from glossary', 'reviewer_required');
+reset role;
+set role anon;
+do $$ begin
+  assert (select count(*) from comments) = 1;
+  assert (select count(*) from glossary) = 1;
+  assert (select total >= translated and translated >= edited from work_progress where slug = 'w');
+end $$;
+select pg_temp.must_fail('select add_comment(1, ''x'')', 'permission denied');
+reset role;
+do $$ begin
+  assert not exists (
+    select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
+      and has_function_privilege('anon', p.oid, 'execute')), 'anon can execute a function';
+end $$;
 \echo SCHEMA TESTS PASSED

@@ -1,0 +1,86 @@
+{
+ "translations": [
+  {
+   "translator": "강철웅",
+   "title": "소크라테스의 변명",
+   "publisher": "아카넷 (정암고전총서)",
+   "year": "2020",
+   "isbn": "9788957336687",
+   "note": ""
+  },
+  {
+   "translator": "천병희",
+   "title": "소크라테스의 변론 / 크리톤 / 파이돈",
+   "publisher": "숲",
+   "year": "2017",
+   "isbn": "9788991290754",
+   "note": ""
+  },
+  {
+   "translator": "천병희",
+   "title": "플라톤전집 1: 소크라테스의 변론 / 크리톤 / 파이돈 / 향연",
+   "publisher": "숲",
+   "year": "2012",
+   "isbn": "9788991290464",
+   "note": ""
+  },
+  {
+   "translator": "박종현",
+   "title": "에우티프론, 소크라테스의 변론, 크리톤, 파이돈",
+   "publisher": "서광사",
+   "year": "2003",
+   "isbn": "9788930606202",
+   "note": ""
+  }
+ ],
+ "further": [
+  {
+   "group": "주석서",
+   "cite": "J. Burnet, Plato's Euthyphro, Apology of Socrates, and Crito (Oxford: Clarendon Press, 1924).",
+   "note": "원문과 주석. 오랫동안 기본이 된 판.",
+   "url": ""
+  },
+  {
+   "group": "주석서",
+   "cite": "E. de Strycker & S. R. Slings, Plato's Apology of Socrates: A Literary and Philosophical Study with a Running Commentary (Leiden: Brill, 1994).",
+   "note": "문학·철학 연구와 행 단위 주석.",
+   "url": ""
+  },
+  {
+   "group": "고전적 연구",
+   "cite": "C. D. C. Reeve, Socrates in the Apology (Indianapolis: Hackett, 1989).",
+   "note": "",
+   "url": ""
+  },
+  {
+   "group": "고전적 연구",
+   "cite": "T. C. Brickhouse & N. D. Smith, Socrates on Trial (1989).",
+   "note": "재판의 역사적 배경과 변론의 논증.",
+   "url": ""
+  },
+  {
+   "group": "고전적 연구",
+   "cite": "I. F. Stone, The Trial of Socrates (Boston: Little, Brown, 1988).",
+   "note": "소크라테스에게 비판적인 정치적 해석. 학계의 반론도 함께 읽으세요.",
+   "url": ""
+  },
+  {
+   "group": "최근 연구",
+   "cite": "J. Gerbasi, American Journal of Philology (2025).",
+   "note": "기원전 403년 사면령의 맥락에서 『변명』을 읽는다.",
+   "url": "https://muse.jhu.edu/article/953883"
+  },
+  {
+   "group": "최근 연구",
+   "cite": "A. Culbreth, \"Socratic Hope in Plato's Apology\", Apeiron.",
+   "note": "희망과 죽음의 두려움.",
+   "url": "https://www.degruyterbrill.com/document/doi/10.1515/apeiron-2025-0110/html"
+  },
+  {
+   "group": "최근 연구",
+   "cite": "M. Filliou Vasilescu, \"An Aporetic Reading of the Apology\", Conatus (2025).",
+   "note": "정의(δίκη)의 난문으로 읽기.",
+   "url": "https://ejournals.epublishing.ekt.gr/index.php/Conatus/article/view/39780"
+  }
+ ]
+}

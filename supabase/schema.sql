@@ -9,7 +9,8 @@
 --   4. security definer 함수에는 set search_path = '' 를 붙이고 이름을 public.xxx 로 쓴다.
 --   5. 고친 뒤에는 tests/run_schema_test.sh 를 실행한다.
 --
--- 테이블: profiles(사용자) - works(작품) - passages(단락, 현재 판을 가리킴) - revisions(모든 판)
+-- 테이블: profiles(사용자) - works(작품) - passages(한 줄, 현재 판을 가리킴) - revisions(모든 판)
+--         comments(줄별 토론) - glossary(용어·고유명사 표기집)
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id),
@@ -73,6 +74,31 @@ do $$ begin
     foreign key (current_revision_id) references public.revisions (id);
 exception when duplicate_object then null; end $$;
 
+-- 줄별 토론. 지우면 숨길 뿐(hidden_at) 남겨 둔다.
+create table if not exists public.comments (
+  id bigint generated always as identity primary key,
+  passage_id bigint not null references public.passages (id) on delete cascade,
+  author_id uuid not null references public.profiles (id),
+  body text not null,
+  created_at timestamptz not null default now(),
+  hidden_at timestamptz,
+  hidden_by uuid references public.profiles (id)
+);
+create index if not exists comments_passage on public.comments (passage_id, id);
+create index if not exists comments_author on public.comments (author_id, created_at);
+
+-- 표기집. 여기 적힌 표기는 AI 초벌에도 반영되므로 검토자와 관리자만 고친다.
+create table if not exists public.glossary (
+  id bigint generated always as identity primary key,
+  lang text not null check (lang in ('grc', 'lat')),
+  term text not null check (length(term) between 1 and 80),
+  korean text not null check (length(korean) between 1 and 80),
+  note text not null default '' check (length(note) <= 300),
+  updated_by uuid references public.profiles (id),
+  updated_at timestamptz not null default now(),
+  unique (lang, term)
+);
+
 -- 구글로 로그인한 계정만 프로필(=수정 권한)을 얻는다. 화면이 아니라 DB에서 강제한다.
 -- 이름은 사용자가 바꿀 수 있는 user_metadata가 아니라 구글이 준 identity_data에서 가져온다.
 drop trigger if exists on_auth_user_created on auth.users;
@@ -96,10 +122,34 @@ alter table public.profiles enable row level security;
 alter table public.works enable row level security;
 alter table public.passages enable row level security;
 alter table public.revisions enable row level security;
+alter table public.comments enable row level security;
+alter table public.glossary enable row level security;
 
 revoke all on public.profiles, public.works, public.passages, public.revisions from anon, authenticated;
 grant select on public.works, public.passages, public.revisions to anon, authenticated;
--- 역할·차단·관리자 여부는 공개하지 않는다. 이름은 수정이나 검토를 한 사람만 보인다.
+revoke all on public.comments, public.glossary from anon, authenticated;
+-- 숨긴 댓글은 행 자체가 안 보이므로(아래 policy) 열은 모두 읽게 한다. 댓글 수 세기에 필요하다.
+grant select on public.comments to anon, authenticated;
+grant select (id, lang, term, korean, note, updated_at) on public.glossary to anon, authenticated;
+grant all on public.comments, public.glossary to service_role;
+drop policy if exists public_read on public.comments;
+create policy public_read on public.comments for select using (hidden_at is null);
+drop policy if exists public_read on public.glossary;
+create policy public_read on public.glossary for select using (true);
+
+-- 작품별 진행률. security_invoker: 보는 사람의 권한으로 읽는다.
+create or replace view public.work_progress with (security_invoker = true) as
+  select p.work_slug as slug,
+         count(*) as total,
+         count(r.id) as translated,
+         count(*) filter (where not r.is_ai) as edited,
+         count(r.reviewed_at) as reviewed
+    from public.passages p left join public.revisions r on r.id = p.current_revision_id
+   group by p.work_slug;
+revoke all on public.work_progress from anon, authenticated;
+grant select on public.work_progress to anon, authenticated, service_role;
+
+-- 역할·차단·관리자 여부는 공개하지 않는다. 이름은 수정·검토·토론을 한 사람만 보인다.
 grant select (id, display_name) on public.profiles to anon, authenticated;
 grant all on public.profiles, public.works, public.passages, public.revisions to service_role;
 
@@ -114,7 +164,8 @@ end $$;
 
 drop policy if exists public_read on public.profiles;
 create policy public_read on public.profiles for select using (
-  exists (select 1 from public.revisions r where r.author_id = profiles.id or r.reviewed_by = profiles.id));
+  exists (select 1 from public.revisions r where r.author_id = profiles.id or r.reviewed_by = profiles.id)
+  or exists (select 1 from public.comments c where c.author_id = profiles.id));
 
 -- 사용자 수정. p_base는 편집을 시작할 때 보던 판. 그 사이 남이 고쳤으면 거절한다.
 create or replace function public.save_translation(
@@ -142,9 +193,9 @@ begin
      or length(coalesce(p_comment, '')) > 500 then
     raise exception 'too_long';
   end if;
-  -- 대량 훼손을 늦추는 제한: 10분에 30건.
+  -- 대량 훼손을 늦추는 제한: 10분에 150건. 줄 단위 편집(한 번에 20줄)에 맞춘 값이다.
   if (select count(*) from public.revisions
-      where author_id = uid and restored_from is null and created_at > now() - interval '10 minutes') >= 30 then
+      where author_id = uid and restored_from is null and created_at > now() - interval '10 minutes') >= 150 then
     raise exception 'rate_limited';
   end if;
 
@@ -249,11 +300,71 @@ begin
    where id = p_revision;
 end $$;
 
+-- 댓글. 승인된 사람만 쓴다.
+create or replace function public.add_comment(p_passage bigint, p_body text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  new_id bigint;
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  perform 1 from public.profiles where id = uid for update;
+  if not exists (select 1 from public.profiles where id = uid and not is_blocked) then raise exception 'blocked'; end if;
+  if not exists (select 1 from public.profiles where id = uid and (is_admin or role in ('editor', 'reviewer'))) then
+    raise exception 'not_approved';
+  end if;
+  if coalesce(btrim(p_body), '') = '' then raise exception 'empty'; end if;
+  if length(p_body) > 2000 then raise exception 'too_long'; end if;
+  if (select count(*) from public.comments where author_id = uid and created_at > now() - interval '10 minutes') >= 20 then
+    raise exception 'rate_limited';
+  end if;
+  if not exists (select 1 from public.passages where id = p_passage) then raise exception 'no_passage'; end if;
+  insert into public.comments (passage_id, author_id, body) values (p_passage, uid, p_body) returning id into new_id;
+  return new_id;
+end $$;
+
+-- 댓글 숨기기: 쓴 사람 또는 관리자.
+create or replace function public.hide_comment(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.comments set hidden_at = now(), hidden_by = auth.uid()
+   where id = p_id and hidden_at is null
+     and (public.is_admin() or (author_id = auth.uid()
+          and exists (select 1 from public.profiles where id = auth.uid() and not is_blocked)));
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+
+-- 표기집 저장(같은 언어·원어가 있으면 고침)과 삭제.
+create or replace function public.save_glossary(p_lang text, p_term text, p_korean text, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.profiles
+                 where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer')) then
+    raise exception 'reviewer_required';
+  end if;
+  insert into public.glossary (lang, term, korean, note, updated_by)
+  values (p_lang, btrim(p_term), btrim(p_korean), coalesce(btrim(p_note), ''), auth.uid())
+  on conflict (lang, term) do update
+    set korean = excluded.korean, note = excluded.note, updated_by = excluded.updated_by, updated_at = now();
+end $$;
+
+create or replace function public.delete_glossary(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.profiles
+                 where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer')) then
+    raise exception 'reviewer_required';
+  end if;
+  delete from public.glossary where id = p_id;
+end $$;
+
 -- 사용자를 차단하고 그 사람의 수정을 전부 되돌린다. p_dry_run이면 무엇이 바뀔지만 알려 준다.
 --  * 현재 판이 그 사용자의 것: 차단되지 않은 사람(또는 AI)의 가장 최근 판을 새 판으로 복원.
 --    그런 판이 없으면 미번역으로 되돌린다.
 --  * 그 뒤에 다른 사람이 고친 단락: 건드리지 않고 review 목록에 담는다.
--- 그 사람이 한 검토 표시는 모두 풀고, 역할은 승인 대기로 내린다.
+-- 그 사람이 한 검토 표시는 모두 풀고, 댓글은 숨기고, 역할은 승인 대기로 내린다.
+-- 그 사람이 고친 표기집 항목은 이전 값이 남지 않으므로 목록(glossary)으로 알려 사람이 확인한다.
 -- 이력은 지우지 않는다.
 create or replace function public.rollback_user(p_user uuid, p_dry_run boolean default true) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -264,13 +375,18 @@ declare
   restored int := 0;
   cleared int := 0;
   review jsonb := '[]';
+  talk int;
+  terms jsonb;
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
   if exists (select 1 from public.profiles where id = p_user and is_admin) then
     raise exception 'cannot_rollback_admin';
   end if;
   if not exists (select 1 from public.profiles where id = p_user) then raise exception 'no_user'; end if;
+  select count(*) into talk from public.comments where author_id = p_user and hidden_at is null;
+  select coalesce(jsonb_agg(term order by term), '[]') into terms from public.glossary where updated_by = p_user;
   if not p_dry_run then
+    update public.comments set hidden_at = now(), hidden_by = auth.uid() where author_id = p_user and hidden_at is null;
     update public.profiles set is_blocked = true, role = 'pending' where id = p_user;
     update public.revisions set reviewed_by = null, reviewed_at = null where reviewed_by = p_user;
   end if;
@@ -320,7 +436,8 @@ begin
       end if;
     end if;
   end loop;
-  return jsonb_build_object('restored', restored, 'cleared', cleared, 'review', review);
+  return jsonb_build_object('restored', restored, 'cleared', cleared, 'review', review,
+                            'comments', talk, 'glossary', terms);
 end $$;
 
 -- ---------- 실행 권한: 함수마다 누가 부를 수 있는지 여기에 모두 적는다 ----------
@@ -344,3 +461,11 @@ revoke execute on function public.add_ai_draft(text, text, text, text, text) fro
 grant execute on function public.add_ai_draft(text, text, text, text, text) to service_role;
 revoke execute on function public.set_blocked(uuid, boolean) from public, anon;
 grant execute on function public.set_blocked(uuid, boolean) to authenticated;
+revoke execute on function public.add_comment(bigint, text) from public, anon;
+grant execute on function public.add_comment(bigint, text) to authenticated;
+revoke execute on function public.hide_comment(bigint) from public, anon;
+grant execute on function public.hide_comment(bigint) to authenticated;
+revoke execute on function public.save_glossary(text, text, text, text) from public, anon;
+grant execute on function public.save_glossary(text, text, text, text) to authenticated;
+revoke execute on function public.delete_glossary(bigint) from public, anon;
+grant execute on function public.delete_glossary(bigint) to authenticated;

@@ -1,7 +1,9 @@
 :root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; }
+/* 어둡게: 기기 설정을 따르거나(자동), 버튼으로 고른다. */
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; }
+  :root:not([data-theme="light"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
 }
+:root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 "Noto Serif KR","Noto Serif","EB Garamond",serif; }
 a { color:var(--accent); }
@@ -73,7 +75,51 @@ summary { cursor:pointer; font-size:.9rem; font-weight:700; }
 .lv1{margin-left:.6rem}.lv2{margin-left:1.2rem}.lv3{margin-left:1.8rem}.lv4{margin-left:2.4rem}.lv5{margin-left:3rem}
 .context { border:1px solid var(--line); border-radius:.5rem; padding:0 .8rem .8rem; margin-top:1rem; }
 .context p { margin:.3rem 0; }
+main .links { margin:.3rem 0 0; }
 .gloss { font-size:1.15rem; }
 .gloss small, #lexicon li small { color:var(--muted); font-size:.78rem; }
 .others { margin-top:1rem; }
 .badge.done { border-color:#3c7a4b; color:#3c7a4b; font-weight:600; }
+
+/* ---------- 읽기 도구 ---------- */
+.toolbar, .jump { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.toolbar { margin:.5rem 0; }
+.jump input { width:14rem; margin:0; padding:.2rem .5rem; }
+select { font:inherit; font-size:.85rem; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:.3rem; padding:.2rem; }
+button[aria-pressed="true"] { background:var(--line); font-weight:700; }
+.side { display:flex; flex-direction:column; align-items:flex-start; gap:.1rem; }
+.side .ref { text-decoration:none; }
+.talk { font-size:.72rem; padding:0 .4rem; }
+@media (hover:hover) { .talk:not(.has) { opacity:0; } article:hover .talk, article:focus-within .talk { opacity:1; } }
+.comments, .english { grid-column:2 / -1; }
+.comments { border-left:3px solid var(--line); padding-left:.8rem; }
+.english { display:none; margin:0; color:var(--muted); font-size:.9rem; border-left:3px solid var(--line); padding-left:.8rem; }
+.show-en .english { display:block; }
+.meter { display:none; margin:.2rem 0 0; font-size:.85rem; color:var(--muted); line-height:2.2; white-space:pre-wrap; }
+.show-meter .meter { display:block; }
+.meter rt { font-size:.75em; color:var(--accent); }
+.meter .foot { opacity:.55; padding:0 .15rem; }
+article.target { background:var(--card); box-shadow:inset 3px 0 0 var(--accent); }
+.bulk-row { display:grid; grid-template-columns:4.5rem 1fr 1fr; gap:1rem; border-top:1px solid var(--line); padding:.3rem 0; align-items:start; }
+.bulk-row textarea { margin:0; }
+.glossary-form { display:flex; flex-wrap:wrap; gap:.5rem; align-items:start; }
+.glossary-form input { width:12rem; }
+table.list, table.print { width:100%; border-collapse:collapse; }
+table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem .5rem; vertical-align:top; }
+.progress { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; font-size:.85rem; }
+.progress span { min-width:16rem; }
+.usages { max-height:16rem; overflow-y:auto; }
+@media (max-width:48rem) {
+  .comments, .english { grid-column:1; }
+  .side { flex-direction:row; gap:.6rem; }
+  .bulk-row { grid-template-columns:1fr; gap:.2rem; }
+  /* 단어 분석 창은 아래에서 올라온다. 본문을 보면서 읽을 수 있다. */
+  #lexicon { top:auto; width:100%; max-height:65vh; border-left:0; border-top:1px solid var(--line); border-radius:1rem 1rem 0 0; box-shadow:0 -.5rem 1.5rem rgba(0,0,0,.2); }
+}
+@media print {
+  header, footer, #banner, #lexicon, .no-print { display:none !important; }
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) { --bg:#fff; --fg:#000; --muted:#444; --line:#bbb; }
+  main { max-width:none; padding:0; }
+  table.print { font-size:10pt; }
+  table.print tr { break-inside:avoid; }
+}
