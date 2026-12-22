@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const db = url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 60; // 한 쪽에 보이는 줄 수
 
 // revisions에서 profiles로 가는 길이 둘(작성자, 검토자)이라 외래키 이름을 적어야 한다.
 const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at," +

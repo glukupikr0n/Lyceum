@@ -1,6 +1,6 @@
 """문맥에 맞는 한국어 낱말 뜻을 AI로 만들고, 사람 분석이 없는 단어는 분석 후보도 고르게 한다.
 
-    python pipeline/gloss.py aeneid-1 --limit 6      # 먼저 lexicon.py를 실행해 두어야 한다
+    python pipeline/gloss.py aeneid-1 --limit 20      # 먼저 lexicon.py를 실행해 두어야 한다
     python pipeline/lexicon.py                       # 결과를 화면 데이터에 반영
 결과: web/public/data/gloss/<작품>.json (커밋한다). 인증은 translate.py와 같다.
 """
@@ -74,7 +74,7 @@ def gloss_passage(client, work, passage, forms, context):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("slug")
-    parser.add_argument("--limit", type=int, default=5, help="이번에 처리할 최대 단락 수 (비용 조절)")
+    parser.add_argument("--limit", type=int, default=20, help="이번에 처리할 최대 줄 수 (비용 조절)")
     args = parser.parse_args()
     if args.slug not in {w["slug"] for w in read_json(DATA / "index.json", [])}:
         sys.exit(f"수집되지 않은 작품입니다: {args.slug}")

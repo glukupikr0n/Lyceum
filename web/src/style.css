@@ -18,7 +18,8 @@ h1 { margin:.5rem 0; }
 .works li, .recent li { border-bottom:1px solid var(--line); padding:.7rem 0; }
 .works a { display:block; text-decoration:none; color:inherit; }
 .works strong { display:block; color:var(--accent); }
-article { display:grid; grid-template-columns:5rem 1fr 1fr; gap:1.2rem; padding:1.2rem 0; border-top:1px solid var(--line); }
+/* 본문: 한 줄에 [번호 | 원문 | 번역]. */
+article { display:grid; grid-template-columns:4.5rem 1fr 1fr; gap:1rem; padding:.35rem 0; border-top:1px solid var(--line); align-items:baseline; }
 .ref { color:var(--muted); font-size:.85rem; }
 .original, .body { white-space:pre-wrap; margin:0; }
 .original { font-family:"GFS Didot","EB Garamond","Noto Serif",serif; font-size:1.08rem; }
@@ -34,7 +35,25 @@ ins { background:rgba(60,140,70,.22); text-decoration:none; }
 del { background:rgba(190,60,50,.2); }
 .pager { display:flex; justify-content:space-between; padding:.6rem 0; }
 .error { color:var(--accent); }
-@media (max-width:48rem) { article { grid-template-columns:1fr; gap:.6rem; } }
+@media (max-width:48rem) { article { grid-template-columns:1fr; gap:.2rem; } }
+/* 번역 옆의 상태와 버튼. 넓은 화면에서는 번역 오른쪽에 두어 한 줄이 한 줄 높이가 되게 한다. */
+.translation { display:flex; flex-wrap:wrap; gap:0 .8rem; align-items:baseline; }
+.translation > .body, .translation > .empty { flex:1 1 14rem; margin:0; }
+.translation > .notes { flex-basis:100%; order:3; margin:0; }
+.translation > .meta { margin:0; font-size:.75rem; }
+.translation > form, .translation > .history { flex-basis:100%; }
+.translation .meta button { font-size:.75rem; padding:0 .5rem; }
+@media (min-width:64rem) {
+  article { grid-template-columns:4.5rem 2fr 3fr; }
+  .translation > .meta { flex:0 0 14rem; flex-wrap:nowrap; justify-content:flex-end; gap:.35rem; white-space:nowrap; }
+}
+@media (max-width:48rem) { .translation > .meta > time { display:none; } header nav a { white-space:nowrap; } }
+/* 마우스를 쓰는 화면: 날짜·이름은 "이력"에서 보고, 버튼은 줄에 올렸을 때만 보인다. */
+@media (hover:hover) and (min-width:64rem) {
+  .translation > .meta > :not(.badge, button) { display:none; }
+  .translation > .meta > button { opacity:0; }
+  article:hover .translation > .meta > button, article:focus-within .translation > .meta > button { opacity:1; }
+}
 button.danger { color:var(--accent); border-color:var(--accent); margin-left:.4rem; }
 .w { cursor:pointer; border-radius:.2rem; }
 .w:hover, .w:focus-visible { background:var(--line); outline:none; }

@@ -14,6 +14,7 @@
 | `translations/` | DB의 번역과 전체 수정 이력 백업 (매일 커밋) |
 
 - 누구나 읽을 수 있고, 구글로 로그인한 뒤 **관리자의 승인**을 받아야 고칠 수 있습니다.
+- 화면의 한 줄은 **운문 한 행, 산문 한 문장**입니다. 번역·수정·검토를 줄마다 합니다.
 - 모든 수정은 사용자 ID(Supabase `auth.users.id`)와 함께 새 판으로 쌓입니다. 덮어쓰거나 지우지 않습니다.
 - 두 사람이 같은 단락을 동시에 고치면 나중 저장은 거절됩니다.
 - 표시 이름과 수정 이력은 **공개**됩니다. 이메일은 공개 테이블에 저장하지 않습니다.
@@ -115,7 +116,11 @@ python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, �
 PDF 원문은 `python pipeline/ingest_pdf.py --help`를 보세요. 텍스트 레이어가 있어야 하며,
 **공개 배포가 허용된 자료만** 넣으세요.
 
-이미 DB에 올라간 단락의 원문은 `sync.py push`가 바꾸지 않습니다.
+이미 DB에 올라간 줄의 원문은 `sync.py push`가 바꾸지 않습니다.
+예전 방식(10행 묶음)으로 이미 올린 DB가 있다면, 사람의 수정이 쌓이기 전에 비우고 다시 올리세요.
+```sql
+truncate public.passages, public.revisions restart identity cascade;
+```
 
 ## 로컬 실행과 테스트
 

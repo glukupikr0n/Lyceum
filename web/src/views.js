@@ -30,7 +30,7 @@ export async function workView(slug, page) {
       /^https?:\/\//.test(work.source_url) ? h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본") : "",
       ` · ${work.license}`),
     pager(),
-    passages.map((p) => h("article", { id: `p${p.seq}` },
+    passages.map((p) => h("article", { id: `p${p.seq}`, class: "line" },
       h("span", { class: "ref" }, p.ref),
       originalText(p, work),
       translationView(p, state.render))),

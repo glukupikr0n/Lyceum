@@ -9,7 +9,7 @@
   "title_ko": "소크라테스의 변명",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg002/tlg0059.tlg002.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 50
+  "count": 296
  },
  {
   "slug": "hippocratic-oath",
@@ -21,7 +21,7 @@
   "title_ko": "선서",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0627/tlg013/tlg0627.tlg013.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 2
+  "count": 8
  },
  {
   "slug": "iliad-1",
@@ -33,7 +33,7 @@
   "title_ko": "일리아스 1권",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0012/tlg001/tlg0012.tlg001.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 62
+  "count": 611
  },
  {
   "slug": "gallic-war-1",
@@ -45,7 +45,7 @@
   "title_ko": "갈리아 전기 1권",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-latinLit/master/data/phi0448/phi001/phi0448.phi001.perseus-lat2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 302
+  "count": 369
  },
  {
   "slug": "aeneid-1",
@@ -57,6 +57,6 @@
   "title_ko": "아이네이스 1권",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-latinLit/master/data/phi0690/phi003/phi0690.phi003.perseus-lat2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 76
+  "count": 756
  }
 ]
