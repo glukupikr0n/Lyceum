@@ -1,0 +1,30 @@
+// 이어 읽기: 번역문을 절(17a …)이나 장 단위의 문단으로 이어 보여 준다. 고치는 화면이 아니다.
+import { allRows } from "./data.js";
+import { h, rowLink } from "./dom.js";
+
+export async function flowView(slug) {
+  const { work, rows } = await allRows(slug);
+  const groups = [];
+  for (const row of rows) {
+    const place = row.ref.split("#")[0];
+    if (groups.at(-1)?.place !== place) groups.push({ place, rows: [] });
+    groups.at(-1).rows.push(row);
+  }
+  const done = rows.filter((r) => r.rev).length;
+  const article = h("div", { class: "flow" }, groups.map((g) => {
+    const translated = g.rows.some((r) => r.rev);
+    return h("section", {},
+      h("h2", {}, h("a", { href: rowLink(slug, g.rows[0].ref) }, g.place)),
+      h("p", { class: "original", lang: work.lang }, g.rows.map((r) => r.text).join(" ")),
+      // 번역이 빠진 줄이 있으면 …로 표시해 이어진 글로 오해하지 않게 한다.
+      translated ? h("p", {}, g.rows.map((r) => r.rev?.body ?? "…").join(" ")) : h("p", { class: "missing" }, "(아직 번역이 없습니다)"));
+  }));
+  const toggle = h("button", { type: "button", "aria-pressed": "false" }, "원문 함께");
+  toggle.addEventListener("click", () => toggle.setAttribute("aria-pressed", String(article.classList.toggle("show-src"))));
+  return [
+    h("div", { class: "toolbar no-print" }, h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 줄 단위"), toggle),
+    h("h1", {}, work.title_ko),
+    h("p", { class: "lead" }, `${work.author_ko} · 번역 ${done}/${rows.length}줄 · AI 초벌과 검토 전 번역이 섞여 있을 수 있습니다.`),
+    article,
+  ];
+}

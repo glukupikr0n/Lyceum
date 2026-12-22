@@ -48,7 +48,7 @@ def select_all(table, **params):
             return rows
 
 
-def push():
+def push(drafts=True):
     for entry in read_json(DATA / "index.json", []):
         work = read_json(DATA / f"{entry['slug']}.json")
         passages = work.pop("passages")
@@ -59,7 +59,7 @@ def push():
             rows = [{"work_slug": work["slug"], **p} for p in passages[i : i + PAGE]]
             api("POST", "passages", rows, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
         added = 0
-        for ref, draft in read_json(DRAFTS / f"{work['slug']}.json", {}).items():
+        for ref, draft in (read_json(DRAFTS / f"{work['slug']}.json", {}) if drafts else {}).items():
             added += bool(api("POST", "rpc/add_ai_draft", {
                 "p_work": work["slug"], "p_ref": ref, "p_body": draft["text"],
                 "p_notes": draft.get("notes", ""), "p_model": draft.get("model", "")}))
@@ -72,7 +72,7 @@ def push():
 
 def export():
     for work in select_all("works", select="slug,title,license", order="slug"):
-        passages = select_all("passages", select="id,ref", work_slug=f"eq.{work['slug']}", order="seq")
+        passages = select_all("passages", select="id,ref,current_revision_id", work_slug=f"eq.{work['slug']}", order="seq")
         history = select_all(
             "revisions",
             select="id,passage_id,parent_id,body,notes,comment,author_id,is_ai,ai_model,restored_from,created_at,reviewed_at,"
@@ -88,7 +88,7 @@ def export():
         comments = {}
         for row in select_all(
                 "comments", order="id", hidden_at="is.null",
-                select="id,passage_id,body,author_id,created_at,profiles!comments_author_id_fkey(display_name),"
+                select="id,passage_id,kind,source,body,author_id,created_at,profiles!comments_author_id_fkey(display_name),"
                        "passages!comments_passage_id_fkey!inner(work_slug)",
                 **{"passages.work_slug": f"eq.{work['slug']}"}):
             row.pop("passages", None)
@@ -97,7 +97,7 @@ def export():
         rows = []
         for p in passages:
             if p["id"] in by_passage or p["id"] in comments:
-                row = {"ref": p["ref"], "revisions": by_passage.get(p["id"], [])}
+                row = {"ref": p["ref"], "current": p["current_revision_id"], "revisions": by_passage.get(p["id"], [])}
                 if p["id"] in comments:
                     row["comments"] = comments[p["id"]]
                 rows.append(row)

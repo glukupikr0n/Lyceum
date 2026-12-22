@@ -64,7 +64,7 @@ def place(key, passages):
     if not key:
         return passages[0]["ref"]
     for p in passages:
-        if p["ref"] == key or p["ref"].startswith((key + "#", key + ".")):
+        if re.match(re.escape(key) + r"($|[#.a-e])", p["ref"]):  # "17"은 "17a#1"도 찾는다
             return p["ref"]
     # 그 행 번호가 원문에 없으면 같은 권의 다음 행
     book, _, line = key.rpartition(".")

@@ -2,9 +2,13 @@
 //   views.js 목록·본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·영역·운율 | bulk.js 여러 줄 편집 | comments.js 토론
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
+//   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
 import { renderAuth } from "./auth.js";
+import { flowView } from "./flow.js";
+import { inboxView, refreshInbox } from "./inbox.js";
+import { termsView } from "./terms.js";
 import { readingView } from "./bibliography.js";
 import { db, ensureProfile, myStatus } from "./data.js";
 import { h } from "./dom.js";
@@ -26,13 +30,16 @@ if (window.top !== window.self) {
 
 const app = document.querySelector("#app");
 
-// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/search[/<말>] · #/glossary · #/review · #/recent · #/admin
+// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
   if (name === "w" && first) {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
+  if (name === "read" && first) return flowView(decode(first));
+  if (name === "terms") return termsView(decode(first));
+  if (name === "inbox") return inboxView();
   if (name === "reading" && first) return readingView(decode(first));
   if (name === "print" && first) return printView(decode(first));
   if (name === "search") return searchView(decode(first));
@@ -87,6 +94,7 @@ if (db) {
     state.user = next;
     renderAuth();
     if (changed) {
+      document.querySelector("#inbox-link").hidden = !next;
       applyStatus({ role: "pending", admin: false, blocked: false });
       banner(null);
     }
@@ -99,6 +107,7 @@ if (db) {
         banner(status.blocked ? "이 계정은 수정이 제한되어 있습니다."
           : !canEdit() ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
         if (state.dirty === 0) render();
+        await refreshInbox();
       } catch (error) {
         console.warn(error.message);
       }

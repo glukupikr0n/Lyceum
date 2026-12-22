@@ -53,9 +53,13 @@ create table if not exists public.revisions (
   author_id uuid references public.profiles (id),  -- AI 초벌은 null
   is_ai boolean not null default false,
   ai_model text,
-  created_at timestamptz not null default now(),
-  check (is_ai = (author_id is null))
+  created_at timestamptz not null default now()
 );
+-- AI 초벌에는 작성자가 없다. 사람의 판에는 작성자가 있지만, 백업에서 복원한 판은 계정이 없어 비어 있다.
+-- (클라이언트는 직접 insert할 수 없으므로 작성자 없는 판은 service_role만 만들 수 있다.)
+alter table public.revisions drop constraint if exists revisions_check;
+alter table public.revisions drop constraint if exists revisions_ai_author;
+alter table public.revisions add constraint revisions_ai_author check (not is_ai or author_id is null);
 -- 롤백으로 복원한 판이면 원본 판의 id.
 alter table public.revisions add column if not exists restored_from bigint references public.revisions (id);
 -- 검토 상태는 "판"에 붙는다. 새로 고치면 새 판이 생기므로 검토 완료가 자동으로 풀린다.
@@ -84,6 +88,10 @@ create table if not exists public.comments (
   hidden_at timestamptz,
   hidden_by uuid references public.profiles (id)
 );
+-- kind: talk(토론) / grammar·history·philosophy(주석) / proposal(번역안). source: 주석의 출처.
+alter table public.comments add column if not exists kind text not null default 'talk'
+  check (kind in ('talk', 'grammar', 'history', 'philosophy', 'proposal'));
+alter table public.comments add column if not exists source text not null default '' check (length(source) <= 300);
 create index if not exists comments_passage on public.comments (passage_id, id);
 create index if not exists comments_author on public.comments (author_id, created_at);
 
@@ -98,6 +106,18 @@ create table if not exists public.glossary (
   updated_at timestamptz not null default now(),
   unique (lang, term)
 );
+
+-- 훼손 신고. 관리자만 본다(클라이언트에는 아무 권한도 주지 않고 함수로만 다룬다).
+create table if not exists public.reports (
+  id bigint generated always as identity primary key,
+  passage_id bigint not null references public.passages (id) on delete cascade,
+  reporter_id uuid not null references public.profiles (id),
+  reason text not null check (length(reason) between 1 and 500),
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz,
+  resolved_by uuid references public.profiles (id)
+);
+create index if not exists reports_reporter on public.reports (reporter_id, created_at);
 
 -- 구글로 로그인한 계정만 프로필(=수정 권한)을 얻는다. 화면이 아니라 DB에서 강제한다.
 -- 이름은 사용자가 바꿀 수 있는 user_metadata가 아니라 구글이 준 identity_data에서 가져온다.
@@ -124,6 +144,9 @@ alter table public.passages enable row level security;
 alter table public.revisions enable row level security;
 alter table public.comments enable row level security;
 alter table public.glossary enable row level security;
+alter table public.reports enable row level security;
+revoke all on public.reports from anon, authenticated;
+grant all on public.reports to service_role;
 
 revoke all on public.profiles, public.works, public.passages, public.revisions from anon, authenticated;
 grant select on public.works, public.passages, public.revisions to anon, authenticated;
@@ -301,7 +324,10 @@ begin
 end $$;
 
 -- 댓글. 승인된 사람만 쓴다.
-create or replace function public.add_comment(p_passage bigint, p_body text) returns bigint
+drop function if exists public.add_comment(bigint, text);
+create or replace function public.add_comment(
+  p_passage bigint, p_body text, p_kind text default 'talk', p_source text default ''
+) returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
@@ -320,7 +346,8 @@ begin
     raise exception 'rate_limited';
   end if;
   if not exists (select 1 from public.passages where id = p_passage) then raise exception 'no_passage'; end if;
-  insert into public.comments (passage_id, author_id, body) values (p_passage, uid, p_body) returning id into new_id;
+  insert into public.comments (passage_id, author_id, body, kind, source)
+  values (p_passage, uid, p_body, p_kind, coalesce(btrim(p_source), '')) returning id into new_id;
   return new_id;
 end $$;
 
@@ -440,6 +467,114 @@ begin
                             'comments', talk, 'glossary', terms);
 end $$;
 
+-- 번역안 채택: 검토자·관리자. 새 판의 작성자는 번역안을 낸 사람이다(차단하면 함께 롤백된다).
+create or replace function public.adopt_proposal(p_id bigint, p_base bigint) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare
+  proposal public.comments%rowtype;
+  current_id bigint;
+  new_id bigint;
+  adopter text;
+begin
+  select display_name into adopter from public.profiles
+   where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer');
+  if not found then raise exception 'reviewer_required'; end if;
+  select c.* into proposal from public.comments c join public.profiles a on a.id = c.author_id
+   where c.id = p_id and c.kind = 'proposal' and c.hidden_at is null and not a.is_blocked;
+  if not found then raise exception 'no_proposal'; end if;
+  select current_revision_id into current_id from public.passages where id = proposal.passage_id for update;
+  if current_id is distinct from p_base then raise exception 'conflict'; end if;
+  insert into public.revisions (passage_id, parent_id, body, comment, author_id)
+  values (proposal.passage_id, current_id, proposal.body, left('번역안 채택 (' || adopter || ')', 500), proposal.author_id)
+  returning id into new_id;
+  update public.passages set current_revision_id = new_id where id = proposal.passage_id;
+  return new_id;
+end $$;
+
+create or replace function public.report_line(p_passage bigint, p_reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  perform 1 from public.profiles where id = uid for update;
+  if not exists (select 1 from public.profiles
+                 where id = uid and not is_blocked and (is_admin or role in ('editor', 'reviewer'))) then
+    raise exception 'not_approved';
+  end if;
+  if coalesce(btrim(p_reason), '') = '' then raise exception 'empty'; end if;
+  if length(p_reason) > 500 then raise exception 'too_long'; end if;
+  if (select count(*) from public.reports where reporter_id = uid and created_at > now() - interval '10 minutes') >= 5 then
+    raise exception 'rate_limited';
+  end if;
+  if not exists (select 1 from public.passages where id = p_passage) then raise exception 'no_passage'; end if;
+  insert into public.reports (passage_id, reporter_id, reason) values (p_passage, uid, btrim(p_reason));
+end $$;
+
+create or replace function public.list_reports()
+returns table (id bigint, work_slug text, ref text, reporter text, reason text, created_at timestamptz)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return query
+    select r.id, p.work_slug, p.ref, a.display_name, r.reason, r.created_at
+      from public.reports r join public.passages p on p.id = r.passage_id
+      join public.profiles a on a.id = r.reporter_id
+     where r.resolved_at is null order by r.id desc limit 100;
+end $$;
+
+create or replace function public.resolve_report(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  update public.reports set resolved_at = now(), resolved_by = auth.uid() where id = p_id;
+end $$;
+
+-- 알림: 내가 고치거나 댓글 단 줄에 다른 사람이 남긴 수정과 댓글. 공개 자료만 읽으므로 부른 사람 권한으로 돈다.
+create or replace function public.my_activity()
+returns table (kind text, work_slug text, ref text, actor text, body text, at timestamptz)
+language sql stable security invoker set search_path = '' as $$
+  with mine as (
+    select passage_id from public.revisions where author_id = auth.uid()
+    union
+    select passage_id from public.comments where author_id = auth.uid()
+  ), events as (
+    select 'revision'::text as kind, r.passage_id, r.author_id, left(r.body, 200) as body, r.created_at as at
+      from public.revisions r
+     where r.passage_id in (select passage_id from mine) and r.author_id <> auth.uid()
+    union all
+    select c.kind, c.passage_id, c.author_id, left(c.body, 200), c.created_at
+      from public.comments c
+     where c.passage_id in (select passage_id from mine) and c.author_id <> auth.uid() and c.hidden_at is null
+    union all
+    -- 내 번역안이 채택됨 (작성자가 나라서 위의 '다른 사람의 수정'에는 안 걸린다)
+    select 'adopted', r.passage_id, r.author_id, left(r.body, 200), r.created_at
+      from public.revisions r where r.author_id = auth.uid() and r.comment like '번역안 채택 (%'
+  )
+  select e.kind, p.work_slug, p.ref, a.display_name, e.body, e.at
+    from events e join public.passages p on p.id = e.passage_id
+    join public.profiles a on a.id = e.author_id
+   order by e.at desc limit 100
+$$;
+
+-- 백업 복원 (pipeline/restore.py, service_role 전용). 번역이 없는 줄에만 넣는다.
+-- 사용자 계정은 되살릴 수 없으므로 작성자는 비우고 이름을 수정 이유에 남긴다.
+create or replace function public.restore_line(
+  p_work text, p_ref text, p_body text, p_notes text, p_is_ai boolean, p_author text
+) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  target public.passages%rowtype;
+  new_id bigint;
+begin
+  select * into target from public.passages where work_slug = p_work and ref = p_ref for update;
+  if not found or target.current_revision_id is not null then return false; end if;
+  insert into public.revisions (passage_id, body, notes, is_ai, comment)
+  values (target.id, p_body, coalesce(p_notes, ''), p_is_ai,
+          left('백업 복원' || coalesce(' (원작성자: ' || p_author || ')', ''), 500))
+  returning id into new_id;
+  update public.passages set current_revision_id = new_id where id = target.id;
+  return true;
+end $$;
+
 -- ---------- 실행 권한: 함수마다 누가 부를 수 있는지 여기에 모두 적는다 ----------
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
@@ -461,8 +596,20 @@ revoke execute on function public.add_ai_draft(text, text, text, text, text) fro
 grant execute on function public.add_ai_draft(text, text, text, text, text) to service_role;
 revoke execute on function public.set_blocked(uuid, boolean) from public, anon;
 grant execute on function public.set_blocked(uuid, boolean) to authenticated;
-revoke execute on function public.add_comment(bigint, text) from public, anon;
-grant execute on function public.add_comment(bigint, text) to authenticated;
+revoke execute on function public.add_comment(bigint, text, text, text) from public, anon;
+grant execute on function public.add_comment(bigint, text, text, text) to authenticated;
+revoke execute on function public.adopt_proposal(bigint, bigint) from public, anon;
+grant execute on function public.adopt_proposal(bigint, bigint) to authenticated;
+revoke execute on function public.report_line(bigint, text) from public, anon;
+grant execute on function public.report_line(bigint, text) to authenticated;
+revoke execute on function public.list_reports() from public, anon;
+grant execute on function public.list_reports() to authenticated;
+revoke execute on function public.resolve_report(bigint) from public, anon;
+grant execute on function public.resolve_report(bigint) to authenticated;
+revoke execute on function public.my_activity() from public, anon;
+grant execute on function public.my_activity() to authenticated;
+revoke execute on function public.restore_line(text, text, text, text, boolean, text) from public, anon, authenticated;
+grant execute on function public.restore_line(text, text, text, text, boolean, text) to service_role;
 revoke execute on function public.hide_comment(bigint) from public, anon;
 grant execute on function public.hide_comment(bigint) to authenticated;
 revoke execute on function public.save_glossary(text, text, text, text) from public, anon;

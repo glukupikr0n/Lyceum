@@ -102,7 +102,7 @@ export async function reviewQueue() {
 
 export async function listComments(passageId) {
   return check(await db.from("comments")
-    .select("id,author_id,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
+    .select("id,author_id,kind,source,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
     .eq("passage_id", passageId).order("id")).data;
 }
 
@@ -146,7 +146,12 @@ export const myStatus = () => rpc("my_status");
 export const listMembers = () => rpc("list_members");
 export const setRole = (id, role) => rpc("set_role", { p_user: id, p_role: role });
 export const setReviewed = (revisionId, reviewed) => rpc("set_reviewed", { p_revision: revisionId, p_reviewed: reviewed });
-export const addComment = (passage, body) => rpc("add_comment", { p_passage: passage, p_body: body });
+export const addComment = (passage, body, kind, source) => rpc("add_comment", { p_passage: passage, p_body: body, p_kind: kind, p_source: source });
+export const adoptProposal = (id, base) => rpc("adopt_proposal", { p_id: id, p_base: base });
+export const reportLine = (passage, reason) => rpc("report_line", { p_passage: passage, p_reason: reason });
+export const listReports = () => rpc("list_reports");
+export const resolveReport = (id) => rpc("resolve_report", { p_id: id });
+export const myActivity = () => rpc("my_activity");
 export const hideComment = (id) => rpc("hide_comment", { p_id: id });
 export const saveGlossary = (lang, term, korean, note) => rpc("save_glossary", { p_lang: lang, p_term: term, p_korean: korean, p_note: note });
 export const deleteGlossary = (id) => rpc("delete_glossary", { p_id: id });
