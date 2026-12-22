@@ -6,7 +6,8 @@
 흐름: sources.json의 CTS URN -> GitHub의 TEI XML -> parse_tei() -> save_work().
 단락(DB의 passage) 하나가 화면의 한 줄이고, 번역·수정·검토의 단위다.
   운문: 한 행.      ref = "1.33"          (권.행)
-  산문: 한 문장.    ref = "1.1.2#2"       (권.장.절#절 안의 문장 번호. 한 문장뿐이면 #을 붙이지 않는다)
+  산문: 짧은 구절.  ref = "1.1.2#2"       (권.장.절#절 안의 줄 번호. 한 줄뿐이면 #을 붙이지 않는다)
+        문장에서 끊고, 긴 문장은 구두점에서 더 끊는다(split_lines).
 ref는 DB의 열쇠이므로, 이미 DB에 올린 작품의 자르는 규칙은 바꾸지 않는다.
 """
 import re
@@ -27,6 +28,10 @@ SENTENCE_END = {"grc": re.compile(r"(?:[.;\u037e])[\]\)>”’\"']*(?=\s)"),
 ABBREVIATIONS = {"Cn", "Ti", "Ser", "Sex", "Sp", "App", "Mam", "Kal", "Id", "Non", "Ian", "Febr", "Mart", "Apr",
                  "Mai", "Iun", "Iul", "Aug", "Sept", "Oct", "Nov", "Dec"}
 SKIP = {"note", "head", "bibl", "figDesc"}
+# 산문의 문장이 길면 구절 경계(쉼표, 가운뎃점, 쌍점, 줄표 등)에서 더 끊어 한 줄을 짧게 만든다.
+CLAUSE_END = re.compile(r"(?:[,;:\u00b7\u0387]+[\]\)>”’\"']*(?=\s)|—)")
+LINE_WIDTH = 70  # 한 줄의 목표 글자 수
+LINE_MAX = 100   # 구두점이 없어 이보다 길어지면 낱말 사이에서 끊는다
 
 
 def raw_url(source):
@@ -76,6 +81,33 @@ def split_sentences(text, lang):
     return [t for t in sentences if t]
 
 
+def split_lines(sentence):
+    """문장을 LINE_WIDTH 안팎의 줄로 나눈다. 되도록 구두점에서 끊고, 글자는 빠뜨리지 않는다."""
+    clauses, start = [], 0
+    for match in CLAUSE_END.finditer(sentence):
+        clauses.append(sentence[start : match.end()])
+        start = match.end()
+    clauses.append(sentence[start:])
+
+    pieces = []
+    for clause in filter(str.strip, clauses):
+        while len(clause.strip()) > LINE_MAX:
+            cut = clause.rfind(" ", 1, LINE_WIDTH + 1)
+            if cut <= 0:
+                break
+            pieces.append(clause[:cut])
+            clause = clause[cut:]
+        pieces.append(clause)
+
+    lines = []
+    for piece in pieces:
+        if lines and len((lines[-1] + piece).strip()) <= LINE_WIDTH:
+            lines[-1] += piece
+        else:
+            lines.append(piece)
+    return [line.strip() for line in lines]
+
+
 def parse_tei(xml_bytes, lang):
     body = ET.fromstring(xml_bytes).find(f".//{TEI}body")
     if body is None:
@@ -97,9 +129,9 @@ def parse_tei(xml_bytes, lang):
                 passages.append((".".join(path + [label]), text_of(line)))
             return
         ref = ".".join(path) or "1"
-        sentences = split_sentences(text_of(div), lang)
-        for i, sentence in enumerate(sentences, 1):
-            passages.append((ref if len(sentences) == 1 else f"{ref}#{i}", sentence))
+        rows = [line for sentence in split_sentences(text_of(div), lang) for line in split_lines(sentence)]
+        for i, row in enumerate(rows, 1):
+            passages.append((ref if len(rows) == 1 else f"{ref}#{i}", row))
 
     def walk(div, path):
         children = textparts(div)

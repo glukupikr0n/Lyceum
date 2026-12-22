@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-from ingest import parse_tei, raw_url, split_sentences, wanted  # noqa: E402
+from ingest import parse_tei, raw_url, split_lines, split_sentences, wanted  # noqa: E402
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
 <div type="textpart" n="1"><head>H</head>%s</div></div></body></text></TEI>"""
@@ -30,6 +30,14 @@ class IngestTest(unittest.TestCase):
         got = self.parse(f"<p>{text}</p>")
         self.assertEqual([p["ref"] for p in got], ["1#1", "1#2", "1#3"])
         self.assertEqual(" ".join(p["text"] for p in got), text)
+
+    def test_long_sentence_is_split_into_short_lines_without_loss(self):
+        sentence = ("μάλιστα δὲ αὐτῶν ἓν ἐθαύμασα τῶν πολλῶν ὧν ἐψεύσαντο, τοῦτο ἐν ᾧ ἔλεγον ὡς χρῆν ὑμᾶς "
+                    "εὐλαβεῖσθαι μὴ ὑπʼ ἐμοῦ ἐξαπατηθῆτε—ὡς δεινοῦ ὄντος λέγειν.")
+        lines = split_lines(sentence)
+        self.assertGreater(len(lines), 1)
+        self.assertTrue(all(len(line) <= 100 for line in lines))
+        self.assertEqual("".join(lines).replace(" ", ""), sentence.replace(" ", ""))
 
     def test_greek_question_mark_splits_but_raised_dot_does_not(self):
         self.assertEqual(split_sentences("τίς εἶ; οὐκ οἶδα· ἐγὼ μέν.", "grc"), ["τίς εἶ;", "οὐκ οἶδα· ἐγὼ μέν."])

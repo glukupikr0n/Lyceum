@@ -1,4 +1,4 @@
-// 한 줄(운문 한 행, 산문 한 문장)의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
+// 한 줄(운문 한 행, 산문 한 구절)의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
 import { login } from "./auth.js";
 import { db, history, save, setReviewed } from "./data.js";
 import { rollbackButton } from "./admin.js";
