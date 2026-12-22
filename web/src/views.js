@@ -1,4 +1,5 @@
 // 화면: 작품 목록, 작품 본문, 최근 수정. (검색·표기집·검토·관리는 각자의 파일) 각 함수는 화면에 넣을 요소 목록을 돌려준다.
+import { citeButton, reportButton } from "./actions.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
 import { allRows, db, PAGE_SIZE, listWorks, loadWork, recent } from "./data.js";
@@ -35,7 +36,7 @@ export async function workView(slug, page, at) {
   const list = h("div", { class: "rows" }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, class: target?.ref === p.ref ? "line target" : "line" });
     article.append(...[
-      h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article)),
+      h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p)),
       h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
       translationView(p, state.render),
       english?.rows[p.ref] && h("p", { class: "english", lang: "en" }, english.rows[p.ref]),

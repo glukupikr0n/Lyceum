@@ -22,18 +22,14 @@ from meter import write_meter
 TEI = "{http://www.tei-c.org/ns/1.0}"
 # 문장 끝: 구두점(뒤에 닫는 따옴표·괄호가 올 수 있다) 다음의 공백.
 # 그리스어의 ;는 물음표다. 가운뎃점(·)은 문장 끝이 아니다. 라틴어의 ;도 문장 끝이 아니다.
-SENTENCE_END = {"grc": re.compile(r"(?:[.;\u037e])[\]\)>”’\"']*(?=\s)"),
+SENTENCE_END = {"grc": re.compile(r"(?:[.!;\u037e])[\]\)>”’\"']*(?=\s)"),
                 "lat": re.compile(r"(?:[.?!])[\]\)>”’\"']*(?=\s)")}
 # 라틴어에서 마침표가 붙어도 문장이 끝나지 않는 줄임말 (한 글자 대문자 외).
 ABBREVIATIONS = {"Cn", "Ti", "Ser", "Sex", "Sp", "App", "Mam", "Kal", "Id", "Non", "Ian", "Febr", "Mart", "Apr",
                  "Mai", "Iun", "Iul", "Aug", "Sept", "Oct", "Nov", "Dec"}
 SKIP = {"note", "head", "bibl", "figDesc"}
-# 산문의 문장이 길면 구절 경계(쉼표, 가운뎃점, 쌍점, 줄표 등)에서 더 끊어 한 줄을 짧게 만든다.
-CLAUSE_END = re.compile(r"(?:[,;:\u00b7\u0387]+[\]\)>”’\"']*(?=\s)|—)")
-LINE_WIDTH = 70  # 한 줄의 목표 글자 수
-LINE_MAX = 100   # 구두점이 없어 이보다 길어지면 낱말 사이에서 끊는다
-
-
+# 플라톤의 Stephanus 쪽·절(17a) 경계 표시. text_of가 본문 속에 \x01 17a \x02 로 남긴다.
+MARK = re.compile("\x01([^\x02]*)\x02")
 def raw_url(source):
     urn_id = source["urn"].rsplit(":", 1)[1]  # tlg0012.tlg001.perseus-grc2
     group, work, _ = urn_id.split(".", 2)
@@ -47,6 +43,8 @@ def text_of(element):
     def walk(el):
         tag = el.tag.replace(TEI, "")
         if tag not in SKIP:
+            if tag == "milestone" and el.get("resp") == "Stephanus" and el.get("n"):
+                out.append(f"\x01{el.get('n')}\x02")
             if tag == "gap":
                 out.append(" … ")
             elif tag in ("lb", "pb"):
@@ -81,67 +79,75 @@ def split_sentences(text, lang):
     return [t for t in sentences if t]
 
 
-def split_lines(sentence):
-    """문장을 LINE_WIDTH 안팎의 줄로 나눈다. 되도록 구두점에서 끊고, 글자는 빠뜨리지 않는다."""
-    clauses, start = [], 0
-    for match in CLAUSE_END.finditer(sentence):
-        clauses.append(sentence[start : match.end()])
-        start = match.end()
-    clauses.append(sentence[start:])
-
-    pieces = []
-    for clause in filter(str.strip, clauses):
-        while len(clause.strip()) > LINE_MAX:
-            cut = clause.rfind(" ", 1, LINE_WIDTH + 1)
-            if cut <= 0:
-                break
-            pieces.append(clause[:cut])
-            clause = clause[cut:]
-        pieces.append(clause)
-
-    lines = []
-    for piece in pieces:
-        if lines and len((lines[-1] + piece).strip()) <= LINE_WIDTH:
-            lines[-1] += piece
-        else:
-            lines.append(piece)
-    return [line.strip() for line in lines]
-
-
 def parse_tei(xml_bytes, lang):
+    """줄 나누기 규칙 (한 줄 = 번역 한 칸):
+      운문: 원문의 한 행(<l>)이 한 줄. 문장부호가 있어도 끊지 않고, 문장이 이어져도 합치지 않는다.
+      산문: 한 문장이 한 줄. 마침표·느낌표·물음표(그리스어는 ;)에서만 끊는다.
+    """
     body = ET.fromstring(xml_bytes).find(f".//{TEI}body")
     if body is None:
         raise ValueError("TEI <body>가 없습니다")
     passages = []
+    # 플라톤처럼 Stephanus 번호가 있으면 문장이 쪽(div) 경계를 넘으므로, 글을 모아 두었다가 한꺼번에 나눈다.
+    stephanus = any(m.get("resp") == "Stephanus" for m in body.iter(f"{TEI}milestone"))
+    pending = []        # 아직 나누지 않은 산문
+    section = [None]    # 지금까지 지나온 마지막 절 (17a)
 
     def textparts(el):
         return [c for c in el if c.tag == f"{TEI}div" and c.get("type") == "textpart"]
 
+    def flush():
+        """모아 둔 글을 문장으로 나눈다. ref는 "문장이 시작하는 절#그 절의 몇째 문장"(17a#3)."""
+        # [앞부분, 절 이름, 그 절의 글, 절 이름, ...] -> 표시를 뺀 글과, 절이 시작하는 위치
+        parts = MARK.split(" ".join(pending))
+        pending.clear()
+        clean, starts = "", [(0, section[0])]
+        for index, part in enumerate(parts):
+            if index % 2:
+                starts.append((len(clean), part))
+            else:
+                clean += part.lstrip() if not clean or clean.endswith(" ") else part
+        section[0] = starts[-1][1]
+        counts, at = {}, 0
+        for sentence in split_sentences(clean, lang):
+            at = clean.index(sentence, at)
+            label = [name for offset, name in starts if offset <= at][-1] or "1"
+            counts[label] = counts.get(label, 0) + 1
+            passages.append((f"{label}#{counts[label]}", sentence))
+            at += len(sentence)
+
     def leaf(div, path):
         lines = list(div.iter(f"{TEI}l"))
-        if lines:
+        if lines:  # 운문
+            flush()
             number = 0
             for line in lines:
                 # 행 번호(n)는 생략되기도 한다(5행마다만 적는 판본). 없으면 앞 번호에 1을 더한다.
                 label = line.get("n") or str(number + 1)
                 digits = re.match(r"\d+", label)
                 number = int(digits.group()) if digits else number + 1
-                passages.append((".".join(path + [label]), text_of(line)))
-            return
-        ref = ".".join(path) or "1"
-        rows = [line for sentence in split_sentences(text_of(div), lang) for line in split_lines(sentence)]
-        for i, row in enumerate(rows, 1):
-            passages.append((ref if len(rows) == 1 else f"{ref}#{i}", row))
+                passages.append((".".join(path + [label]), MARK.sub("", text_of(line)).strip()))
+        elif stephanus:
+            pending.append(text_of(div))
+        else:  # 그 밖의 산문은 장·절이 인용 단위라 그 안에서만 나눈다
+            ref = ".".join(path) or "1"
+            rows = split_sentences(text_of(div), lang)
+            for i, row in enumerate(rows, 1):
+                passages.append((ref if len(rows) == 1 else f"{ref}#{i}", row))
 
     def walk(div, path):
         children = textparts(div)
         if not children:
             leaf(div, path)
         for child in children:
+            if child.get("subtype") == "book":  # 문장이 권을 넘어 합쳐지지 않게 한다
+                flush()
             walk(child, path + [child.get("n", "?")])
 
     edition = body.find(f"{TEI}div[@type='edition']")
     walk(edition if edition is not None else body, [])
+    if pending:
+        flush()
 
     seen, result = {}, []
     for ref, text in passages:

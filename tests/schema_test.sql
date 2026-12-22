@@ -249,6 +249,57 @@ do $$ begin
 end $$;
 select pg_temp.must_fail('select add_comment(1, ''x'')', 'permission denied');
 reset role;
+-- ---------- 주석, 번역안, 신고, 알림, 복원 ----------
+update profiles set is_blocked = false, role = 'editor'
+ where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d');
+delete from comments;
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select add_comment(id, '주석', 'grammar', 'Smyth §1') from passages where ref = '5';
+select add_comment(id, '새 번역안', 'proposal') from passages where ref = '5';
+select pg_temp.must_fail('select add_comment(id, ''x'', ''evil'') from passages where ref = ''5''', 'check constraint');
+select pg_temp.must_fail('select adopt_proposal(max(id), null) from comments', 'reviewer_required');
+select report_line(id, '훼손 같아요') from passages where ref = '5';
+select pg_temp.must_fail('select report_line(id, '' '') from passages where ref = ''5''', 'empty');
+select pg_temp.must_fail('select * from reports', 'permission denied');
+select pg_temp.must_fail('select * from list_reports()', 'admin_required');
+select pg_temp.must_fail('select restore_line(''w'', ''5'', ''x'', '''', false, null)', 'permission denied');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$
+declare target passages%rowtype; proposal bigint; rev bigint;
+begin
+  select * into target from passages where ref = '5';
+  select id into proposal from comments where kind = 'proposal';
+  begin
+    perform adopt_proposal(proposal, -1);
+    assert false, 'stale base must fail';
+  exception when raise_exception then assert sqlerrm = 'conflict', sqlerrm; end;
+  rev := adopt_proposal(proposal, target.current_revision_id);
+  assert (select body = '새 번역안' and author_id = '00000000-0000-0000-0000-00000000000b' from revisions where id = rev);
+  assert (select count(*) from list_reports()) = 1;
+  perform resolve_report(id) from list_reports();
+  assert (select count(*) from list_reports()) = 0;
+end $$;
+select add_comment(id, '관리자 댓글') from passages where ref = '5';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  assert exists (select 1 from my_activity() where body = '관리자 댓글'), 'comment on my line';
+  assert exists (select 1 from my_activity() where kind = 'adopted'), 'adopted proposal is announced';
+  assert not exists (select 1 from my_activity() where body = '주석'), 'own events are excluded';
+end $$;
+reset role;
+set role anon;
+select pg_temp.must_fail('select * from my_activity()', 'permission denied');
+select pg_temp.must_fail('select * from reports', 'permission denied');
+reset role;
+update passages set current_revision_id = null where ref = '5';
+set role service_role;
+do $$ begin
+  assert restore_line('w', '5', '복원본', '', false, '을');
+  assert not restore_line('w', '5', '덮어쓰기', '', false, null), 'existing translation is kept';
+end $$;
+reset role;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace

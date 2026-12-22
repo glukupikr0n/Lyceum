@@ -6,13 +6,27 @@ import { downloadEpub } from "./export.js";
 import { canEdit, state } from "./state.js";
 
 // 사용자가 적은 행/절 번호에 해당하는 줄. "33"은 "1.33"으로, "1.2"는 "1.2.1"로도 찾는다.
+// 문장은 절 경계를 넘기도 한다. 그 절에서 시작하는 문장이 없으면, 그 절을 품은 앞 문장을 고른다.
+function containing(rows, wanted) {
+  const order = (ref) => {
+    const match = /^(\d+)([a-e])/.exec(ref);
+    return match ? Number(match[1]) * 10 + match[2].charCodeAt(0) - 96 : NaN;
+  };
+  const target = order(wanted);
+  if (!(target >= order(rows[0].ref) && target <= order(rows.at(-1).ref))) return undefined;
+  return rows.findLast((r) => order(r.ref) <= target);
+}
+
 export function findRow(rows, input) {
   const query = input.trim();
   if (!query) return null;
   const book = rows[0]?.ref.split(".")[0];
   for (const wanted of [query, `${book}.${query}`]) {
     const found = rows.find((r) => r.ref === wanted)
-      ?? rows.find((r) => r.ref.startsWith(`${wanted}#`) || r.ref.startsWith(`${wanted}.`));
+      ?? rows.find((r) => r.ref.startsWith(`${wanted}#`) || r.ref.startsWith(`${wanted}.`))
+      // Stephanus 번호: "17"은 17a부터 찾는다.
+      ?? (/^\d+$/.test(wanted) ? rows.find((r) => new RegExp(`^${wanted}[a-e]`).test(r.ref)) : undefined)
+      ?? containing(rows, wanted);
     if (found) return found;
   }
   return null;
@@ -27,7 +41,7 @@ export function permalink(slug, ref) {
 }
 
 function jumpForm(slug) {
-  const input = h("input", { placeholder: "행·절 (예: 1.33)", "aria-label": "행 또는 절 번호" });
+  const input = h("input", { placeholder: "행·절 (예: 17a)", "aria-label": "행 또는 절 번호" });
   return h("form", {
     class: "jump",
     onsubmit: async (event) => {
@@ -86,6 +100,7 @@ export function toolbar({ work, passages, list, english, meter }) {
   }, "EPUB");
   return h("div", { class: "toolbar" },
     jumpForm(slug),
+    h("a", { href: `#/read/${encodeURIComponent(slug)}` }, "이어 읽기"),
     english && toggle("en", "영역", list),
     meter && toggle("meter", "운율", list),
     state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-from ingest import parse_tei, raw_url, split_lines, split_sentences, wanted  # noqa: E402
+from ingest import parse_tei, raw_url, split_sentences, wanted  # noqa: E402
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
 <div type="textpart" n="1"><head>H</head>%s</div></div></body></text></TEI>"""
@@ -31,13 +31,26 @@ class IngestTest(unittest.TestCase):
         self.assertEqual([p["ref"] for p in got], ["1#1", "1#2", "1#3"])
         self.assertEqual(" ".join(p["text"] for p in got), text)
 
-    def test_long_sentence_is_split_into_short_lines_without_loss(self):
-        sentence = ("μάλιστα δὲ αὐτῶν ἓν ἐθαύμασα τῶν πολλῶν ὧν ἐψεύσαντο, τοῦτο ἐν ᾧ ἔλεγον ὡς χρῆν ὑμᾶς "
-                    "εὐλαβεῖσθαι μὴ ὑπʼ ἐμοῦ ἐξαπατηθῆτε—ὡς δεινοῦ ὄντος λέγειν.")
-        lines = split_lines(sentence)
-        self.assertGreater(len(lines), 1)
-        self.assertTrue(all(len(line) <= 100 for line in lines))
-        self.assertEqual("".join(lines).replace(" ", ""), sentence.replace(" ", ""))
+    def test_only_full_stop_exclamation_and_question_end_a_row(self):
+        self.assertEqual(split_sentences("ὦ ἄνδρες, ἀκούετε· τίς; ἐγώ! ναί—οὔ: τέλος.", "grc"),
+                         ["ὦ ἄνδρες, ἀκούετε· τίς;", "ἐγώ!", "ναί—οὔ: τέλος."])
+        self.assertEqual(split_sentences("Veni, vidi; vici: finis. Quid? Io!", "lat"),
+                         ["Veni, vidi; vici: finis.", "Quid?", "Io!"])
+
+    def test_verse_keeps_one_row_per_line_whatever_the_punctuation(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">'
+               '<div type="textpart" subtype="book" n="1"><l n="1">Arma. virumque? cano,</l><l n="2">qui primus</l></div>'
+               '</div></body></text></TEI>').encode()
+        self.assertEqual([p["text"] for p in parse_tei(xml, "lat")], ["Arma. virumque? cano,", "qui primus"])
+
+    def test_stephanus_sentences_cross_sections_and_pages(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">'
+               '<div type="textpart" n="17"><p><milestone unit="section" resp="Stephanus" n="17a"/>ἓν. δύο, '
+               '<milestone unit="section" resp="Stephanus" n="17b"/>τρία. τέσσαρα</p></div>'
+               '<div type="textpart" n="18"><p><milestone unit="section" resp="Stephanus" n="18a"/>πέντε. ἕξ.</p></div>'
+               '</div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
+                         [("17a#1", "ἓν."), ("17a#2", "δύο, τρία."), ("17b#1", "τέσσαρα πέντε."), ("18a#1", "ἕξ.")])
 
     def test_greek_question_mark_splits_but_raised_dot_does_not(self):
         self.assertEqual(split_sentences("τίς εἶ; οὐκ οἶδα· ἐγὼ μέν.", "grc"), ["τίς εἶ;", "οὐκ οἶδα· ἐγὼ μέν."])
