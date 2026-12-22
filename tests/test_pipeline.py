@@ -52,6 +52,11 @@ class IngestTest(unittest.TestCase):
         self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
                          [("17a#1", "ἓν."), ("17a#2", "δύο, τρία."), ("17b#1", "τέσσαρα πέντε."), ("18a#1", "ἕξ.")])
 
+    def test_paragraph_milestone_without_space_still_ends_the_sentence(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
+               '<p>ποιεῖ;<milestone unit="para"/>οἱ νόμοι.<milestone unit="para"/>πῶς;</p></div></div></body></text></TEI>').encode()
+        self.assertEqual([p["text"] for p in parse_tei(xml, "grc")], ["ποιεῖ;", "οἱ νόμοι.", "πῶς;"])
+
     def test_greek_question_mark_splits_but_raised_dot_does_not(self):
         self.assertEqual(split_sentences("τίς εἶ; οὐκ οἶδα· ἐγὼ μέν.", "grc"), ["τίς εἶ;", "οὐκ οἶδα· ἐγὼ μέν."])
 

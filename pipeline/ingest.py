@@ -45,6 +45,9 @@ def text_of(element):
         if tag not in SKIP:
             if tag == "milestone" and el.get("resp") == "Stephanus" and el.get("n"):
                 out.append(f"\x01{el.get('n')}\x02")
+            # 문단(화자 교체) 표시 자리에는 원본에 공백이 없을 수 있다. 넣지 않으면 "ἔγωγε.ἴθι"처럼 붙어 문장이 안 끊긴다.
+            if tag == "milestone" and el.get("unit") == "para":
+                out.append(" ")
             if tag == "gap":
                 out.append(" … ")
             elif tag in ("lb", "pb"):
