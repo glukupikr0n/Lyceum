@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   const csp = `default-src 'self'; connect-src ${connect}; object-src 'none'; base-uri 'none'; form-action 'self'`;
   return {
     base: "./",
+    // 작은 글꼴 조각을 data: 주소로 끼워 넣으면 CSP가 막으므로 모두 파일로 둔다.
+    build: { assetsInlineLimit: 0 },
     plugins: [{
       name: "csp",
       apply: "build",

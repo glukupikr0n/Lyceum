@@ -151,6 +151,15 @@ python -m unittest discover tests
 tests/run_schema_test.sh               # 로컬 PostgreSQL 필요 (버릴 수 있는 서버에서만)
 ```
 
+## 글꼴
+
+라틴 문자·그리스어는 **EB Garamond**(OFL), 한국어는 **KoPubWorld 바탕**입니다. 둘 다 사이트에서 직접 내려줍니다.
+
+> KoPubWorld 파일에 든 약관은 무료 사용·삽입·재배포를 허용하지만, 한국출판인회의의
+> [안내 페이지](https://www.kopus.org/biz-electronic-font2/)는 서버에 올려 웹서비스에 쓰려면 별도 승인이 필요하다고 합니다.
+> 공개 서비스 전에 승인을 받으세요. 웹 글꼴을 빼려면 `web/src/style.css`의 `url(...)` 두 곳을 지웁니다
+> (그러면 글꼴이 설치된 기기에서만 적용됩니다).
+
 ## 저작권
 
 원문: Perseus Digital Library, Open Greek and Latin — CC BY-SA 4.0. 번역도 CC BY-SA 4.0으로 공개합니다.

@@ -1,11 +1,22 @@
-:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; }
+/* 글꼴: 라틴 문자·그리스어는 EB Garamond, 한국어는 KoPubWorld 바탕.
+   EB Garamond에 한글이 없으므로 한글만 뒤의 KoPubWorld로 넘어간다. 순서를 바꾸지 말 것.
+   KoPubWorld는 고치지 않은 파일을 쓴다(잘라내기 금지). 약관: public/fonts/KoPubWorld-LICENSE.md */
+@import "@fontsource/eb-garamond/400.css";
+@import "@fontsource/eb-garamond/400-italic.css";
+@import "@fontsource/eb-garamond/700.css";
+@import "@fontsource/eb-garamond/700-italic.css";
+@font-face { font-family:"KoPubWorld Batang"; font-weight:400; font-display:swap;
+  src:local("KoPubWorld Batang Medium"), local("KoPubWorldBatangMedium"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Batang-Medium.woff2") format("woff2"); }
+@font-face { font-family:"KoPubWorld Batang"; font-weight:700; font-display:swap;
+  src:local("KoPubWorld Batang Bold"), local("KoPubWorldBatangBold"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Batang-Bold.woff2") format("woff2"); }
+:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
 /* 어둡게: 기기 설정을 따르거나(자동), 버튼으로 고른다. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
 }
 :root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 "Noto Serif KR","Noto Serif","EB Garamond",serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 var(--serif); }
 a { color:var(--accent); }
 header { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding:.8rem 1.2rem; border-bottom:1px solid var(--line); }
 header nav { display:flex; gap:1rem; flex:1; }
@@ -24,7 +35,7 @@ h1 { margin:.5rem 0; }
 article { display:grid; grid-template-columns:4.5rem 1fr 1fr; gap:1rem; padding:.35rem 0; border-top:1px solid var(--line); align-items:baseline; }
 .ref { color:var(--muted); font-size:.85rem; }
 .original, .body { white-space:pre-wrap; margin:0; }
-.original { font-family:"GFS Didot","EB Garamond","Noto Serif",serif; font-size:1.08rem; }
+.original { font-family:var(--serif); font-size:1.08rem; }
 .notes, .comment, .empty { color:var(--muted); font-size:.88rem; }
 .meta { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-top:.5rem; font-size:.82rem; color:var(--muted); }
 .badge { border:1px solid var(--line); border-radius:1rem; padding:0 .6rem; }
@@ -69,7 +80,7 @@ summary { cursor:pointer; font-size:.9rem; font-weight:700; }
 .entry { font-size:.92rem; overflow-wrap:anywhere; }
 .entry p { margin-top:.4rem; margin-bottom:.4rem; }
 .lx-g { font-style:italic; }
-.lx-q { font-family:"GFS Didot","EB Garamond","Noto Serif",serif; }
+.lx-q { font-family:var(--serif); }
 .lx-b { color:var(--muted); font-size:.88em; }
 .links { display:flex; flex-wrap:wrap; gap:.8rem; font-size:.85rem; margin-top:1rem; }
 .lv1{margin-left:.6rem}.lv2{margin-left:1.2rem}.lv3{margin-left:1.8rem}.lv4{margin-left:2.4rem}.lv5{margin-left:3rem}
