@@ -3,7 +3,7 @@
 #  LSJ, Lewis & Short, Middle Liddell: Perseus (CC BY-SA)
 #  트리뱅크: AGLDT (CC BY-SA), PROIEL·Gorman (CC BY-NC-SA, 비상업)
 #  Autenrieth: Perseus 입력본, alpheios-project/aut.  Abbott-Smith: 퍼블릭 도메인
-# 필요: git, curl, make, gcc, flex
+# 필요: git, curl, make, gcc, flex, libfl-dev (flex 라이브러리)
 set -euo pipefail
 cache="${LYCEUM_CACHE:-$(cd "$(dirname "$0")/.." && pwd)/.cache}"
 morpheus_commit=ab6898ffed335fc6169fa02c9940657a9b5a78e0

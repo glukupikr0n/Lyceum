@@ -42,7 +42,7 @@ jobs:
           key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
       - name: 형태 분석과 사전 데이터 생성
         run: |
-          sudo apt-get update -qq && sudo apt-get install -qq -y flex
+          sudo apt-get update -qq && sudo apt-get install -qq -y flex libfl-dev
           pipeline/setup_lexicon.sh
           python pipeline/lexicon.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
