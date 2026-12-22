@@ -1,21 +1,12 @@
 import { db, PAGE_SIZE, ensureProfile, history, isAdmin, listBlocked, listWorks, loadWork, recent, rollbackUser, save, unblock } from "./data.js";
 import { diffWords } from "./diff.js";
+import { h } from "./dom.js";
+import { closeLexicon, originalText } from "./lexicon.js";
 
 const app = document.querySelector("#app");
 let user = null;
 let admin = false;
 let dirty = 0; // 열려 있는 편집 창 수
-
-// DB와 원문 내용은 항상 textContent로 넣는다 (innerHTML 사용 금지).
-function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
-    else if (value !== false && value != null) el.setAttribute(key, value === true ? "" : value);
-  }
-  el.append(...children.flat().filter((c) => c != null && c !== false));
-  return el;
-}
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "");
 const who = (rev) => (rev.is_ai ? "AI 초벌" : rev.author?.display_name ?? "이름 없음");
@@ -179,7 +170,7 @@ async function workView(slug, page) {
     pager(),
     passages.map((p) => h("article", { id: `p${p.seq}` },
       h("span", { class: "ref" }, p.ref),
-      h("p", { class: "original", lang: work.lang }, p.text),
+      originalText(p, work),
       translationView(p, render))),
     pager(),
   ];
@@ -219,7 +210,7 @@ if (!db) {
   banner.hidden = false;
   banner.textContent = "읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.";
 }
-window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
+window.addEventListener("hashchange", () => { closeLexicon(); window.scrollTo(0, 0); render(); });
 window.addEventListener("beforeunload", (event) => { if (dirty > 0) event.preventDefault(); });
 
 if (db) {

@@ -44,6 +44,15 @@ export async function loadWork(slug, page) {
   return { work, passages: data, total: count };
 }
 
+// 형태 분석과 사전은 배포할 때 만든 정적 파일이다 (pipeline/lexicon.py).
+const cache = new Map();
+function cached(path) {
+  if (!cache.has(path)) cache.set(path, json(path, null).catch((error) => { cache.delete(path); throw error; }));
+  return cache.get(path);
+}
+export const wordForms = (slug) => cached(`data/lex/forms/${encodeURIComponent(slug)}.json`);
+export const dictionaryShard = (lang, number) => cached(`data/lex/${lang}/${Number(number)}.json`);
+
 export async function history(passageId) {
   return check(await db.from("revisions").select(REV).eq("passage_id", passageId).order("id", { ascending: false })).data;
 }

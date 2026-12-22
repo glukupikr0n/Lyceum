@@ -8,7 +8,7 @@
 |---|---|
 | `web/` | 정적 사이트 (GitHub Pages) |
 | `supabase/schema.sql` | DB 테이블과 권한 (Supabase = Postgres + 구글 로그인) |
-| `pipeline/` | 원문 수집, AI 번역, DB 동기화 |
+| `pipeline/` | 원문 수집, AI 번역, DB 동기화, 형태 분석·사전 생성 |
 | `sources.json` | 수집할 작품 목록 (CTS URN) |
 | `web/public/data/` | 수집한 원문과 AI 초벌 (커밋됨) |
 | `translations/` | DB의 번역과 전체 수정 이력 백업 (매일 커밋) |
@@ -49,6 +49,26 @@
 - 그 뒤에 다른 사람이 덧고친 단락은 건드리지 않고 목록으로 알려 줍니다.
 - 이력은 지워지지 않으므로 훼손 글도 이력에는 남습니다. 차단은 "관리" 화면에서 풀 수 있습니다.
 - `schema.sql`을 이미 실행한 DB라면 다시 한 번 실행하세요.
+
+## 단어 분석과 사전
+
+원문의 단어를 누르면 가능한 형태 분석과 사전 항목(영어, 용례·출전 포함)이 옆 창에 뜹니다.
+
+| 언어 | 사전 | 출처 / 라이선스 |
+|---|---|---|
+| 그리스어 | LSJ | PerseusDL/lexica, CC BY-SA |
+| | Middle Liddell | PerseusDL/canonical-pdlrefwk, CC BY-SA 4.0 |
+| | Autenrieth (호메로스) | alpheios-project/aut. 원저는 1891년, 저장소에 라이선스 표기 없음 |
+| | Abbott-Smith (신약) | translatable-exegetical-tools, 퍼블릭 도메인 |
+| 라틴어 | Lewis & Short | PerseusDL/lexica, CC BY-SA |
+
+- 형태 분석은 [Morpheus](https://github.com/perseids-tools/morpheus)(MPL 2.0)를 직접 빌드해 미리 계산합니다. 문맥에 따른 판별은 하지 않습니다.
+- Slater의 핀다로스 사전(1969)은 저작권 때문에 싣지 않고 Perseus 링크만 제공합니다.
+- 생성물(`web/public/data/lex/`)은 커밋하지 않고 배포 때 만듭니다. **작품을 추가하면 다시 배포해야** 새 단어가 분석됩니다.
+- 로컬에서 보려면 (git, curl, make, gcc, flex 필요, 약 400MB 내려받음):
+  ```bash
+  pipeline/setup_lexicon.sh && python pipeline/lexicon.py
+  ```
 
 ## 보안 메모
 
