@@ -34,14 +34,24 @@
    - Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
    - Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`
 4. **GitHub Pages**: Settings → Pages → Source를 "GitHub Actions"로 지정합니다. 비공개 저장소는 유료 요금제가 필요합니다.
-5. **원문 올리기**: 아래 명령을 한 번 실행하거나, Actions의 "AI draft translation"을 실행합니다.
-   ```bash
-   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python pipeline/sync.py push
-   ```
+5. **원문 올리기**: Actions의 **"Load texts"**를 실행합니다. AI를 부르지 않아 비용이 없습니다.
 6. **첫 관리자**: 한 번 로그인한 뒤 SQL Editor에서 실행합니다.
    ```sql
    update public.profiles set is_admin = true where id = '<Authentication → Users의 내 ID>';
    ```
+7. **점검**: Actions의 **"Check setup"**을 실행합니다. 빠진 설정과 고치는 법이 로그에 나옵니다. 아무것도 바꾸지 않습니다.
+   그 뒤 사이트에서 구글로 로그인해 번역을 한 줄 저장해 보고, AI 번역은 "AI draft translation"을 limit `1`로 먼저 시험합니다.
+
+### 개인정보와 탈퇴
+
+안내 페이지는 `web/public/privacy.html`이며 `<사이트 주소>/privacy.html`입니다. Google OAuth 동의 화면의
+개인정보처리방침 주소에 넣습니다. **운영자 연락처를 직접 확인해 고치세요**(지금은 GitHub Issues).
+
+탈퇴 요청이 오면 SQL Editor에서 이름을 바꾼 뒤, Authentication → Users에서 계정을 삭제합니다.
+
+```sql
+update public.profiles set display_name = '탈퇴한 사용자', role = 'pending', is_admin = false where id = '<사용자 ID>';
+```
 
 ## 읽기와 협업 기능
 
@@ -180,6 +190,8 @@ tests/run_schema_test.sh               # 로컬 PostgreSQL 필요 (버릴 수 �
 ```
 
 ## 글꼴
+
+KoPub의 웹 사용 승인과 웹폰트를 끄는 방법은 [docs/KOPUB.md](docs/KOPUB.md).
 
 라틴 문자·그리스어는 **EB Garamond**(OFL), 한국어는 **KoPubWorld 바탕**입니다. 둘 다 사이트에서 직접 내려줍니다.
 

@@ -316,12 +316,19 @@ do $$ begin
   assert (select grp = '기타' from resources where title = '논문');
 end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select add_resource_comment(id, '관리자 의견') from resources where title = '새 번역';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+do $$ begin
+  assert exists (select 1 from my_activity() where kind = 'resource' and body = '관리자 의견' and ref = ''), 'reading comment is announced';
+  assert not exists (select 1 from my_activity() where body = '좋은 번역'), 'own comment is not';
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 do $$
 declare done jsonb;
 begin
   done := rollback_user('00000000-0000-0000-0000-00000000000b', false);
   assert done ->> 'resources' = '2', done::text;
-  assert not exists (select 1 from resources) and not exists (select 1 from resource_comments), 'hidden after rollback';
+  assert not exists (select 1 from resources) and not exists (select 1 from resource_comments where author_id = '00000000-0000-0000-0000-00000000000b'), 'hidden after rollback';
 end $$;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.must_fail('select add_resource_comment(1, ''x'')', 'blocked');
@@ -329,6 +336,11 @@ reset role;
 set role anon;
 select pg_temp.must_fail('select add_resource_comment(1, ''x'')', 'permission denied');
 reset role;
+
+-- 탈퇴: 계정을 지워도 프로필(이름만 바꾼)과 이력은 남는다.
+update profiles set display_name = '탈퇴한 사용자' where id = '00000000-0000-0000-0000-00000000000b';
+delete from auth.identities where user_id = '00000000-0000-0000-0000-00000000000b';
+delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
 
 do $$ begin
   assert not exists (

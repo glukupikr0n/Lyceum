@@ -20,6 +20,9 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- 탈퇴: Authentication에서 계정(이메일 포함)을 지워도 번역 이력은 남아야 하므로 auth.users를 참조하지 않는다.
+alter table public.profiles drop constraint if exists profiles_id_fkey;
+
 create table if not exists public.works (
   slug text primary key,
   urn text not null,
@@ -599,10 +602,21 @@ language sql stable security invoker set search_path = '' as $$
     select 'adopted', r.passage_id, r.author_id, left(r.body, 200), r.created_at
       from public.revisions r where r.author_id = auth.uid() and r.comment like '번역안 채택 (%'
   )
-  select e.kind, p.work_slug, p.ref, a.display_name, e.body, e.at
-    from events e join public.passages p on p.id = e.passage_id
-    join public.profiles a on a.id = e.author_id
-   order by e.at desc limit 100
+  select * from (
+    select e.kind, p.work_slug, p.ref, a.display_name, e.body, e.at
+      from events e join public.passages p on p.id = e.passage_id
+      join public.profiles a on a.id = e.author_id
+    union all
+    -- 내가 추가했거나 댓글을 단 읽을거리에 남이 단 댓글. 줄이 없으므로 ref는 비운다.
+    select 'resource', s.work_slug, '', a.display_name, left(rc.body, 200), rc.created_at
+      from public.resource_comments rc
+      join public.resources s on s.id = rc.resource_id
+      join public.profiles a on a.id = rc.author_id
+     where rc.author_id <> auth.uid() and rc.hidden_at is null and s.hidden_at is null
+       and (s.added_by = auth.uid() or exists (select 1 from public.resource_comments m
+             where m.resource_id = s.id and m.author_id = auth.uid()))
+  ) as feed(kind, work_slug, ref, actor, body, at)
+  order by feed.at desc limit 100
 $$;
 
 -- 백업 복원 (pipeline/restore.py, service_role 전용). 번역이 없는 줄에만 넣는다.

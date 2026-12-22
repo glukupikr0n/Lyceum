@@ -11,6 +11,13 @@ export default defineConfig(({ mode }) => {
     // 작은 글꼴 조각을 data: 주소로 끼워 넣으면 CSP가 막으므로 모두 파일로 둔다.
     build: { assetsInlineLimit: 0 },
     plugins: [{
+      // KOPUB_WEBFONT=off면 KoPub 파일을 배포하지 않고, 방문자 기기에 있는 것만 쓴다 (docs/KOPUB.md).
+      name: "kopub-switch",
+      enforce: "pre",
+      transform: (code, id) => (process.env.KOPUB_WEBFONT === "off" && id.endsWith("/src/style.css")
+        ? code.replace(/, url\("[^"]*font-kopubworld[^"]*"\) format\("woff2"\)/g, "")
+        : null),
+    }, {
       name: "csp",
       apply: "build",
       transformIndexHtml: () => [
