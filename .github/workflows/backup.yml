@@ -1,0 +1,35 @@
+# 매일 DB의 번역과 수정 이력을 translations/ 에 커밋한다. 외부 패키지를 쓰지 않는다.
+name: Back up translations
+on:
+  schedule:
+    - cron: "17 18 * * *" # 한국 시간 매일 03:17
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data
+jobs:
+  export:
+    if: vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: python pipeline/sync.py export
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add translations
+          git diff --cached --quiet && exit 0
+          git commit -m "Back up translations"
+          gh auth setup-git
+          git pull --rebase && git push
+        env:
+          GH_TOKEN: ${{ github.token }}

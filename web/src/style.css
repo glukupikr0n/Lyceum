@@ -1,0 +1,60 @@
+:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 "Noto Serif KR","Noto Serif","EB Garamond",serif; }
+a { color:var(--accent); }
+header { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding:.8rem 1.2rem; border-bottom:1px solid var(--line); }
+header nav { display:flex; gap:1rem; flex:1; }
+.brand { font-size:1.3rem; font-weight:700; text-decoration:none; font-variant:small-caps; letter-spacing:.05em; }
+#auth { display:flex; gap:.6rem; align-items:center; }
+#banner { margin:0; padding:.5rem 1.2rem; background:var(--card); border-bottom:1px solid var(--line); color:var(--muted); }
+main, footer { max-width:70rem; margin:0 auto; padding:1.2rem; }
+footer { color:var(--muted); font-size:.85rem; }
+h1 { margin:.5rem 0; }
+.lead { color:var(--muted); }
+.works, .recent { list-style:none; padding:0; }
+.works li, .recent li { border-bottom:1px solid var(--line); padding:.7rem 0; }
+.works a { display:block; text-decoration:none; color:inherit; }
+.works strong { display:block; color:var(--accent); }
+article { display:grid; grid-template-columns:5rem 1fr 1fr; gap:1.2rem; padding:1.2rem 0; border-top:1px solid var(--line); }
+.ref { color:var(--muted); font-size:.85rem; }
+.original, .body { white-space:pre-wrap; margin:0; }
+.original { font-family:"GFS Didot","EB Garamond","Noto Serif",serif; font-size:1.08rem; }
+.notes, .comment, .empty { color:var(--muted); font-size:.88rem; }
+.meta { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-top:.5rem; font-size:.82rem; color:var(--muted); }
+.badge { border:1px solid var(--line); border-radius:1rem; padding:0 .6rem; }
+.badge.ai { border-style:dashed; }
+button { font:inherit; font-size:.82rem; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:.3rem; padding:.2rem .7rem; cursor:pointer; }
+textarea, input { display:block; width:100%; font:inherit; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:.3rem; padding:.5rem; margin-bottom:.6rem; }
+.history { padding-left:1.2rem; }
+.history li { margin-bottom:1.2rem; }
+ins { background:rgba(60,140,70,.22); text-decoration:none; }
+del { background:rgba(190,60,50,.2); }
+.pager { display:flex; justify-content:space-between; padding:.6rem 0; }
+.error { color:var(--accent); }
+@media (max-width:48rem) { article { grid-template-columns:1fr; gap:.6rem; } }
+button.danger { color:var(--accent); border-color:var(--accent); margin-left:.4rem; }
+.w { cursor:pointer; border-radius:.2rem; }
+.w:hover, .w:focus-visible { background:var(--line); outline:none; }
+#lexicon { position:fixed; top:0; right:0; bottom:0; width:min(30rem,100%); overflow-y:auto; overscroll-behavior:contain; background:var(--card); border-left:1px solid var(--line); box-shadow:-.5rem 0 1.5rem rgba(0,0,0,.15); padding:0 1.2rem 2rem; }
+#lexicon[hidden] { display:none; }
+.lex-head { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; background:var(--card); border-bottom:1px solid var(--line); }
+#lexicon h3 { margin:1.2rem 0 .2rem; color:var(--accent); }
+#lexicon ul { margin:.2rem 0 .6rem; padding-left:1.2rem; font-size:.9rem; }
+details { border-top:1px solid var(--line); padding:.4rem 0; }
+summary { cursor:pointer; font-size:.9rem; font-weight:700; }
+.entry { font-size:.92rem; overflow-wrap:anywhere; }
+.entry p { margin-top:.4rem; margin-bottom:.4rem; }
+.lx-g { font-style:italic; }
+.lx-q { font-family:"GFS Didot","EB Garamond","Noto Serif",serif; }
+.lx-b { color:var(--muted); font-size:.88em; }
+.links { display:flex; flex-wrap:wrap; gap:.8rem; font-size:.85rem; margin-top:1rem; }
+.lv1{margin-left:.6rem}.lv2{margin-left:1.2rem}.lv3{margin-left:1.8rem}.lv4{margin-left:2.4rem}.lv5{margin-left:3rem}
+.context { border:1px solid var(--line); border-radius:.5rem; padding:0 .8rem .8rem; margin-top:1rem; }
+.context p { margin:.3rem 0; }
+.gloss { font-size:1.15rem; }
+.gloss small, #lexicon li small { color:var(--muted); font-size:.78rem; }
+.others { margin-top:1rem; }
+.badge.done { border-color:#3c7a4b; color:#3c7a4b; font-weight:600; }

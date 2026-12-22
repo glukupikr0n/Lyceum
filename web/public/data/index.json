@@ -1,0 +1,62 @@
+[
+ {
+  "slug": "apology",
+  "urn": "urn:cts:greekLit:tlg0059.tlg002.perseus-grc2",
+  "lang": "grc",
+  "author": "Πλάτων",
+  "author_ko": "플라톤",
+  "title": "Ἀπολογία Σωκράτους",
+  "title_ko": "소크라테스의 변명",
+  "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg002/tlg0059.tlg002.perseus-grc2.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 50
+ },
+ {
+  "slug": "hippocratic-oath",
+  "urn": "urn:cts:greekLit:tlg0627.tlg013.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἱπποκράτης",
+  "author_ko": "히포크라테스",
+  "title": "Ὅρκος",
+  "title_ko": "선서",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0627/tlg013/tlg0627.tlg013.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 2
+ },
+ {
+  "slug": "iliad-1",
+  "urn": "urn:cts:greekLit:tlg0012.tlg001.perseus-grc2",
+  "lang": "grc",
+  "author": "Ὅμηρος",
+  "author_ko": "호메로스",
+  "title": "Ἰλιάς",
+  "title_ko": "일리아스 1권",
+  "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0012/tlg001/tlg0012.tlg001.perseus-grc2.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 62
+ },
+ {
+  "slug": "gallic-war-1",
+  "urn": "urn:cts:latinLit:phi0448.phi001.perseus-lat2",
+  "lang": "lat",
+  "author": "C. Iulius Caesar",
+  "author_ko": "카이사르",
+  "title": "De Bello Gallico",
+  "title_ko": "갈리아 전기 1권",
+  "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-latinLit/master/data/phi0448/phi001/phi0448.phi001.perseus-lat2.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 302
+ },
+ {
+  "slug": "aeneid-1",
+  "urn": "urn:cts:latinLit:phi0690.phi003.perseus-lat2",
+  "lang": "lat",
+  "author": "P. Vergilius Maro",
+  "author_ko": "베르길리우스",
+  "title": "Aeneis",
+  "title_ko": "아이네이스 1권",
+  "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-latinLit/master/data/phi0690/phi003/phi0690.phi003.perseus-lat2.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 76
+ }
+]

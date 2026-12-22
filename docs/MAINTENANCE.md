@@ -1,0 +1,71 @@
+# 유지보수 안내
+
+## 구조 한눈에
+
+```
+sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶ drafts/
+                                   │                      │
+                                   │ lexicon.py           │ sync.py push
+                                   ▼                      ▼
+                             data/lex/ (배포 때 생성)   Supabase DB ─ sync.py export ─▶ translations/
+                                   └──────── web/ (정적 사이트) ◀────┘
+```
+
+서버 프로그램은 없습니다. 정적 파일(GitHub Pages)과 Supabase뿐입니다.
+
+## 파일 지도
+
+| 하고 싶은 일 | 볼 파일 |
+|---|---|
+| 작품 추가 | `sources.json` |
+| 원문 자르는 방식 | `pipeline/ingest.py` |
+| 번역 지침·모델 | `pipeline/translate.py` (`SYSTEM`, `MODEL`) |
+| 낱말 뜻 지침 | `pipeline/gloss.py` |
+| 사전 추가 | `pipeline/dictionary.py`, `setup_lexicon.sh`, `web/src/lexicon.js` |
+| 트리뱅크 추가 | `pipeline/context.py` (`GOLD`), `setup_lexicon.sh` |
+| 권한·횟수 제한·롤백 | `supabase/schema.sql` |
+| 화면 문구(오류) | `web/src/messages.js` |
+| 화면 | `web/src/views.js`, `translation.js`, `lexicon.js`, `admin.js` |
+| 색·글꼴 | `web/src/style.css` |
+
+## 고친 뒤 확인
+
+```bash
+python -m unittest discover tests
+tests/run_schema_test.sh          # schema.sql을 고쳤다면 반드시 (버릴 수 있는 로컬 PostgreSQL)
+cd web && npm ci && npm run build
+```
+
+`schema.sql`을 고치면 Supabase SQL Editor에서 다시 실행해야 적용됩니다.
+테이블의 열을 바꿀 때는 파일 안의 `alter table ... if not exists` 방식을 따릅니다.
+
+## 보안 규칙
+
+1. **권한은 DB에서만 판단합니다.** 화면에서 버튼을 숨기는 것은 보안이 아닙니다.
+2. 새 DB 함수에는 `revoke`/`grant`를 함께 씁니다. `anon`이 실행할 수 있는 함수가 생기면 테스트가 실패합니다.
+3. `innerHTML`을 쓰지 않습니다. `h()`를 씁니다.
+4. `service_role` 키와 `ANTHROPIC_API_KEY`는 GitHub Secrets에만 둡니다. 새었다면 즉시 폐기하고 새로 만듭니다.
+5. 워크플로에서 외부 코드를 실행하는 작업에는 비밀키와 쓰기 권한을 주지 않습니다.
+6. GitHub Actions는 커밋 ID로, 파이썬은 해시로, npm은 `package-lock.json`으로 고정합니다.
+
+1~3, 6(Actions)은 `tests/`가 일부를 자동으로 검사합니다. 테스트가 모든 문제를 잡지는 않습니다.
+
+### GitHub에서 직접 설정할 것
+
+- 계정 2단계 인증.
+- Settings → Branches: `main` 보호(강제 푸시 금지). 자동 백업이 `main`에 푸시하므로 PR 필수로 걸면 백업이 실패합니다.
+- Settings → Code security: Secret scanning, Dependabot alerts 켜기.
+
+### 남아 있는 위험
+
+- 승인한 편집자가 나쁜 마음을 먹으면 막을 수 없습니다. 차단 + 전체 롤백으로 되돌립니다.
+- 로그인 토큰은 브라우저 localStorage에 있습니다. 전용 도메인을 권장합니다.
+- Morpheus, 사전, 트리뱅크는 고정한 커밋을 그대로 믿습니다. 올릴 때는 바뀐 내용을 확인하세요.
+
+## 의존성 올리기 (몇 달에 한 번)
+
+- 파이썬: 새 가상환경에서 `pip install -r pipeline/requirements.in` 후,
+  `pip install pip-tools && pip-compile --generate-hashes -o pipeline/requirements.txt pipeline/requirements.in`
+- npm: `cd web && npm update && npm audit`
+- Actions: 새 버전의 커밋 ID로 바꾸고 옆의 `# vN` 주석도 고칩니다.
+- 사전·트리뱅크·Morpheus: `setup_lexicon.sh`의 커밋 ID를 바꿉니다.

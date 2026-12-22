@@ -1,1 +1,131 @@
 # Lyceum
+
+그리스어·라틴어 원전에 AI 한국어 초벌 번역을 붙이고, 사람들이 함께 고치는 웹사이트.
+
+## 구성
+
+| 위치 | 내용 |
+|---|---|
+| `web/` | 정적 사이트 (GitHub Pages) |
+| `supabase/schema.sql` | DB 테이블과 권한 (Supabase = Postgres + 구글 로그인) |
+| `pipeline/` | 원문 수집, AI 번역, DB 동기화, 형태 분석·사전 생성 |
+| `sources.json` | 수집할 작품 목록 (CTS URN) |
+| `web/public/data/` | 수집한 원문과 AI 초벌 (커밋됨) |
+| `translations/` | DB의 번역과 전체 수정 이력 백업 (매일 커밋) |
+
+- 누구나 읽을 수 있고, 구글로 로그인한 뒤 **관리자의 승인**을 받아야 고칠 수 있습니다.
+- 모든 수정은 사용자 ID(Supabase `auth.users.id`)와 함께 새 판으로 쌓입니다. 덮어쓰거나 지우지 않습니다.
+- 두 사람이 같은 단락을 동시에 고치면 나중 저장은 거절됩니다.
+- 표시 이름과 수정 이력은 **공개**됩니다. 이메일은 공개 테이블에 저장하지 않습니다.
+
+## 처음 설정
+
+1. **Supabase**: 프로젝트를 만들고 SQL Editor에서 `supabase/schema.sql` 전체를 실행합니다.
+2. **구글 로그인**
+   - Google Cloud Console에서 OAuth 클라이언트(웹 애플리케이션)를 만듭니다.
+   - 승인된 리디렉션 URI: `https://<프로젝트>.supabase.co/auth/v1/callback`
+   - Supabase의 Authentication → Providers → Google에 클라이언트 ID와 비밀키를 넣습니다.
+   - Authentication → URL Configuration의 Site URL과 Redirect URLs에 사이트 주소를 **정확히** 넣습니다(`*` 와일드카드 금지).
+   - Authentication → Providers에서 **Email 등 Google 이외의 로그인은 모두 끕니다.** DB도 거절하지만 가입 자체를 막습니다.
+3. **GitHub** (Settings → Secrets and variables → Actions)
+   - Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
+   - Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`
+4. **GitHub Pages**: Settings → Pages → Source를 "GitHub Actions"로 지정합니다. 비공개 저장소는 유료 요금제가 필요합니다.
+5. **원문 올리기**: 아래 명령을 한 번 실행하거나, Actions의 "AI draft translation"을 실행합니다.
+   ```bash
+   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python pipeline/sync.py push
+   ```
+6. **첫 관리자**: 한 번 로그인한 뒤 SQL Editor에서 실행합니다.
+   ```sql
+   update public.profiles set is_admin = true where id = '<Authentication → Users의 내 ID>';
+   ```
+
+## 승인제와 검토 상태
+
+| 역할 | 할 수 있는 것 | 되는 방법 |
+|---|---|---|
+| 승인 대기 | 읽기 | 첫 로그인 |
+| 편집자 | 수정 | 관리자가 "관리" 화면에서 승인 |
+| 검토자 | 수정, 남의 판 검토 | 관리자가 지정 |
+| 관리자 | 전부 (자기 판 검토 포함), 회원 관리, 롤백 | SQL로 지정 |
+
+번역마다 **AI 초벌 → 수정됨 → 검토 완료**가 표시됩니다. 검토는 그 판에만 붙으므로, 다시 고치면 "수정됨"으로 돌아갑니다.
+이미 쓰던 DB라면 `schema.sql`을 다시 실행하고, 기존 사용자를 "관리" 화면에서 승인하세요.
+
+## 훼손 대응 (관리자)
+
+관리자로 로그인하면 "최근 수정"과 각 단락의 "이력"에 **차단 + 전체 롤백** 버튼이 보입니다.
+
+- 바뀔 건수를 먼저 보여 주고 확인을 받습니다.
+- 현재 번역이 그 사용자의 것인 단락은, 차단되지 않은 사람(또는 AI)의 가장 최근 판을 새 판으로 복원합니다. 없으면 미번역이 됩니다.
+- 그 뒤에 다른 사람이 덧고친 단락은 건드리지 않고 목록으로 알려 줍니다.
+- 그 사용자가 한 검토 표시는 모두 풀리고 역할은 승인 대기가 됩니다.
+- 이력은 지워지지 않으므로 훼손 글도 이력에는 남습니다. 차단은 "관리" 화면에서 풀 수 있습니다.
+- `schema.sql`을 이미 실행한 DB라면 다시 한 번 실행하세요.
+
+## 단어 분석과 사전
+
+원문의 단어를 누르면 **그 문맥에서의 분석**(한국어·영어 문법 용어, 구문 관계)과 사전 항목(영어, 용례·출전 포함)이 옆 창에 뜹니다.
+
+| 표시 | 뜻 | 대상 |
+|---|---|---|
+| 사람이 분석 | 트리뱅크의 분석을 본문에 맞춰 붙임 | 일리아스 1권(Perseus AGLDT), 변명(Gorman), 갈리아 전기 1권(PROIEL) |
+| 추정 | 다른 본문에서 그 형태의 가장 흔한 분석 | 사람 분석이 없는 단어 |
+| AI 판별 / AI 뜻풀이 | Morpheus 후보 중 AI가 고름, 문맥상의 한국어 뜻 | `gloss.py`를 실행한 단락 |
+
+> PROIEL과 Gorman 자료는 **비상업(CC BY-NC-SA)** 조건입니다. 광고·유료 서비스를 붙이려면 빼야 합니다.
+
+```bash
+python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
+```
+
+| 언어 | 사전 | 출처 / 라이선스 |
+|---|---|---|
+| 그리스어 | LSJ | PerseusDL/lexica, CC BY-SA |
+| | Middle Liddell | PerseusDL/canonical-pdlrefwk, CC BY-SA 4.0 |
+| | Autenrieth (호메로스) | alpheios-project/aut. 원저는 1891년, 저장소에 라이선스 표기 없음 |
+| | Abbott-Smith (신약) | translatable-exegetical-tools, 퍼블릭 도메인 |
+| 라틴어 | Lewis & Short | PerseusDL/lexica, CC BY-SA |
+
+- 가능한 형태 분석 전체는 [Morpheus](https://github.com/perseids-tools/morpheus)(MPL 2.0)를 직접 빌드해 미리 계산합니다.
+- Slater의 핀다로스 사전(1969)은 저작권 때문에 싣지 않고 Perseus 링크만 제공합니다.
+- 생성물(`web/public/data/lex/`)은 커밋하지 않고 배포 때 만듭니다. **작품을 추가하면 다시 배포해야** 새 단어가 분석됩니다.
+- 로컬에서 보려면 (git, curl, make, gcc, flex 필요, 약 400MB 내려받음):
+  ```bash
+  pipeline/setup_lexicon.sh && python pipeline/lexicon.py
+  ```
+
+## 유지보수와 보안
+
+코드 지도, 고친 뒤 확인하는 법, 보안 규칙은 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)에 있습니다.
+
+## 작품 추가와 번역
+
+`sources.json`에 항목을 추가합니다. `urn`은 [canonical-greekLit](https://github.com/PerseusDL/canonical-greekLit),
+[canonical-latinLit](https://github.com/PerseusDL/canonical-latinLit),
+[First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek)의 `data/` 파일명에서 가져옵니다.
+`refs`를 넣으면 해당 권/장만 수집합니다.
+
+```bash
+pip install --require-hashes -r pipeline/requirements.txt
+python pipeline/ingest.py apology
+python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
+```
+
+PDF 원문은 `python pipeline/ingest_pdf.py --help`를 보세요. 텍스트 레이어가 있어야 하며,
+**공개 배포가 허용된 자료만** 넣으세요.
+
+이미 DB에 올라간 단락의 원문은 `sync.py push`가 바꾸지 않습니다.
+
+## 로컬 실행과 테스트
+
+```bash
+cd web && npm ci && npm run dev        # .env.local이 없으면 읽기 전용 미리보기
+python -m unittest discover tests
+tests/run_schema_test.sh               # 로컬 PostgreSQL 필요 (버릴 수 있는 서버에서만)
+```
+
+## 저작권
+
+원문: Perseus Digital Library, Open Greek and Latin — CC BY-SA 4.0. 번역도 CC BY-SA 4.0으로 공개합니다.
+저장소의 예시 초벌은 검토되지 않은 AI 번역입니다.

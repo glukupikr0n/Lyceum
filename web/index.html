@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lyceum — 그리스어·라틴어 원전 함께 옮기기</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="#/">Lyceum</a>
+    <nav><a href="#/">작품</a><a href="#/recent">최근 수정</a><a href="#/admin" id="admin-link" hidden>관리</a></nav>
+    <div id="auth"></div>
+  </header>
+  <p id="banner" hidden></p>
+  <main id="app"></main>
+  <aside id="lexicon" aria-label="단어 분석" hidden></aside>
+  <footer>원문: Perseus Digital Library · Open Greek and Latin (CC BY-SA 4.0). 번역도 CC BY-SA 4.0으로 공개됩니다. 형태 분석: Morpheus. 문맥 분석: Perseus AGLDT (CC BY-SA), PROIEL·Gorman (CC BY-NC-SA, 비상업). 사전: LSJ, Middle Liddell, Lewis &amp; Short (Perseus, CC BY-SA), Autenrieth, Abbott-Smith. 로그인하면 관리자가 이름과 이메일을 보고 승인합니다. 수정·검토를 하면 이름과 이력이 누구에게나 보입니다.</footer>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
