@@ -5,6 +5,7 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ET
 
+# 트리뱅크를 더하려면: setup_lexicon.sh에서 내려받고 GOLD에 한 줄 추가한다.
 # 작품별 사람 분석: (파일, 형식, 인용 접두사(None이면 전체), 출처 표시)
 GOLD = {
     "iliad-1": ("agldt/v2.1/Greek/texts/tlg0012.tlg001.perseus-grc1.tb.xml", "agdt", "1.", "Perseus AGLDT (CC BY-SA)"),

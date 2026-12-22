@@ -125,4 +125,17 @@ begin
   assert done ->> 'restored' = '0' and done ->> 'cleared' = '0', 'second run is a no-op: ' || done::text;
 end $$;
 reset role;
+-- 차단당한 관리자는 스스로 풀 수 없다.
+update profiles set is_blocked = true where id = '00000000-0000-0000-0000-00000000000a';
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select set_blocked(''00000000-0000-0000-0000-00000000000a'', false)', 'admin_required');
+select pg_temp.must_fail('select rollback_user(''00000000-0000-0000-0000-00000000000d'', false)', 'admin_required');
+reset role;
+-- 로그인하지 않은 사람은 어떤 쓰기 함수도 부를 수 없다.
+do $$ begin
+  assert not exists (
+    select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
+      and has_function_privilege('anon', p.oid, 'execute')), 'anon can execute a function';
+end $$;
 \echo SCHEMA TESTS PASSED

@@ -1,3 +1,7 @@
+# AI 초벌 번역 (수동 실행). 비밀키와 쓰기 권한이 외부 코드와 만나지 않게 세 작업으로 나눈다:
+#   lexicon   - Morpheus를 빌드해 분석 데이터를 만든다. 비밀키 없음. (낱말 뜻을 만들 때만)
+#   translate - Claude API 키만 가진다. 저장소에 쓸 수 없다.
+#   publish   - 저장소와 DB에 쓴다. 이 저장소의 파이썬 코드만 실행한다.
 name: AI draft translation
 on:
   workflow_dispatch:
@@ -13,42 +17,101 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: write
-  actions: write
+  contents: read
 concurrency:
   group: data
+env:
+  SLUG: ${{ inputs.slug }}
+  LIMIT: ${{ inputs.limit }}
 jobs:
-  translate:
+  lexicon:
+    if: inputs.gloss
     runs-on: ubuntu-latest
-    env:
-      SLUG: ${{ inputs.slug }}
-      LIMIT: ${{ inputs.limit }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-      - run: pip install -r pipeline/requirements.txt
+      - name: 원문이 없으면 수집
+        run: test -f "web/public/data/$SLUG.json" || python pipeline/ingest.py "$SLUG"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache
+          key: lexicon-${{ hashFiles('pipeline/setup_lexicon.sh') }}
+      - name: 형태 분석과 사전 데이터 생성
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y flex
+          pipeline/setup_lexicon.sh
+          python pipeline/lexicon.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lex
+          path: web/public/data/lex
+  translate:
+    needs: lexicon
+    if: ${{ !cancelled() && needs.lexicon.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r pipeline/requirements.txt
       - name: 원문이 없으면 수집
         run: test -f "web/public/data/$SLUG.json" || python pipeline/ingest.py "$SLUG"
       - run: python pipeline/translate.py "$SLUG" --limit "$LIMIT"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: inputs.gloss
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: lex
+          path: web/public/data/lex
       - name: 낱말 뜻풀이 (선택)
         if: inputs.gloss
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -qq -y flex
-          pipeline/setup_lexicon.sh && python pipeline/lexicon.py
-          python pipeline/gloss.py "$SLUG" --limit "$LIMIT"
+        run: python pipeline/gloss.py "$SLUG" --limit "$LIMIT"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: data
+          path: |
+            web/public/data
+            !web/public/data/lex
+  publish:
+    needs: translate
+    if: ${{ !cancelled() && needs.translate.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: data
+          path: web/public/data
       - name: 초벌을 저장소에 커밋
-        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add web/public/data
-          git diff --cached --quiet || { git commit -m "AI draft: $SLUG" && git pull --rebase && git push; }
+          git diff --cached --quiet && exit 0
+          git commit -m "AI draft: $SLUG"
+          gh auth setup-git
+          git pull --rebase && git push
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: DB에 올리기
         if: vars.SUPABASE_URL != ''
         run: python pipeline/sync.py push

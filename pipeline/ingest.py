@@ -2,6 +2,10 @@
 
     python pipeline/ingest.py               # sources.json 전체
     python pipeline/ingest.py apology       # 일부만
+
+흐름: sources.json의 CTS URN -> GitHub의 TEI XML -> parse_tei() -> save_work().
+운문은 LINES_PER_PASSAGE행씩, 산문은 절 단위(너무 길면 MAX_CHARS에서)로 자른다.
+ref는 DB의 열쇠이므로, 이미 올린 작품의 자르는 규칙은 바꾸지 않는다.
 """
 import re
 import sys

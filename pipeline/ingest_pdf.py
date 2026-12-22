@@ -8,7 +8,7 @@ import sys
 
 from pypdf import PdfReader
 
-from common import save_work
+from common import check_slug, save_work
 
 
 def main():
@@ -22,8 +22,10 @@ def main():
     parser.add_argument("--pages", help="예: 5-20 (PDF 쪽 번호)")
     args = parser.parse_args()
 
-    if not args.slug.replace("-", "").isalnum() or args.slug in ("index", "drafts"):
-        sys.exit("slug는 영문·숫자·하이픈만 쓸 수 있습니다")
+    try:
+        check_slug(args.slug)
+    except ValueError as error:
+        sys.exit(str(error))
     reader = PdfReader(args.pdf)
     first, last = map(int, args.pages.split("-")) if args.pages else (1, len(reader.pages))
     passages, empty = [], []

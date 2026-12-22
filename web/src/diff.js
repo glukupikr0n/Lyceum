@@ -1,4 +1,4 @@
-// 낱말 단위 차이 (LCS). [{type: "same"|"add"|"del", text}] 를 돌려준다.
+// 수정 이력에서 바뀐 곳을 보여 주기 위한 낱말 단위 차이 (LCS). [{type: "same"|"add"|"del", text}] 를 돌려준다.
 export function diffWords(before, after) {
   const a = before.split(/(\s+)/).filter(Boolean);
   const b = after.split(/(\s+)/).filter(Boolean);

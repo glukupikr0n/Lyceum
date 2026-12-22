@@ -9,7 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 from betacode import from_unicode, to_unicode  # noqa: E402
 from context import align, estimate, frequencies, korean  # noqa: E402
 from gloss import gloss_passage  # noqa: E402
-from lexicon import candidates, find_entries, headword, render_entry  # noqa: E402
+from dictionary import find_entries, headword, render_entry  # noqa: E402
+from lexicon import candidates  # noqa: E402
 
 
 class BetaCodeTest(unittest.TestCase):

@@ -1,5 +1,15 @@
 -- Lyceum DB. Supabase SQL Editor에 통째로 붙여 실행한다. 다시 실행해도 안전하다.
 -- 원칙: 누구나 읽기, 로그인 사용자는 save_translation()으로만 쓰기, 이력은 지우지 않는다.
+--
+-- 보안 구조 (고칠 때 반드시 지킬 것)
+--   1. 사이트의 화면 코드는 믿지 않는다. 모든 권한 검사는 이 파일에서 한다.
+--   2. anon/authenticated에는 SELECT만 준다. 쓰기는 security definer 함수를 거친다.
+--   3. 새 함수를 만들면 맨 아래 "실행 권한"에 revoke/grant를 꼭 추가한다.
+--      (PostgreSQL은 기본으로 누구나 함수를 실행할 수 있다.)
+--   4. security definer 함수에는 set search_path = '' 를 붙이고 이름을 public.xxx 로 쓴다.
+--   5. 고친 뒤에는 tests/run_schema_test.sh 를 실행한다.
+--
+-- 테이블: profiles(사용자) - works(작품) - passages(단락, 현재 판을 가리킴) - revisions(모든 판)
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id),
@@ -153,20 +163,20 @@ begin
   return true;
 end $$;
 
--- 관리자의 차단/해제. 첫 관리자는 SQL Editor에서 직접 지정한다(README 참조).
-create or replace function public.set_blocked(p_user uuid, p_blocked boolean) returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (select 1 from public.profiles where id = auth.uid() and is_admin) then
-    raise exception 'admin_required';
-  end if;
-  update public.profiles set is_blocked = p_blocked where id = p_user;
-end $$;
-
+-- 지금 로그인한 사람이 (차단되지 않은) 관리자인가.
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles where id = auth.uid() and is_admin and not is_blocked)
 $$;
+
+-- 관리자의 차단/해제. 첫 관리자는 SQL Editor에서 직접 지정한다(README 참조).
+create or replace function public.set_blocked(p_user uuid, p_blocked boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- is_admin()은 차단된 관리자를 거절한다. 그러지 않으면 차단당한 관리자가 스스로 풀 수 있다.
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  update public.profiles set is_blocked = p_blocked where id = p_user;
+end $$;
 
 create or replace function public.list_blocked() returns table (id uuid, display_name text)
 language plpgsql security definer set search_path = '' as $$
@@ -244,6 +254,7 @@ begin
   return jsonb_build_object('restored', restored, 'cleared', cleared, 'review', review);
 end $$;
 
+-- ---------- 실행 권한: 함수마다 누가 부를 수 있는지 여기에 모두 적는다 ----------
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 revoke execute on function public.list_blocked() from public, anon;

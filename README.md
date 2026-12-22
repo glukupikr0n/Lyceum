@@ -82,12 +82,9 @@ python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI
   pipeline/setup_lexicon.sh && python pipeline/lexicon.py
   ```
 
-## 보안 메모
+## 유지보수와 보안
 
-- `anon` 키는 공개용입니다. `service_role` 키는 모든 권한을 가지므로 GitHub Secrets에만 둡니다.
-- 로그인 토큰은 브라우저 localStorage에 저장됩니다. `<계정>.github.io/...` 주소의 사이트들은 저장소를 공유하므로,
-  같은 계정의 다른 Pages 사이트에 믿을 수 없는 스크립트가 있으면 토큰을 읽을 수 있습니다. **전용 도메인**을 권장합니다.
-- 표시 이름은 Google 계정 이름이라 누구나 원하는 대로 정할 수 있습니다. 사람을 구별하는 기준은 사용자 ID입니다.
+코드 지도, 고친 뒤 확인하는 법, 보안 규칙은 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)에 있습니다.
 
 ## 작품 추가와 번역
 
@@ -97,7 +94,7 @@ python pipeline/gloss.py aeneid-1 --limit 5 && python pipeline/lexicon.py   # AI
 `refs`를 넣으면 해당 권/장만 수집합니다.
 
 ```bash
-pip install -r pipeline/requirements.txt
+pip install --require-hashes -r pipeline/requirements.txt
 python pipeline/ingest.py apology
 python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
 ```

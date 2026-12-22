@@ -3,6 +3,7 @@
     python pipeline/sync.py push     # 원문과 AI 초벌을 DB에 올린다 (사람의 수정은 건드리지 않음)
     python pipeline/sync.py export   # 번역과 전체 수정 이력을 translations/ 에 저장한다
 필요: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+주의: service_role 키는 DB의 모든 권한을 가진다. 코드·로그·채팅에 남기지 않는다.
 """
 import json
 import os
@@ -20,6 +21,9 @@ def api(method, path, body=None, prefer=None, **params):
     base, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not base or not key:
         sys.exit("SUPABASE_URL 과 SUPABASE_SERVICE_ROLE_KEY 를 설정하세요.")
+    # service_role 키가 암호화되지 않은 채 나가지 않게 한다 (로컬 개발만 예외).
+    if not base.startswith(("https://", "http://127.0.0.1", "http://localhost")):
+        sys.exit("SUPABASE_URL 은 https:// 여야 합니다.")
     url = f"{base.rstrip('/')}/rest/v1/{path}"
     if params:
         url += "?" + urllib.parse.urlencode(params)
