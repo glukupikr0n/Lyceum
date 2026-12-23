@@ -33,7 +33,7 @@ import { recentView, workView } from "./views.js";
 // 다른 사이트가 이 화면을 액자(iframe)에 넣고 버튼을 누르게 속이는 공격을 막는다.
 // (GitHub Pages는 X-Frame-Options 헤더를 설정할 수 없다.)
 if (window.top !== window.self) {
-  document.body.textContent = "다른 사이트 안에서는 Lyceum을 열 수 없습니다.";
+  document.body.textContent = "다른 사이트 안에서는 Lykeion을 열 수 없습니다.";
   throw new Error("framed");
 }
 
@@ -84,13 +84,13 @@ async function render() {
   }
 }
 
-// 브라우저 탭 제목: "소크라테스의 변명 24b — Lyceum". 여러 탭을 구별할 수 있게.
+// 브라우저 탭 제목: "소크라테스의 변명 24b — Lykeion". 여러 탭을 구별할 수 있게.
 const HOME_TITLE = document.title;
 function setTitle() {
   const heading = location.hash.split("/")[1] ? app.querySelector("h1")?.textContent : "";
   const row = app.querySelector(".line.target") ?? app.querySelector(".rows[data-slug] article");
   const ref = row ? ` ${row.dataset.ref.split("#")[0]}` : "";
-  document.title = heading ? `${heading}${ref} — Lyceum` : HOME_TITLE;
+  document.title = heading ? `${heading}${ref} — Lykeion` : HOME_TITLE;
 }
 
 // 쓰던 글이 있는 채로 다른 화면으로 가려 하면 먼저 묻는다.

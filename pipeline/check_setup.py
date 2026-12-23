@@ -86,7 +86,7 @@ def check_anthropic():
     try:
         anthropic.Anthropic().models.retrieve(MODEL)
     except anthropic.APIStatusError as error:
-        return False, f"Claude API (HTTP {error.status_code})", "ANTHROPIC_API_KEY와 LYCEUM_MODEL을 확인하세요."
+        return False, f"Claude API (HTTP {error.status_code})", "ANTHROPIC_API_KEY와 LYKEION_MODEL을 확인하세요."
     except anthropic.APIConnectionError:
         return False, "Claude API에 연결하지 못함", "잠시 뒤 다시 실행하세요."
     return True, f"Claude API 키와 모델 {MODEL}", ""

@@ -42,7 +42,7 @@ def main():
     if not passages:
         sys.exit("추출된 글자가 없습니다. OCR(예: ocrmypdf -l grc+lat)을 먼저 하세요.")
     meta = {
-        "slug": args.slug, "urn": f"urn:lyceum:pdf:{args.slug}", "lang": args.lang,
+        "slug": args.slug, "urn": f"urn:lykeion:pdf:{args.slug}", "lang": args.lang,
         "author": args.author, "author_ko": args.author_ko or args.author,
         "title": args.title, "title_ko": args.title_ko or args.title,
         "source_url": args.source_url, "license": args.license,
