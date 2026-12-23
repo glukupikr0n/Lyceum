@@ -65,6 +65,14 @@ async function readOnly(browser, base) {
   await page.goto(`${base}#/w/no-such-work`);
   await page.getByText("없는 작품입니다").first().waitFor();
 
+  // 사전: 악센트 없이 찾아도 항목이 나온다. 분석 자료는 배포 때 만들므로 여기서는 가짜로 준다.
+  await page.route("**/data/lex/dict/grc/3bb.json.gz", (route) => route.fulfill({
+    contentType: "application/json", body: JSON.stringify({ "λογου": { "λόγος": { forms: ["남성 속격 단수"], entries: [] } } }),
+  }));
+  await page.goto(`${base}#/dict/${encodeURIComponent("λογου")}`);
+  await page.getByRole("heading", { name: "λόγος" }).waitFor();
+  await page.getByText("남성 속격 단수").waitFor();
+
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 700 });
     await page.goto(`${base}#/`);

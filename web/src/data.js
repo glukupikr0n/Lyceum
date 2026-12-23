@@ -161,6 +161,7 @@ const analysis = (path) => cached(path, () => packed(path));
 export const wordForms = (slug) => analysis(`data/lex/forms/${encodeURIComponent(slug)}.json`);
 export const wordContext = (slug) => analysis(`data/lex/context/${encodeURIComponent(slug)}.json`);
 export const dictionaryShard = (lang, number) => analysis(`data/lex/${lang}/${Number(number)}.json`);
+export const headwords = (lang, letter) => analysis(`data/lex/dict/${lang}/${encodeURIComponent(letter)}.json`);
 export const concordance = (lang) => analysis(`data/lex/conc/${encodeURIComponent(lang)}.json`);
 export const readingList = (slug) => cached(`data/reading/${encodeURIComponent(slug)}.json`);
 
