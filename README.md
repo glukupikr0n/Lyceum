@@ -120,6 +120,22 @@ delete from public.bookmarks where user_id = '<사용자 ID>';
 
 **사전:** "사전" 화면에서 그리스어·라틴어 낱말(형태 또는 표제어, 악센트 없이 가능)을 찾으면 분석과 LSJ 등 항목이 나옵니다. 한국어는 표기집에서 찾습니다. 본문에 나온 낱말만 찾을 수 있습니다. 자료는 배포할 때 `pipeline/lexicon.py`가 만듭니다.
 
+## 코드를 숨기고 Cloudflare Pages로 옮기기
+
+GitHub 무료 요금제의 Pages는 공개 저장소에서만 됩니다. 저장소를 비공개로 바꾸려면 **아래 순서대로** 사이트를 먼저 옮깁니다.
+
+1. [Cloudflare](https://dash.cloudflare.com/sign-up)에 가입합니다. 대시보드의 "Workers & Pages" 화면(또는 주소창)에서 **Account ID**를 확인합니다.
+2. My Profile → API Tokens → Create Token → Custom token. 권한은 **Account · Cloudflare Pages · Edit** 하나만 줍니다.
+3. GitHub 저장소 Settings → Secrets and variables → Actions
+   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+   - Variables: `CLOUDFLARE_PROJECT` (프로젝트 이름. 주소가 `<이름>.pages.dev`가 됩니다. 소문자·숫자·`-`)
+4. Actions → **Deploy site** → Run workflow. 끝나면 새 주소를 열어 봅니다. 이름이 이미 쓰이고 있으면 주소 뒤에 글자가 붙을 수 있으니 Cloudflare 화면에서 확인합니다.
+5. Supabase → Authentication → URL Configuration의 Site URL과 Redirect URLs를 새 주소로 바꿉니다. 로그인해 봅니다.
+6. Google 동의 화면의 홈페이지·개인정보처리방침 주소도 새 주소로 바꿉니다.
+7. 모두 되면 GitHub Settings → General → Change visibility → **Private**. 옛 `github.io` 주소는 이때 사라집니다.
+
+비공개 저장소의 GitHub Actions는 무료 요금제에서 월 2,000분까지이고, `main` 보호 규칙은 적용되지 않습니다. 이미 공개했던 코드와 번역을 누가 내려받았다면 되돌릴 수 없습니다.
+
 ## 백업과 복원
 
 Actions의 백업이 번역, 수정 이력, 주석을 `translations/`에 매일 저장합니다. DB를 잃었을 때:
