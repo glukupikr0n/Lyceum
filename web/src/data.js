@@ -161,6 +161,25 @@ async function rpc(name, args) {
   return check(await db.rpc(name, args)).data;
 }
 export const myStatus = () => rpc("my_status");
+export const setAdmin = (id, admin) => rpc("set_admin", { p_user: id, p_admin: admin });
+export const getPromotion = () => rpc("get_promotion");
+export const savePromotion = (after) => rpc("save_promotion", { p_after: after });
+export const saveWorkAbout = (slug, about) => rpc("save_work_about", { p_work: slug, p_about: about });
+export const saveWorkCover = (slug, cover) => rpc("save_work_cover", { p_work: slug, p_cover: cover });
+
+// 작품 개요와 표지, 기여자. DB가 없으면 비어 있다.
+export async function workInfo(slug) {
+  return db ? check(await db.from("work_info").select("about,cover").eq("slug", slug)).data[0] ?? null : null;
+}
+export async function covers() {
+  if (!db) return new Map();
+  const { data } = check(await db.from("work_info").select("slug,cover").neq("cover", ""));
+  return new Map(data.map((r) => [r.slug, r.cover]));
+}
+export async function contributors(slug) {
+  if (!db) return [];
+  return check(await db.from("work_contributors").select("name,lines").eq("slug", slug).order("lines", { ascending: false }).limit(200)).data;
+}
 export const listMembers = () => rpc("list_members");
 export const setRole = (id, role) => rpc("set_role", { p_user: id, p_role: role });
 export const setReviewed = (revisionId, reviewed) => rpc("set_reviewed", { p_revision: revisionId, p_reviewed: reviewed });

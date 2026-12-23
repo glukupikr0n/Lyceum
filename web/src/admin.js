@@ -1,5 +1,5 @@
 // 관리자 화면과 "차단 + 전체 롤백" 버튼.
-import { listMembers, listReports, resolveReport, rollbackUser, setRole, unblock } from "./data.js";
+import { getPromotion, listMembers, listReports, resolveReport, rollbackUser, savePromotion, setAdmin, setRole, unblock } from "./data.js";
 import { restoredLinks, workRequests } from "./admin-extra.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
@@ -28,7 +28,7 @@ export function rollbackButton(rev) {
     && h("button", { class: "danger", onclick: () => rollback(rev.author) }, "차단 + 전체 롤백");
 }
 
-const ROLE_NAMES = { pending: "승인 대기", editor: "편집자", reviewer: "검토자" };
+const ROLE_NAMES = { pending: "승인 대기", editor: "기여자", reviewer: "검토자" };
 
 async function change(action) {
   try {
@@ -41,24 +41,51 @@ async function change(action) {
 
 function memberRow(m) {
   const roleButton = (role, label) => h("button", { onclick: () => change(() => setRole(m.id, role)) }, label);
-  const actions = m.is_admin ? [h("span", { class: "badge" }, "관리자")]
+  const self = m.id === state.user?.id;
+  const grant = (admin, label, question) => h("button", { onclick: () => confirm(question) && change(() => setAdmin(m.id, admin)) }, label);
+  const actions = m.is_admin ? [h("span", { class: "badge" }, "관리자"),
+      !self && grant(false, "관리자 해제", `${m.display_name} 님의 관리자 권한을 거둘까요?`)]
     : m.is_blocked ? [h("button", { onclick: () => change(() => unblock(m.id)) }, "차단 해제")]
     : [
-        m.role === "pending" && roleButton("editor", "편집자로 승인"),
+        m.role === "pending" && roleButton("editor", "기여자로 승인"),
         m.role !== "reviewer" && roleButton("reviewer", "검토자로"),
-        m.role === "reviewer" && roleButton("editor", "편집자로"),
+        m.role === "reviewer" && roleButton("editor", "기여자로"),
         m.role !== "pending" && roleButton("pending", "승인 취소"),
+        grant(true, "관리자로 지정", `${m.display_name} (${m.email ?? m.id}) 님을 관리자로 지정할까요?\n` +
+          "관리자는 회원 승인·차단, 역할 지정, 작품 관리를 모두 할 수 있습니다."),
         rollbackButton({ is_ai: false, author: m }),
       ];
   return h("li", {},
     h("div", {}, h("strong", {}, m.display_name), ` ${m.email ?? ""}`),
-    h("small", {}, `${m.id} · 수정 ${m.edits}건`),
+    h("small", {}, `${m.id} · 수정 ${m.edits}건 · 검토 통과 ${m.passed ?? 0}줄`),
     h("div", { class: "meta" }, actions));
+}
+
+// 검토자 자동 승격의 기준. 설정을 못 읽으면(schema.sql 적용 전) 칸을 숨긴다.
+function promotionForm(after) {
+  if (after === null) return null;
+  const input = h("input", { type: "number", min: 0, max: 100000, required: true, "aria-label": "승격 기준 줄 수" });
+  input.value = after;
+  const result = h("p", { class: "notes", role: "status" });
+  return h("section", {}, h("h2", {}, "검토자 자동 승격"),
+    h("p", {}, "남의 검토를 통과한 줄이 이 수 이상인 기여자는 검토자가 됩니다. 0이면 자동으로 올리지 않습니다. 직접 검토자에서 내린 사람은 다시 올리지 않습니다."),
+    h("form", { class: "inline", onsubmit: async (event) => {
+      event.preventDefault();
+      try {
+        const count = await savePromotion(Number(input.value));
+        if (!count) { result.textContent = "저장했습니다."; return; }
+        alert(`저장했습니다. ${count}명이 검토자가 되었습니다.`);
+        await state.render();
+      } catch (error) {
+        result.textContent = explain(error, "저장하지 못했습니다");
+      }
+    } }, input, h("button", { type: "submit" }, "저장")), result);
 }
 
 export async function adminView() {
   if (!state.admin) return [h("p", {}, "관리자만 볼 수 있습니다.")];
-  const [members, reports, works] = await Promise.all([listMembers(), listReports(), workRequests()]);
+  const [members, reports, works, after] = await Promise.all([listMembers(), listReports(), workRequests(),
+    getPromotion().catch(() => null)]);
   const restored = await restoredLinks(members);
   const reported = h("section", {}, h("h2", {}, `신고 (${reports.length})`),
     reports.length === 0 ? h("p", {}, "없습니다.") : h("ul", { class: "recent" }, reports.map((r) => h("li", {},
@@ -71,6 +98,7 @@ export async function adminView() {
   return [h("h1", {}, "관리"),
     h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
     reported,
+    promotionForm(after),
     group("승인 대기", active.filter((m) => !m.is_admin && m.role === "pending")),
     ...["reviewer", "editor"].map((role) => group(ROLE_NAMES[role], active.filter((m) => !m.is_admin && m.role === role))),
     group("관리자", active.filter((m) => m.is_admin)),

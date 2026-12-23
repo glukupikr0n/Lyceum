@@ -344,6 +344,47 @@ create or replace view public.work_progress with (security_invoker = true) as
 revoke all on public.work_progress from anon, authenticated;
 grant select on public.work_progress to anon, authenticated, service_role;
 
+-- 작품 개요와 표지. 표지는 브라우저가 줄여 만든 작은 JPEG를 data: 주소로 담는다.
+-- works를 가리키는 외래키를 두지 않는다. 원문을 비우고 다시 올려도 개요와 표지는 남는다.
+create table if not exists public.work_info (
+  slug text primary key,
+  about text not null default '' check (char_length(about) <= 3000),
+  cover text not null default ''
+    check (cover = '' or (char_length(cover) <= 200000 and cover ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$')),
+  updated_at timestamptz not null default now()
+);
+alter table public.work_info enable row level security;
+revoke all on public.work_info from anon, authenticated;
+grant select on public.work_info to anon, authenticated;
+grant all on public.work_info to service_role;
+drop policy if exists public_read on public.work_info;
+create policy public_read on public.work_info for select using (true);
+
+-- 작품별 기여자. 이름은 이력에 이미 공개돼 있다. AI 초벌과 숨긴 판은 세지 않는다.
+create or replace view public.work_contributors with (security_invoker = true) as
+  select p.work_slug as slug,
+         coalesce(a.display_name, r.author_name, '이름 없음') as name,
+         count(distinct r.passage_id) as lines
+    from public.revisions r
+    join public.passages p on p.id = r.passage_id
+    left join public.profiles a on a.id = r.author_id
+   where not r.is_ai and r.hidden_at is null
+   group by p.work_slug, r.author_id, coalesce(a.display_name, r.author_name, '이름 없음');
+revoke all on public.work_contributors from anon, authenticated;
+grant select on public.work_contributors to anon, authenticated, service_role;
+
+-- 검토자 자동 승격의 기준: 남의 검토를 통과한 줄 수. 0이면 자동 승격을 하지 않는다.
+create table if not exists public.settings (
+  id boolean primary key default true check (id),
+  promote_after int not null default 50 check (promote_after between 0 and 100000)
+);
+insert into public.settings (id) values (true) on conflict (id) do nothing;
+alter table public.settings enable row level security;
+revoke all on public.settings from anon, authenticated;
+grant all on public.settings to service_role;
+-- 관리자가 검토자에서 내린 사람은 자동으로 다시 올리지 않는다.
+alter table public.profiles add column if not exists auto_promote boolean not null default true;
+
 -- 역할·차단·관리자 여부는 공개하지 않는다. 이름은 수정·검토·토론을 한 사람만 보인다.
 grant select (id, display_name) on public.profiles to anon, authenticated;
 grant all on public.profiles, public.works, public.passages, public.revisions to service_role;
@@ -445,10 +486,20 @@ end $$;
 drop function if exists public.list_blocked();
 
 -- 로그인한 본인의 상태. 화면 표시용이며 권한 검사는 각 함수가 따로 한다.
+-- 검토를 통과한 줄 수 (남이 검토한 것만).
+create or replace function public.passed_lines(p_user uuid) returns bigint
+language sql stable security definer set search_path = '' as $$
+  select count(distinct passage_id) from public.revisions
+   where author_id = p_user and not is_ai and hidden_at is null
+     and reviewed_at is not null and reviewed_by is distinct from p_user
+$$;
+
 create or replace function public.my_status() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked,
-                                             'name', display_name, 'since', created_at)
+                                             'name', display_name, 'since', created_at,
+                                             'passed', public.passed_lines(id),
+                                             'need', (select promote_after from public.settings))
                    from public.profiles where id = auth.uid()),
                   jsonb_build_object('role', 'pending', 'admin', false, 'blocked', false))
 $$;
@@ -474,8 +525,10 @@ begin
 end $$;
 
 -- 관리자용 회원 목록. 이메일은 승인할 사람을 알아보기 위한 것으로, 관리자에게만 보인다.
+-- 돌려주는 열이 늘어 다시 만든다.
+drop function if exists public.list_members();
 create or replace function public.list_members()
-returns table (id uuid, display_name text, email text, role text, is_admin boolean, is_blocked boolean, edits bigint)
+returns table (id uuid, display_name text, email text, role text, is_admin boolean, is_blocked boolean, edits bigint, passed bigint)
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
@@ -484,7 +537,8 @@ begin
            (select i.identity_data ->> 'email' from auth.identities i
              where i.user_id = p.id and i.provider = 'google' limit 1),
            p.role, p.is_admin, p.is_blocked,
-           (select count(*) from public.revisions r where r.author_id = p.id)
+           (select count(*) from public.revisions r where r.author_id = p.id),
+           public.passed_lines(p.id)
       from public.profiles p order by p.created_at desc;
 end $$;
 
@@ -492,8 +546,68 @@ create or replace function public.set_role(p_user uuid, p_role text) returns voi
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
-  update public.profiles set role = p_role where id = p_user;  -- 값은 테이블 check가 검사한다
+  update public.profiles
+     set auto_promote = case when p_role = 'reviewer' then true
+                             when role = 'reviewer' then false else auto_promote end,
+         role = p_role                                  -- 값은 테이블 check가 검사한다
+   where id = p_user;
   if not found then raise exception 'no_user'; end if;
+end $$;
+
+-- 관리자 지정·해제. 자기 자신은 바꿀 수 없으므로 관리자가 한 명도 남지 않는 일은 없다.
+create or replace function public.set_admin(p_user uuid, p_admin boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if p_user = auth.uid() then raise exception 'own_admin'; end if;
+  update public.profiles set is_admin = p_admin where id = p_user and (not is_blocked or not p_admin);
+  if not found then raise exception 'no_user'; end if;
+end $$;
+
+create or replace function public.auto_promote(p_user uuid) returns void
+language sql security definer set search_path = '' as $$
+  update public.profiles set role = 'reviewer'
+   where id = p_user and role = 'editor' and auto_promote and not is_blocked
+     and (select promote_after from public.settings) > 0
+     and public.passed_lines(p_user) >= (select promote_after from public.settings)
+$$;
+
+create or replace function public.get_promotion() returns int
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return (select promote_after from public.settings);
+end $$;
+
+-- 기준을 바꾸면 이미 넘은 기여자도 바로 올린다. 올라간 사람 수를 돌려준다.
+create or replace function public.save_promotion(p_after int) returns int
+language plpgsql security definer set search_path = '' as $$
+declare before bigint;
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  update public.settings set promote_after = p_after where id;
+  select count(*) into before from public.profiles where role = 'reviewer';
+  perform public.auto_promote(id) from public.profiles where role = 'editor';
+  return (select count(*) from public.profiles where role = 'reviewer') - before;
+end $$;
+
+create or replace function public.save_work_about(p_work text, p_about text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists (select 1 from public.works where slug = p_work) then raise exception 'no_work'; end if;
+  if char_length(p_about) > 3000 then raise exception 'too_long'; end if;
+  insert into public.work_info (slug, about) values (p_work, btrim(p_about))
+  on conflict (slug) do update set about = excluded.about, updated_at = now();
+end $$;
+
+create or replace function public.save_work_cover(p_work text, p_cover text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists (select 1 from public.works where slug = p_work) then raise exception 'no_work'; end if;
+  insert into public.work_info (slug, cover) values (p_work, p_cover)   -- 형식과 크기는 테이블 check가 검사한다
+  on conflict (slug) do update set cover = excluded.cover, updated_at = now();
 end $$;
 
 -- 검토 완료 표시/취소. 현재 판만 검토할 수 있고, 자기가 쓴 판은 검토할 수 없다(관리자는 예외).
@@ -516,6 +630,7 @@ begin
      set reviewed_by = case when p_reviewed then uid end,
          reviewed_at = case when p_reviewed then now() end
    where id = p_revision;
+  if p_reviewed then perform public.auto_promote(author); end if;
 end $$;
 
 -- 댓글. 승인된 사람만 쓴다.
@@ -1071,6 +1186,18 @@ revoke execute on function public.name_key(text) from public, anon, authenticate
 revoke execute on function public.name_problem(text, uuid, int) from public, anon, authenticated;
 revoke execute on function public.hide_revision(bigint, boolean) from public, anon;
 grant execute on function public.hide_revision(bigint, boolean) to authenticated;
+revoke execute on function public.set_admin(uuid, boolean) from public, anon;
+grant execute on function public.set_admin(uuid, boolean) to authenticated;
+revoke execute on function public.get_promotion() from public, anon;
+grant execute on function public.get_promotion() to authenticated;
+revoke execute on function public.save_promotion(int) from public, anon;
+grant execute on function public.save_promotion(int) to authenticated;
+revoke execute on function public.save_work_about(text, text) from public, anon;
+grant execute on function public.save_work_about(text, text) to authenticated;
+revoke execute on function public.save_work_cover(text, text) from public, anon;
+grant execute on function public.save_work_cover(text, text) to authenticated;
+revoke execute on function public.passed_lines(uuid) from public, anon, authenticated;
+revoke execute on function public.auto_promote(uuid) from public, anon, authenticated;
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 revoke execute on function public.my_status() from public, anon;
