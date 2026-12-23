@@ -1,19 +1,25 @@
 """아직 번역이 없는 단락의 한국어 AI 초벌을 web/public/data/drafts/ 에 만든다.
 
     python pipeline/translate.py apology --limit 16
-인증: ANTHROPIC_API_KEY (또는 `ant auth login`). 모델은 LYKEION_MODEL로 바꿀 수 있다.
+    LYKEION_MODEL=gpt-6-luna python pipeline/translate.py apology --limit 16
+모델은 LYKEION_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
+아니면 Claude(ANTHROPIC_API_KEY 또는 `ant auth login`)를 부른다.
 """
 import argparse
 import json
 import os
+import re
 import sys
 
 import anthropic
 
+import openai_api
 from common import DATA, DRAFTS, ROOT, read_json, write_json
 
 MODEL = os.environ.get("LYKEION_MODEL", "claude-opus-5-6")
 BATCH = 30  # 한 번 요청에 보내는 줄 수
+# 소형 모델이 가끔 섞는 글자(일본 가나, 아랍, 키릴, 히브리, 타이, 데바나가리). 검토자에게 알린다.
+FOREIGN = re.compile("[\u3040-\u30ff\u0400-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f]+")
 
 # 번역 기준은 docs/TRANSLATION_GUIDE.md에 둔다. 사람과 AI가 같은 문서를 본다.
 SYSTEM = """당신은 고대 그리스어·라틴어 문헌을 한국어로 옮기는 서양고전학 번역자입니다.
@@ -54,6 +60,29 @@ def translate_batch(client, work, batch, previous):
         "glossary": glossary_for(work["lang"]),
         "passages": [{"ref": p["ref"], "text": p["text"]} for p in batch],
     }
+    content = json.dumps(request, ensure_ascii=False)
+    text, model = ask_openai(content) if MODEL.startswith("gpt-") else ask_claude(client, content)
+    results = {t["ref"]: t for t in json.loads(text)["translations"]}
+    missing = [p["ref"] for p in batch if not results.get(p["ref"], {}).get("text", "").strip()]
+    if missing:
+        raise RuntimeError(f"번역이 빠진 단락: {missing}")
+    drafts = {}
+    for p in batch:
+        text, notes = results[p["ref"]]["text"], results[p["ref"]]["notes"]
+        strange = FOREIGN.findall(text)
+        if strange:
+            print(f"::warning::{p['ref']}: 번역에 다른 글자가 섞였습니다.")
+            notes = f"[자동 검사] 다른 글자가 섞였습니다: {' '.join(strange)}. {notes}".strip()
+        drafts[p["ref"]] = {"text": text, "notes": notes, "model": model}
+    return drafts
+
+
+def ask_openai(content):
+    text, data = openai_api.ask(MODEL, SYSTEM, SCHEMA, content)
+    return text, data.get("model", MODEL)
+
+
+def ask_claude(client, content):
     with client.beta.messages.stream(
         model=MODEL,
         max_tokens=64000,
@@ -61,18 +90,12 @@ def translate_batch(client, work, batch, previous):
         fallbacks="default",
         system=SYSTEM,
         output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
-        messages=[{"role": "user", "content": json.dumps(request, ensure_ascii=False)}],
+        messages=[{"role": "user", "content": content}],
     ) as stream:
         message = stream.get_final_message()
     if message.stop_reason != "end_turn":
         raise RuntimeError(f"번역 중단: stop_reason={message.stop_reason}")
-    text = next(b.text for b in reversed(message.content) if b.type == "text")
-    results = {t["ref"]: t for t in json.loads(text)["translations"]}
-    missing = [p["ref"] for p in batch if not results.get(p["ref"], {}).get("text", "").strip()]
-    if missing:
-        raise RuntimeError(f"번역이 빠진 단락: {missing}")
-    return {p["ref"]: {"text": results[p["ref"]]["text"], "notes": results[p["ref"]]["notes"], "model": message.model}
-            for p in batch}
+    return next(b.text for b in reversed(message.content) if b.type == "text"), message.model
 
 
 def main():
@@ -91,7 +114,9 @@ def main():
         print("번역할 단락이 없습니다.")
         return
 
-    client = anthropic.Anthropic()
+    if MODEL.startswith("gpt-") and not os.environ.get("OPENAI_API_KEY"):
+        sys.exit("OPENAI_API_KEY를 설정하세요.")
+    client = None if MODEL.startswith("gpt-") else anthropic.Anthropic()
     for i in range(0, len(todo), BATCH):
         batch = todo[i : i + BATCH]
         before = [p for p in work["passages"] if p["seq"] < batch[0]["seq"]]
@@ -103,7 +128,7 @@ def main():
             sys.exit(f"API 오류 {error.status_code}: {error.message}")
         except anthropic.APIConnectionError:
             sys.exit("API에 연결하지 못했습니다.")
-        except (RuntimeError, ValueError) as error:
+        except (RuntimeError, ValueError, OSError) as error:
             sys.exit(str(error))
         write_json(path, drafts)  # 묶음마다 저장해 중단돼도 잃지 않는다
         print(f"{min(i + BATCH, len(todo))}/{len(todo)} 단락 완료")

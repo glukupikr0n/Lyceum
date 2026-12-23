@@ -185,10 +185,10 @@ class CompareRetryTest(unittest.TestCase):
         def error(code):
             return urllib.error.HTTPError("u", code, "m", {}, None)
 
-        with patch.object(compare.time, "sleep"):
-            with patch.object(compare.urllib.request, "urlopen", side_effect=[error(503), io.BytesIO(b"{}")]):
+        with patch.object(compare.openai_api.time, "sleep"):
+            with patch.object(compare.openai_api.urllib.request, "urlopen", side_effect=[error(503), io.BytesIO(b"{}")]):
                 self.assertEqual(compare.post("https://example.invalid", {}, {}), {})
-            with patch.object(compare.urllib.request, "urlopen", side_effect=[error(402)]) as opened:
+            with patch.object(compare.openai_api.urllib.request, "urlopen", side_effect=[error(402)]) as opened:
                 with self.assertRaisesRegex(RuntimeError, "HTTP 402"):
                     compare.post("https://example.invalid", {}, {})
                 self.assertEqual(opened.call_count, 1)
@@ -226,6 +226,18 @@ class TranslateTest(unittest.TestCase):
         client.beta.messages.stream.return_value.__enter__.return_value.get_final_message.return_value = message
         work = {"author": "a", "title": "t", "lang": "lat"}
         return translate.translate_batch(client, work, [{"ref": "1", "text": "x"}], "")
+
+    def test_openai_model_and_foreign_letters(self):
+        import translate
+
+        answer = json.dumps({"translations": [{"ref": "1", "text": "아리스토ファ네스", "notes": ""}]})
+        data = {"model": "gpt-x", "choices": [{"finish_reason": "stop", "message": {"content": answer}}]}
+        work = {"author": "a", "title": "t", "lang": "grc"}
+        with patch.object(translate, "MODEL", "gpt-x"), patch.dict("os.environ", {"OPENAI_API_KEY": "k"}), \
+                patch.object(translate.openai_api, "post", return_value=data):
+            draft = translate.translate_batch(None, work, [{"ref": "1", "text": "x"}], "")["1"]
+        self.assertEqual(draft["model"], "gpt-x")
+        self.assertIn("자동 검사", draft["notes"])
 
     def test_accepts_complete_answer(self):
         self.assertEqual(self.run_batch("end_turn", ["1"])["1"]["text"], "번역")

@@ -67,7 +67,7 @@ cd web && npm ci && npm run build
 1. **권한은 DB에서만 판단합니다.** 화면에서 버튼을 숨기는 것은 보안이 아닙니다.
 2. 새 DB 함수에는 `revoke`/`grant`를 함께 씁니다. `anon`이 실행할 수 있는 함수가 생기면 테스트가 실패합니다.
 3. `innerHTML`을 쓰지 않습니다. `h()`를 씁니다.
-4. `service_role` 키와 `ANTHROPIC_API_KEY`는 GitHub Secrets에만 둡니다. 새었다면 즉시 폐기하고 새로 만듭니다.
+4. `service_role` 키와 `ANTHROPIC_API_KEY`·`OPENAI_API_KEY`·`GEMINI_API_KEY`는 GitHub Secrets에만 둡니다. 새었다면 즉시 폐기하고 새로 만듭니다.
 5. 워크플로에서 외부 코드를 실행하는 작업에는 비밀키와 쓰기 권한을 주지 않습니다.
 6. GitHub Actions는 커밋 ID로, 파이썬은 해시로, npm은 `package-lock.json`으로 고정합니다.
 

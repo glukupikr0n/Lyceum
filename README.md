@@ -32,7 +32,7 @@
    - Authentication → Providers에서 **Email 등 Google 이외의 로그인은 모두 끕니다.** DB도 거절하지만 가입 자체를 막습니다.
 3. **GitHub** (Settings → Secrets and variables → Actions)
    - Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
-   - Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`
+   - Secrets: `SUPABASE_SERVICE_ROLE_KEY`, 번역에 쓸 `OPENAI_API_KEY` 또는 `ANTHROPIC_API_KEY`
 4. **GitHub Pages**: Settings → Pages → Source를 "GitHub Actions"로 지정합니다. 비공개 저장소는 유료 요금제가 필요합니다.
 5. **원문 올리기**: Actions의 **"Load texts"**를 실행합니다. AI를 부르지 않아 비용이 없습니다.
 6. **첫 관리자**: 한 번 로그인한 뒤 SQL Editor에서 실행합니다.
@@ -40,7 +40,7 @@
    update public.profiles set is_admin = true where id = '<Authentication → Users의 내 ID>';
    ```
 7. **점검**: Actions의 **"Check setup"**을 실행합니다. 빠진 설정과 고치는 법이 로그에 나옵니다. 아무것도 바꾸지 않습니다.
-   그 뒤 사이트에서 구글로 로그인해 번역을 한 줄 저장해 보고, AI 번역은 "AI draft translation"을 limit `1`로 먼저 시험합니다.
+   그 뒤 사이트에서 구글로 로그인해 번역을 한 줄 저장해 보고, AI 번역은 "AI draft translation"을 limit `1`로 먼저 시험합니다. 기본 모델은 ChatGPT(`gpt-6-luna`)이고, 실행할 때 Claude 모델 이름으로 바꿀 수 있습니다.
 
 ### DB 구조 자동 적용
 
@@ -207,6 +207,7 @@ truncate public.passages, public.revisions, public.comments, public.reports, pub
 pip install --require-hashes -r pipeline/requirements.txt
 python pipeline/ingest.py apology
 python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
+LYKEION_MODEL=gpt-6-luna python pipeline/translate.py apology --limit 12   # OPENAI_API_KEY 필요, 비용 발생
 ```
 
 번역 기준은 [초벌 번역 가이드라인](docs/TRANSLATION_GUIDE.md)에 있고, AI 초벌은 이 문서를 지침으로 받습니다.

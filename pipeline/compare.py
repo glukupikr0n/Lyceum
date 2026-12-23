@@ -9,31 +9,16 @@ import argparse
 import json
 import os
 import sys
-import time
-import urllib.error
-import urllib.request
 
+import openai_api
 from common import DATA, read_json
+from openai_api import post
 from translate import SCHEMA, SYSTEM, glossary_for
 
 BATCH = 25
-WAITS = (20, 60, 120)  # 일시 오류(과부하·속도 제한) 뒤 다시 시도하기까지의 초
 SHAPE = '\n\n답은 {"translations": [{"ref": "...", "text": "...", "notes": "..."}]} 꼴의 JSON 하나로만 씁니다.'
 DEFAULTS = {"claude": "claude-haiku-5-5", "openai": "gpt-6-luna", "gemini": "gemini-3.5-flash-lite"}
 KEYS = {"claude": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
-
-
-def post(url, headers, body):
-    request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
-    for wait in (*WAITS, None):
-        try:
-            with urllib.request.urlopen(request, timeout=600) as response:
-                return json.loads(response.read())
-        except urllib.error.HTTPError as error:
-            if wait is None or error.code not in (429, 500, 502, 503, 504):
-                raise RuntimeError(f"HTTP {error.code}") from None
-            print(f"HTTP {error.code}, {wait}초 뒤 다시 시도합니다.", flush=True)
-            time.sleep(wait)
 
 
 def ask_claude(model, content):
@@ -57,15 +42,8 @@ def ask_claude(model, content):
 
 
 def ask_openai(model, content):
-    data = post("https://api.openai.com/v1/chat/completions", {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"}, {
-        "model": model,
-        "messages": [{"role": "system", "content": SYSTEM + SHAPE}, {"role": "user", "content": content}],
-        "response_format": {"type": "json_schema", "json_schema": {"name": "translations", "strict": True, "schema": SCHEMA}},
-    })
-    choice = data["choices"][0]
-    if choice["finish_reason"] != "stop":
-        raise RuntimeError(f"중단: {choice['finish_reason']}")
-    return choice["message"]["content"], data["usage"]["prompt_tokens"], data["usage"]["completion_tokens"]
+    text, data = openai_api.ask(model, SYSTEM + SHAPE, SCHEMA, content)
+    return text, data["usage"]["prompt_tokens"], data["usage"]["completion_tokens"]
 
 
 def ask_gemini(model, content):
