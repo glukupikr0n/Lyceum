@@ -14,13 +14,13 @@ from common import DATA, ROOT, read_json, write_json
 K = 20   # 이만큼 이어진 글자가 두 본문에서 한 번씩만 나오면 같은 곳으로 본다
 # 작품 -> 파일, Bekker 범위(결과 검산용)
 WORKS = {
-    "categories": ("Cat", "1a", "15b"), "on-interpretation": ("Int", "16a", "24b"),
-    "topics": ("Top", "100a", "164b"), "sophistical-refutations": ("SE", "164a", "184b"),
-    "history-of-animals": ("HA", "486a", "638b"), "generation-of-animals": ("GA", "715a", "789b"),
-    "sense-and-sensibilia": ("Sens", "436a", "449a"), "on-memory": ("Mem", "449b", "453b"),
-    "on-sleep": ("Somn", "453b", "458a"), "on-dreams": ("Insomn", "458a", "462b"),
-    "on-divination-in-sleep": ("DivSomn", "462b", "464b"), "length-of-life": ("Long", "464b", "467b"),
-    "youth-and-old-age": ("Juv", "467b", "470b"), "on-respiration": ("Juv", "470b", "480b"),
+    "aristoteles-kategoriai": ("Cat", "1a", "15b"), "aristoteles-peri-hermeneias": ("Int", "16a", "24b"),
+    "aristoteles-topika": ("Top", "100a", "164b"), "aristoteles-peri-sophistikon-elenchon": ("SE", "164a", "184b"),
+    "aristoteles-ton-peri-ta-zoa-historion": ("HA", "486a", "638b"), "aristoteles-peri-zoon-geneseos": ("GA", "715a", "789b"),
+    "aristoteles-peri-aistheseos-kai-aistheton": ("Sens", "436a", "449a"), "aristoteles-peri-mnemes-kai-anamneseos": ("Mem", "449b", "453b"),
+    "aristoteles-peri-hypnou-kai-egregorseos": ("Somn", "453b", "458a"), "aristoteles-peri-enypnion": ("Insomn", "458a", "462b"),
+    "aristoteles-peri-tes-kath-hypnon-mantikes": ("DivSomn", "462b", "464b"), "aristoteles-peri-makrobiotetos-kai-brachybiotetos": ("Long", "464b", "467b"),
+    "aristoteles-peri-neotetos-kai-geros": ("Juv", "467b", "470b"), "aristoteles-peri-anapnoes": ("Juv", "470b", "480b"),
 }
 
 

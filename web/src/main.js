@@ -32,6 +32,7 @@ import { setupTheme } from "./theme.js";
 import { defaultPerms, state } from "./state.js";
 import { overviewView } from "./work.js";
 import { recentView, workView } from "./views.js";
+import OLD_SLUGS from "./old-slugs.json";
 
 // 다른 사이트가 이 화면을 액자(iframe)에 넣고 버튼을 누르게 속이는 공격을 막는다.
 // (GitHub Pages는 X-Frame-Options 헤더를 설정할 수 없다.)
@@ -41,11 +42,17 @@ if (window.top !== window.self) {
 }
 
 const app = document.querySelector("#app");
+const WORK_PAGES = ["w", "work", "read", "reading", "print"];
 
 // 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
+  // 영어였던 옛 작품 주소는 새 주소로 바꾼다.
+  if (WORK_PAGES.includes(name) && Object.hasOwn(OLD_SLUGS, decode(first))) {
+    location.replace("#/" + [name, OLD_SLUGS[decode(first)], second, third].filter((x) => x !== undefined).join("/"));
+    return route();
+  }
   if (name === "w" && first) {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }

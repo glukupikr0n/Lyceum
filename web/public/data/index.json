@@ -1,6 +1,6 @@
 [
  {
-  "slug": "eumenides",
+  "slug": "aischylos-eumenides",
   "urn": "urn:cts:greekLit:tlg0085.tlg007.perseus-grc2",
   "lang": "grc",
   "author": "Αἰσχύλος",
@@ -12,7 +12,7 @@
   "count": 1041
  },
  {
-  "slug": "persians",
+  "slug": "aischylos-persai",
   "urn": "urn:cts:greekLit:tlg0085.tlg002.perseus-grc2",
   "lang": "grc",
   "author": "Αἰσχύλος",
@@ -24,7 +24,7 @@
   "count": 1065
  },
  {
-  "slug": "prometheus-bound",
+  "slug": "aischylos-prometheus-desmotes",
   "urn": "urn:cts:greekLit:tlg0085.tlg003.perseus-grc2",
   "lang": "grc",
   "author": "Αἰσχύλος",
@@ -36,7 +36,7 @@
   "count": 1097
  },
  {
-  "slug": "libation-bearers",
+  "slug": "aischylos-choephoroi",
   "urn": "urn:cts:greekLit:tlg0085.tlg006.perseus-grc2",
   "lang": "grc",
   "author": "Αἰσχύλος",
@@ -48,7 +48,7 @@
   "count": 1078
  },
  {
-  "slug": "agamemnon",
+  "slug": "aischylos-agamemnon",
   "urn": "urn:cts:greekLit:tlg0085.tlg005.perseus-grc2",
   "lang": "grc",
   "author": "Αἰσχύλος",
@@ -60,7 +60,7 @@
   "count": 1649
  },
  {
-  "slug": "seven-against-thebes",
+  "slug": "aischylos-hepta-epi-thebas",
   "urn": "urn:cts:greekLit:tlg0085.tlg004.perseus-grc2",
   "lang": "grc",
   "author": "Αἰσχύλος",
@@ -72,7 +72,7 @@
   "count": 1072
  },
  {
-  "slug": "suppliant-women-aeschylus",
+  "slug": "aischylos-hiketides",
   "urn": "urn:cts:greekLit:tlg0085.tlg001.perseus-grc2",
   "lang": "grc",
   "author": "Αἰσχύλος",
@@ -84,7 +84,7 @@
   "count": 1079
  },
  {
-  "slug": "bacchae",
+  "slug": "euripides-bakchai",
   "urn": "urn:cts:greekLit:tlg0006.tlg017.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -96,7 +96,7 @@
   "count": 1419
  },
  {
-  "slug": "cyclops",
+  "slug": "euripides-kyklops",
   "urn": "urn:cts:greekLit:tlg0006.tlg001.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -108,7 +108,7 @@
   "count": 746
  },
  {
-  "slug": "medea",
+  "slug": "euripides-medeia",
   "urn": "urn:cts:greekLit:tlg0006.tlg003.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -120,7 +120,7 @@
   "count": 1407
  },
  {
-  "slug": "trojan-women",
+  "slug": "euripides-troades",
   "urn": "urn:cts:greekLit:tlg0006.tlg011.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -132,7 +132,7 @@
   "count": 1352
  },
  {
-  "slug": "phoenician-women",
+  "slug": "euripides-phoinissai",
   "urn": "urn:cts:greekLit:tlg0006.tlg015.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -144,7 +144,7 @@
   "count": 1811
  },
  {
-  "slug": "andromache",
+  "slug": "euripides-andromache",
   "urn": "urn:cts:greekLit:tlg0006.tlg006.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -156,7 +156,7 @@
   "count": 1287
  },
  {
-  "slug": "euripides-fragments",
+  "slug": "euripides-apospasmata",
   "urn": "urn:cts:greekLit:tlg0006.tlg020.1st1K-grc1",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -168,7 +168,7 @@
   "count": 3093
  },
  {
-  "slug": "alcestis",
+  "slug": "euripides-alkestis",
   "urn": "urn:cts:greekLit:tlg0006.tlg002.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -180,7 +180,7 @@
   "count": 1174
  },
  {
-  "slug": "hecuba",
+  "slug": "euripides-hekabe",
   "urn": "urn:cts:greekLit:tlg0006.tlg007.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -192,7 +192,7 @@
   "count": 1278
  },
  {
-  "slug": "helen",
+  "slug": "euripides-helene",
   "urn": "urn:cts:greekLit:tlg0006.tlg014.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -204,7 +204,7 @@
   "count": 1728
  },
  {
-  "slug": "electra-euripides",
+  "slug": "euripides-elektra",
   "urn": "urn:cts:greekLit:tlg0006.tlg012.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -216,7 +216,7 @@
   "count": 1373
  },
  {
-  "slug": "heraclidae",
+  "slug": "euripides-herakleidai",
   "urn": "urn:cts:greekLit:tlg0006.tlg004.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -228,7 +228,7 @@
   "count": 1072
  },
  {
-  "slug": "heracles",
+  "slug": "euripides-herakles",
   "urn": "urn:cts:greekLit:tlg0006.tlg009.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -240,7 +240,7 @@
   "count": 1452
  },
  {
-  "slug": "iphigenia-in-aulis",
+  "slug": "euripides-iphigeneia-he-en-aulidi",
   "urn": "urn:cts:greekLit:tlg0006.tlg018.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -252,7 +252,7 @@
   "count": 1668
  },
  {
-  "slug": "iphigenia-in-tauris",
+  "slug": "euripides-iphigeneia-he-en-taurois",
   "urn": "urn:cts:greekLit:tlg0006.tlg013.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -264,7 +264,7 @@
   "count": 1502
  },
  {
-  "slug": "suppliant-women-euripides",
+  "slug": "euripides-hiketides",
   "urn": "urn:cts:greekLit:tlg0006.tlg008.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -276,7 +276,7 @@
   "count": 1253
  },
  {
-  "slug": "hippolytus",
+  "slug": "euripides-hippolytos",
   "urn": "urn:cts:greekLit:tlg0006.tlg005.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -288,7 +288,7 @@
   "count": 1458
  },
  {
-  "slug": "ion-euripides",
+  "slug": "euripides-ion",
   "urn": "urn:cts:greekLit:tlg0006.tlg010.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -300,7 +300,7 @@
   "count": 1690
  },
  {
-  "slug": "orestes",
+  "slug": "euripides-orestes",
   "urn": "urn:cts:greekLit:tlg0006.tlg016.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -312,7 +312,7 @@
   "count": 1762
  },
  {
-  "slug": "rhesus",
+  "slug": "euripides-rhesos",
   "urn": "urn:cts:greekLit:tlg0006.tlg019.perseus-grc2",
   "lang": "grc",
   "author": "Εὐριπίδης",
@@ -324,7 +324,7 @@
   "count": 1005
  },
  {
-  "slug": "gorgias",
+  "slug": "platon-gorgias",
   "urn": "urn:cts:greekLit:tlg0059.tlg023.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -336,7 +336,7 @@
   "count": 2094
  },
  {
-  "slug": "euthydemus",
+  "slug": "platon-euthydemos",
   "urn": "urn:cts:greekLit:tlg0059.tlg021.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -348,7 +348,7 @@
   "count": 823
  },
  {
-  "slug": "euthyphro",
+  "slug": "platon-euthyphron",
   "urn": "urn:cts:greekLit:tlg0059.tlg001.perseus-grc1",
   "lang": "grc",
   "author": "Πλάτων",
@@ -360,7 +360,7 @@
   "count": 434
  },
  {
-  "slug": "theages",
+  "slug": "platon-theages",
   "urn": "urn:cts:greekLit:tlg0059.tlg017.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -372,7 +372,7 @@
   "count": 303
  },
  {
-  "slug": "theaetetus",
+  "slug": "platon-theaitetos",
   "urn": "urn:cts:greekLit:tlg0059.tlg006.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -384,7 +384,7 @@
   "count": 1810
  },
  {
-  "slug": "cleitophon",
+  "slug": "platon-kleitophon",
   "urn": "urn:cts:greekLit:tlg0059.tlg029.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -396,7 +396,7 @@
   "count": 74
  },
  {
-  "slug": "crito",
+  "slug": "platon-kriton",
   "urn": "urn:cts:greekLit:tlg0059.tlg003.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -408,7 +408,7 @@
   "count": 271
  },
  {
-  "slug": "cratylus",
+  "slug": "platon-kratylos",
   "urn": "urn:cts:greekLit:tlg0059.tlg005.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -420,7 +420,7 @@
   "count": 1473
  },
  {
-  "slug": "critias",
+  "slug": "platon-kritias",
   "urn": "urn:cts:greekLit:tlg0059.tlg032.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -432,7 +432,7 @@
   "count": 172
  },
  {
-  "slug": "laches",
+  "slug": "platon-laches",
   "urn": "urn:cts:greekLit:tlg0059.tlg019.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -444,7 +444,7 @@
   "count": 543
  },
  {
-  "slug": "lysis",
+  "slug": "platon-lysis",
   "urn": "urn:cts:greekLit:tlg0059.tlg020.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -456,7 +456,7 @@
   "count": 367
  },
  {
-  "slug": "meno",
+  "slug": "platon-menon",
   "urn": "urn:cts:greekLit:tlg0059.tlg024.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -468,7 +468,7 @@
   "count": 924
  },
  {
-  "slug": "minos",
+  "slug": "platon-minos",
   "urn": "urn:cts:greekLit:tlg0059.tlg033.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -480,7 +480,7 @@
   "count": 299
  },
  {
-  "slug": "menexenus",
+  "slug": "platon-menexenos",
   "urn": "urn:cts:greekLit:tlg0059.tlg028.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -492,7 +492,7 @@
   "count": 228
  },
  {
-  "slug": "laws",
+  "slug": "platon-nomoi",
   "urn": "urn:cts:greekLit:tlg0059.tlg034.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -504,7 +504,7 @@
   "count": 5010
  },
  {
-  "slug": "parmenides",
+  "slug": "platon-parmenides",
   "urn": "urn:cts:greekLit:tlg0059.tlg009.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -516,7 +516,7 @@
   "count": 1558
  },
  {
-  "slug": "republic",
+  "slug": "platon-politeia",
   "urn": "urn:cts:greekLit:tlg0059.tlg030.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -528,7 +528,7 @@
   "count": 6360
  },
  {
-  "slug": "statesman",
+  "slug": "platon-politikos",
   "urn": "urn:cts:greekLit:tlg0059.tlg008.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -540,7 +540,7 @@
   "count": 1280
  },
  {
-  "slug": "protagoras",
+  "slug": "platon-protagoras",
   "urn": "urn:cts:greekLit:tlg0059.tlg022.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -552,7 +552,7 @@
   "count": 879
  },
  {
-  "slug": "sophist",
+  "slug": "platon-sophistes",
   "urn": "urn:cts:greekLit:tlg0059.tlg007.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -564,7 +564,7 @@
   "count": 1531
  },
  {
-  "slug": "symposium",
+  "slug": "platon-symposion",
   "urn": "urn:cts:greekLit:tlg0059.tlg011.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -576,7 +576,7 @@
   "count": 1014
  },
  {
-  "slug": "timaeus",
+  "slug": "platon-timaios",
   "urn": "urn:cts:greekLit:tlg0059.tlg031.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -588,7 +588,7 @@
   "count": 900
  },
  {
-  "slug": "philebus",
+  "slug": "platon-philebos",
   "urn": "urn:cts:greekLit:tlg0059.tlg010.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -600,7 +600,7 @@
   "count": 1534
  },
  {
-  "slug": "phaedo",
+  "slug": "platon-phaidon",
   "urn": "urn:cts:greekLit:tlg0059.tlg004.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -612,7 +612,7 @@
   "count": 1344
  },
  {
-  "slug": "phaedrus",
+  "slug": "platon-phaidros",
   "urn": "urn:cts:greekLit:tlg0059.tlg012.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -624,7 +624,7 @@
   "count": 1007
  },
  {
-  "slug": "charmides",
+  "slug": "platon-charmides",
   "urn": "urn:cts:greekLit:tlg0059.tlg018.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -636,7 +636,7 @@
   "count": 651
  },
  {
-  "slug": "alcibiades-1",
+  "slug": "platon-alkibiades-1",
   "urn": "urn:cts:greekLit:tlg0059.tlg013.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -648,7 +648,7 @@
   "count": 1219
  },
  {
-  "slug": "alcibiades-2",
+  "slug": "platon-alkibiades-2",
   "urn": "urn:cts:greekLit:tlg0059.tlg014.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -660,7 +660,7 @@
   "count": 323
  },
  {
-  "slug": "apology",
+  "slug": "platon-apologia-sokratous",
   "urn": "urn:cts:greekLit:tlg0059.tlg002.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -672,7 +672,7 @@
   "count": 483
  },
  {
-  "slug": "epinomis",
+  "slug": "platon-epinomis",
   "urn": "urn:cts:greekLit:tlg0059.tlg035.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -684,7 +684,7 @@
   "count": 261
  },
  {
-  "slug": "letters",
+  "slug": "platon-epistolai",
   "urn": "urn:cts:greekLit:tlg0059.tlg036.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -696,7 +696,7 @@
   "count": 726
  },
  {
-  "slug": "lovers",
+  "slug": "platon-erastai",
   "urn": "urn:cts:greekLit:tlg0059.tlg016.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -708,7 +708,7 @@
   "count": 213
  },
  {
-  "slug": "hippias-major",
+  "slug": "platon-hippias-meizon",
   "urn": "urn:cts:greekLit:tlg0059.tlg025.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -720,7 +720,7 @@
   "count": 721
  },
  {
-  "slug": "hippias-minor",
+  "slug": "platon-hippias-elatton",
   "urn": "urn:cts:greekLit:tlg0059.tlg026.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -732,7 +732,7 @@
   "count": 379
  },
  {
-  "slug": "ion-plato",
+  "slug": "platon-ion",
   "urn": "urn:cts:greekLit:tlg0059.tlg027.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -744,7 +744,7 @@
   "count": 301
  },
  {
-  "slug": "hipparchus",
+  "slug": "platon-hipparchos",
   "urn": "urn:cts:greekLit:tlg0059.tlg015.perseus-grc2",
   "lang": "grc",
   "author": "Πλάτων",
@@ -756,7 +756,7 @@
   "count": 222
  },
  {
-  "slug": "definitions",
+  "slug": "platon-horoi",
   "urn": "urn:cts:greekLit:tlg0059.tlg037.1st1K-grc1",
   "lang": "grc",
   "author": "Πλάτων",
@@ -768,7 +768,7 @@
   "count": 305
  },
  {
-  "slug": "ajax",
+  "slug": "sophokles-aias",
   "urn": "urn:cts:greekLit:tlg0011.tlg003.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -780,7 +780,7 @@
   "count": 1376
  },
  {
-  "slug": "oedipus-tyrannus",
+  "slug": "sophokles-oidipous-tyrannos",
   "urn": "urn:cts:greekLit:tlg0011.tlg004.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -792,7 +792,7 @@
   "count": 1482
  },
  {
-  "slug": "oedipus-at-colonus",
+  "slug": "sophokles-oidipous-epi-kolono",
   "urn": "urn:cts:greekLit:tlg0011.tlg007.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -804,7 +804,7 @@
   "count": 1815
  },
  {
-  "slug": "trachinian-women",
+  "slug": "sophokles-trachiniai",
   "urn": "urn:cts:greekLit:tlg0011.tlg001.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -816,7 +816,7 @@
   "count": 1242
  },
  {
-  "slug": "philoctetes",
+  "slug": "sophokles-philoktetes",
   "urn": "urn:cts:greekLit:tlg0011.tlg006.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -828,7 +828,7 @@
   "count": 1465
  },
  {
-  "slug": "antigone",
+  "slug": "sophokles-antigone",
   "urn": "urn:cts:greekLit:tlg0011.tlg002.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -840,7 +840,7 @@
   "count": 1257
  },
  {
-  "slug": "electra-sophocles",
+  "slug": "sophokles-elektra",
   "urn": "urn:cts:greekLit:tlg0011.tlg005.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -852,7 +852,7 @@
   "count": 1487
  },
  {
-  "slug": "ichneutae",
+  "slug": "sophokles-ichneutai",
   "urn": "urn:cts:greekLit:tlg0011.tlg008.perseus-grc2",
   "lang": "grc",
   "author": "Σοφοκλῆς",
@@ -864,7 +864,7 @@
   "count": 397
  },
  {
-  "slug": "divisions",
+  "slug": "aristoteles-diaireseis",
   "urn": "urn:cts:greekLit:tlg0086.tlg048.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -876,7 +876,7 @@
   "count": 614
  },
  {
-  "slug": "categories",
+  "slug": "aristoteles-kategoriai",
   "urn": "urn:cts:greekLit:tlg0086.tlg006.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -888,7 +888,7 @@
   "count": 661
  },
  {
-  "slug": "meteorology",
+  "slug": "aristoteles-meteorologika",
   "urn": "urn:cts:greekLit:tlg0086.tlg026.1st1K-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -900,7 +900,7 @@
   "count": 1942
  },
  {
-  "slug": "mechanics",
+  "slug": "aristoteles-mechanika",
   "urn": "urn:cts:greekLit:tlg0086.tlg023.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -912,7 +912,7 @@
   "count": 533
  },
  {
-  "slug": "economics",
+  "slug": "aristoteles-oikonomika",
   "urn": "urn:cts:greekLit:tlg0086.tlg029.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -924,7 +924,7 @@
   "count": 366
  },
  {
-  "slug": "melissus-xenophanes-gorgias",
+  "slug": "aristoteles-peri-melissou-xenophanous-gorgiou",
   "urn": "urn:cts:greekLit:tlg0086.tlg047.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -936,7 +936,7 @@
   "count": 298
  },
  {
-  "slug": "sense-and-sensibilia",
+  "slug": "aristoteles-peri-aistheseos-kai-aistheton",
   "urn": "urn:cts:greekLit:tlg0086.tlg041.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -948,7 +948,7 @@
   "count": 504
  },
  {
-  "slug": "generation-and-corruption",
+  "slug": "aristoteles-peri-geneseos-kai-phthoras",
   "urn": "urn:cts:greekLit:tlg0086.tlg013.1st1K-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -960,7 +960,7 @@
   "count": 1022
  },
  {
-  "slug": "generation-of-animals",
+  "slug": "aristoteles-peri-zoon-geneseos",
   "urn": "urn:cts:greekLit:tlg0086.tlg012.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -972,7 +972,7 @@
   "count": 2771
  },
  {
-  "slug": "movement-of-animals",
+  "slug": "aristoteles-peri-zoon-kineseos",
   "urn": "urn:cts:greekLit:tlg0086.tlg021.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -984,7 +984,7 @@
   "count": 228
  },
  {
-  "slug": "parts-of-animals",
+  "slug": "aristoteles-peri-zoon-morion",
   "urn": "urn:cts:greekLit:tlg0086.tlg030.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -996,7 +996,7 @@
   "count": 2179
  },
  {
-  "slug": "marvellous-things-heard",
+  "slug": "aristoteles-peri-thaumasion-akousmaton",
   "urn": "urn:cts:greekLit:tlg0086.tlg027.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1008,7 +1008,7 @@
   "count": 500
  },
  {
-  "slug": "length-of-life",
+  "slug": "aristoteles-peri-makrobiotetos-kai-brachybiotetos",
   "urn": "urn:cts:greekLit:tlg0086.tlg020.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1020,7 +1020,7 @@
   "count": 133
  },
  {
-  "slug": "on-memory",
+  "slug": "aristoteles-peri-mnemes-kai-anamneseos",
   "urn": "urn:cts:greekLit:tlg0086.tlg024.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1032,7 +1032,7 @@
   "count": 171
  },
  {
-  "slug": "youth-and-old-age",
+  "slug": "aristoteles-peri-neotetos-kai-geros",
   "urn": "urn:cts:greekLit:tlg0086.tlg018.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1044,7 +1044,7 @@
   "count": 95
  },
  {
-  "slug": "on-the-heavens",
+  "slug": "aristoteles-peri-ouranou",
   "urn": "urn:cts:greekLit:tlg0086.tlg005.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1056,7 +1056,7 @@
   "count": 1768
  },
  {
-  "slug": "on-breath",
+  "slug": "aristoteles-peri-pneumatos",
   "urn": "urn:cts:greekLit:tlg0086.tlg043.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1068,7 +1068,7 @@
   "count": 264
  },
  {
-  "slug": "poetics",
+  "slug": "aristoteles-peri-poietikes",
   "urn": "urn:cts:greekLit:tlg0086.tlg034.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1080,7 +1080,7 @@
   "count": 559
  },
  {
-  "slug": "progression-of-animals",
+  "slug": "aristoteles-peri-poreias-zoon",
   "urn": "urn:cts:greekLit:tlg0086.tlg015.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1092,7 +1092,7 @@
   "count": 329
  },
  {
-  "slug": "sophistical-refutations",
+  "slug": "aristoteles-peri-sophistikon-elenchon",
   "urn": "urn:cts:greekLit:tlg0086.tlg040.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1104,7 +1104,7 @@
   "count": 989
  },
  {
-  "slug": "on-divination-in-sleep",
+  "slug": "aristoteles-peri-tes-kath-hypnon-mantikes",
   "urn": "urn:cts:greekLit:tlg0086.tlg008.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1116,7 +1116,7 @@
   "count": 68
  },
  {
-  "slug": "on-plants",
+  "slug": "aristoteles-peri-phyton",
   "urn": "urn:cts:greekLit:tlg0086.tlg039.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1128,7 +1128,7 @@
   "count": 664
  },
  {
-  "slug": "on-colors",
+  "slug": "aristoteles-peri-chromaton",
   "urn": "urn:cts:greekLit:tlg0086.tlg007.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1140,7 +1140,7 @@
   "count": 261
  },
  {
-  "slug": "on-the-soul",
+  "slug": "aristoteles-peri-psyches",
   "urn": "urn:cts:greekLit:tlg0086.tlg002.1st1K-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1152,7 +1152,7 @@
   "count": 1310
  },
  {
-  "slug": "on-things-heard",
+  "slug": "aristoteles-peri-akouston",
   "urn": "urn:cts:greekLit:tlg0086.tlg004.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1164,7 +1164,7 @@
   "count": 183
  },
  {
-  "slug": "on-respiration",
+  "slug": "aristoteles-peri-anapnoes",
   "urn": "urn:cts:greekLit:tlg0086.tlg037.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1176,7 +1176,7 @@
   "count": 387
  },
  {
-  "slug": "virtues-and-vices",
+  "slug": "aristoteles-peri-areton-kai-kakion",
   "urn": "urn:cts:greekLit:tlg0086.tlg045.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1188,7 +1188,7 @@
   "count": 78
  },
  {
-  "slug": "indivisible-lines",
+  "slug": "aristoteles-peri-atomon-grammon",
   "urn": "urn:cts:greekLit:tlg0086.tlg019.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1200,7 +1200,7 @@
   "count": 200
  },
  {
-  "slug": "on-dreams",
+  "slug": "aristoteles-peri-enypnion",
   "urn": "urn:cts:greekLit:tlg0086.tlg016.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1212,7 +1212,7 @@
   "count": 129
  },
  {
-  "slug": "on-interpretation",
+  "slug": "aristoteles-peri-hermeneias",
   "urn": "urn:cts:greekLit:tlg0086.tlg017.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1224,7 +1224,7 @@
   "count": 396
  },
  {
-  "slug": "on-sleep",
+  "slug": "aristoteles-peri-hypnou-kai-egregorseos",
   "urn": "urn:cts:greekLit:tlg0086.tlg042.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1236,7 +1236,7 @@
   "count": 183
  },
  {
-  "slug": "politics",
+  "slug": "aristoteles-politika",
   "urn": "urn:cts:greekLit:tlg0086.tlg035.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1248,7 +1248,7 @@
   "count": 3172
  },
  {
-  "slug": "problems",
+  "slug": "aristoteles-problemata",
   "urn": "urn:cts:greekLit:tlg0086.tlg036.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1260,7 +1260,7 @@
   "count": 5513
  },
  {
-  "slug": "rhetoric",
+  "slug": "aristoteles-techne-rhetorike",
   "urn": "urn:cts:greekLit:tlg0086.tlg038.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1272,7 +1272,7 @@
   "count": 2741
  },
  {
-  "slug": "topics",
+  "slug": "aristoteles-topika",
   "urn": "urn:cts:greekLit:tlg0086.tlg044.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1284,7 +1284,7 @@
   "count": 2786
  },
  {
-  "slug": "metaphysics",
+  "slug": "aristoteles-ta-meta-ta-physika",
   "urn": "urn:cts:greekLit:tlg0086.tlg025.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1296,7 +1296,7 @@
   "count": 4084
  },
  {
-  "slug": "history-of-animals",
+  "slug": "aristoteles-ton-peri-ta-zoa-historion",
   "urn": "urn:cts:greekLit:tlg0086.tlg014.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1308,7 +1308,7 @@
   "count": 6353
  },
  {
-  "slug": "physics",
+  "slug": "aristoteles-physike-akroasis",
   "urn": "urn:cts:greekLit:tlg0086.tlg031.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1320,7 +1320,7 @@
   "count": 3355
  },
  {
-  "slug": "physiognomonics",
+  "slug": "aristoteles-physiognomonika",
   "urn": "urn:cts:greekLit:tlg0086.tlg032.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1332,7 +1332,7 @@
   "count": 504
  },
  {
-  "slug": "constitution-of-athens",
+  "slug": "aristoteles-athenaion-politeia",
   "urn": "urn:cts:greekLit:tlg0086.tlg003.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1344,7 +1344,7 @@
   "count": 873
  },
  {
-  "slug": "winds",
+  "slug": "aristoteles-anemon-theseis-kai-prosegoriai",
   "urn": "urn:cts:greekLit:tlg0086.tlg046.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1356,7 +1356,7 @@
   "count": 51
  },
  {
-  "slug": "analytics",
+  "slug": "aristoteles-analytika-protera-kai-hystera",
   "urn": "urn:cts:greekLit:tlg0086.tlg001.1st1K-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1368,7 +1368,7 @@
   "count": 3702
  },
  {
-  "slug": "aristotle-letters",
+  "slug": "aristoteles-epistolai",
   "urn": "urn:cts:greekLit:tlg0086.tlg011.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1380,7 +1380,7 @@
   "count": 42
  },
  {
-  "slug": "eudemian-ethics",
+  "slug": "aristoteles-ethika-eudemeia",
   "urn": "urn:cts:greekLit:tlg0086.tlg009.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1392,7 +1392,7 @@
   "count": 1636
  },
  {
-  "slug": "nicomachean-ethics",
+  "slug": "aristoteles-ethika-nikomacheia",
   "urn": "urn:cts:greekLit:tlg0086.tlg010.perseus-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1404,7 +1404,7 @@
   "count": 3879
  },
  {
-  "slug": "magna-moralia",
+  "slug": "aristoteles-ethika-megala",
   "urn": "urn:cts:greekLit:tlg0086.tlg022.1st1K-grc1",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
@@ -1416,7 +1416,7 @@
   "count": 1616
  },
  {
-  "slug": "iliad",
+  "slug": "homeros-ilias",
   "urn": "urn:cts:greekLit:tlg0012.tlg001.perseus-grc2",
   "lang": "grc",
   "author": "Ὅμηρος",
@@ -1428,7 +1428,7 @@
   "count": 15687
  },
  {
-  "slug": "odyssey",
+  "slug": "homeros-odysseia",
   "urn": "urn:cts:greekLit:tlg0012.tlg002.perseus-grc2",
   "lang": "grc",
   "author": "Ὅμηρος",
