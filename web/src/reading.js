@@ -1,6 +1,6 @@
 // 본문 읽기 도구: 행 바로가기, 고유 링크, 운율 표시, 여러 줄 편집, 내보내기.
 import { bulkEditor } from "./bulk.js";
-import { allRows, db, meterRows } from "./data.js";
+import { allRows, db, meterRows, movedRef } from "./data.js";
 import { visible } from "./layout.js";
 import { continuesRef, h, refLabel, rowLink, toast } from "./dom.js";
 import { downloadEpub } from "./export.js";
@@ -58,7 +58,8 @@ function jumpForm(slug) {
     class: "jump",
     onsubmit: async (event) => {
       event.preventDefault();
-      const found = findRow((await allRows(slug, { textOnly: true })).rows, input.value);
+      const wanted = await movedRef(slug, input.value);
+      const found = findRow((await allRows(slug, { textOnly: true })).rows, wanted);
       if (!found) return alert("그 번호의 줄이 없습니다.");
       location.hash = rowLink(slug, found.ref);
     },

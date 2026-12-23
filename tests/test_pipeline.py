@@ -284,5 +284,14 @@ class TranslateTest(unittest.TestCase):
             self.run_batch("max_tokens", ["1"])
 
 
+class DictionaryIndex(unittest.TestCase):
+    def test_forms_and_headwords_are_found_without_accents(self):
+        import lexicon
+        entry = ["lsj", "lsj:λόγος:0", 3]
+        results = {"λόγου": [{"lemma": "λόγος", "ko": "남성 속격 단수", "entries": [entry]}], "’": []}
+        index = lexicon.dictionary_index(results)["3bb"]
+        self.assertEqual(index["λογου"]["λόγος"], {"forms": ["남성 속격 단수"], "entries": [entry]})
+        self.assertEqual(index["λογοσ"]["λόγος"], {"forms": [], "entries": [entry]})
+
 if __name__ == "__main__":
     unittest.main()

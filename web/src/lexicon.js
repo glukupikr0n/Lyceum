@@ -82,12 +82,12 @@ function badge(found) {
 }
 
 // 사전들을 묶음마다 하나씩 그린다. 첫 사전만 펼쳐 둔다.
-function dictionaries(lang, entries, openFirst) {
+export function dictionaries(lang, entries, openFirst) {
   return entries.map(([name, key, number], i) => entry(lang, name, key, number, openFirst && i === 0));
 }
 
 // 같은 표제어가 나오는 다른 줄. 펼칠 때에야 불러온다.
-function usages(lang, lemma) {
+export function usages(lang, lemma) {
   const body = h("ul", { class: "usages" });
   const details = h("details", {}, h("summary", {}, `다른 용례: ${lemma}`), body);
   let loaded = false;

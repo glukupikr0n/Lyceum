@@ -25,6 +25,7 @@ import { glossaryView } from "./glossary.js";
 import { layoutView } from "./layout-editor.js";
 import { refreshLayout } from "./layout.js";
 import { closeLexicon } from "./lexicon.js";
+import { dictionaryView } from "./dictionary.js";
 import { reviewView } from "./review.js";
 import { searchView } from "./search.js";
 import { setupPrefs } from "./prefs.js";
@@ -44,7 +45,7 @@ if (window.top !== window.self) {
 const app = document.querySelector("#app");
 const WORK_PAGES = ["w", "work", "read", "reading", "print"];
 
-// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
+// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/dict[/<낱말>] · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
@@ -59,6 +60,7 @@ function route() {
   if (name === "work" && first) return overviewView(decode(first));
   if (name === "read" && first) return flowView(decode(first));
   if (name === "terms") return termsView(decode(first));
+  if (name === "dict") return dictionaryView(decode(first));
   if (name === "inbox") return inboxView();
   if (name === "reading" && first) return readingView(decode(first));
   if (name === "print" && first) return printView(decode(first));

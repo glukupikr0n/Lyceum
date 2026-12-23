@@ -59,6 +59,29 @@ def expand(features):
     return " ".join("/".join(WORDS.get(part, part) for part in word.split("/")) for word in features.split())
 
 
+def fold(text):
+    """사전 찾기용 열쇠: 악센트·숨표·대소문자를 버린다. web/src/search.js의 fold와 같은 규칙."""
+    plain = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    return re.sub(r"[\W_]|ʼ", "", plain.lower().replace("ς", "σ"))
+
+
+def dictionary_index(results):
+    """사전 화면용: {첫 글자: {열쇠: {표제어: {"forms": [그 형태의 분석], "entries": [...]}}}}.
+    열쇠는 본문에 나온 형태와 표제어 둘 다다."""
+    out = {}
+    for word, items in results.items():
+        for item in items:
+            for key, is_form in ((fold(word), True), (fold(item["lemma"]), False)):
+                if not key:
+                    continue
+                row = out.setdefault(f"{ord(key[0]):x}", {}).setdefault(key, {}).setdefault(
+                    item["lemma"], {"forms": [], "entries": []})
+                if is_form and item["ko"] and item["ko"] not in row["forms"]:
+                    row["forms"].append(item["ko"])
+                row["entries"] += [e for e in item["entries"] if e not in row["entries"]]
+    return out
+
+
 def tokens(text, lang):
     return (GREEK_WORD if lang == "grc" else LATIN_WORD).findall(text)
 
@@ -208,6 +231,9 @@ def main():
                     item["entries"] = link(lemma)
                     items.append(item)
             results[word] = items
+
+        for letter, keys in dictionary_index(results).items():
+            write_lex(LEX / "dict" / lang / f"{letter}.json", keys)
 
         for slug, forms in words.items():
             write_lex(LEX / "forms" / f"{slug}.json", {w: results[w] for w in forms})

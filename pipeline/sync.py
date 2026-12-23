@@ -186,7 +186,7 @@ def export():
                    {**work, "passages": rows, "resources": books, "sections": sections,
                     **({"info": info[0]} if info else {}),
                     # 사이트에서 줄을 나누거나 합쳤으면 지금의 줄 나눔을 통째로 남긴다(복원용).
-                    **({"lines": select_all("passages", select="ref,seq,text,speaker,retired",
+                    **({"lines": select_all("passages", select="ref,seq,text,speaker,retired,merged_into",
                                             work_slug=f"eq.{work['slug']}", order="seq,id")} if edited else {})})
         print(f"{work['slug']}: 수정 이력 {len(history)}건 저장")
     terms = select_all("glossary", select="lang,term,korean,note,avoid", order="lang,term")
