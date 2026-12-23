@@ -351,3 +351,7 @@ h1:lang(grc), h2:lang(grc), h2:lang(la) { font-variant:normal; letter-spacing:0;
 .headword h2 { font-variant:normal; letter-spacing:0; font-size:1.4rem; margin-bottom:.2rem; }
 #banner { max-width:59.6rem; margin:0 auto; background:none; text-align:center; font-size:.88rem; }
 .toolbar { border-bottom:0; margin:0; }
+/* 작품 목록과 작품 화면 머리의 링크는 밑줄 없이 두고, 마우스를 올리거나 키보드로 갔을 때만 긋는다. */
+.shelf a, .quick a, .lead a, .toolbar > a, .toolbar > button, .toolbar > .dropdown > summary { text-decoration:none; }
+.shelf a:not(:has(.cover)):hover, .shelf a:focus-visible, .quick a:hover, .lead a:hover, .toolbar > a:hover, .toolbar > button:hover, .toolbar > .dropdown > summary:hover { text-decoration:underline; }
+.shelf-title a, .quick a, .lead a { font-weight:700; }
