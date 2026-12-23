@@ -342,6 +342,28 @@ update profiles set display_name = '탈퇴한 사용자' where id = '00000000-00
 delete from auth.identities where user_id = '00000000-0000-0000-0000-00000000000b';
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
 
+-- 화면 배치: 관리자만 저장하고 누구나 읽는다.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin
+  begin perform save_layout('{}'); raise exception 'not blocked';
+  exception when others then assert sqlerrm = 'admin_required', sqlerrm; end;
+  begin insert into layout (config) values ('{}'); raise exception 'not blocked';
+  exception when insufficient_privilege then null; end;
+end $$;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select save_layout('{"title":"처음"}');
+select save_layout('{"title":"새 제목"}');
+do $$ begin
+  begin perform save_layout('[]'); raise exception 'not blocked';
+  exception when check_violation then null; end;
+  begin perform save_layout(jsonb_build_object('x', repeat('a', 5000))); raise exception 'not blocked';
+  exception when check_violation then null; end;
+end $$;
+set role anon;
+do $$ begin assert (select config ->> 'title' from layout) = '새 제목'; end $$;
+reset role;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace

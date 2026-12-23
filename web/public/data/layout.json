@@ -1,0 +1,39 @@
+{
+ "lead": "AI가 만든 초벌 번역을 누구나 읽고, 로그인하면 고칠 수 있습니다. 모든 수정은 이름과 함께 남습니다.",
+ "menu": {
+  "order": [
+   "#/",
+   "#/search",
+   "#/terms",
+   "#/glossary",
+   "#/review",
+   "#/recent"
+  ],
+  "hidden": [
+   "#/terms"
+  ]
+ },
+ "title": "DB에 저장한 제목",
+ "tools": {
+  "order": [
+   "jump",
+   "read",
+   "english",
+   "meter",
+   "bulk",
+   "reading",
+   "print",
+   "epub"
+  ],
+  "hidden": []
+ },
+ "width": "auto",
+ "columns": {
+  "order": [
+   "side",
+   "original",
+   "translation"
+  ],
+  "hidden": []
+ }
+}

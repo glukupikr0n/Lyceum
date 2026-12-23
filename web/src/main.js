@@ -3,6 +3,7 @@
 //   reading.js 바로가기·영역·운율 | bulk.js 여러 줄 편집 | comments.js 토론
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
 //   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
+//   layout.js 화면 배치     | layout-editor.js 배치 편집
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
 import { renderAuth } from "./auth.js";
@@ -14,6 +15,8 @@ import { db, ensureProfile, myStatus } from "./data.js";
 import { h } from "./dom.js";
 import { printView } from "./export.js";
 import { glossaryView } from "./glossary.js";
+import { layoutView } from "./layout-editor.js";
+import { refreshLayout } from "./layout.js";
 import { closeLexicon } from "./lexicon.js";
 import { reviewView } from "./review.js";
 import { searchView } from "./search.js";
@@ -31,7 +34,7 @@ if (window.top !== window.self) {
 
 const app = document.querySelector("#app");
 
-// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/admin
+// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
@@ -47,6 +50,7 @@ function route() {
   if (name === "glossary") return glossaryView();
   if (name === "review") return reviewView();
   if (name === "recent") return recentView();
+  if (name === "layout") return layoutView();
   return name === "admin" ? adminView() : worksView();
 }
 
@@ -81,8 +85,10 @@ function banner(text) {
 function applyStatus({ role, admin, blocked }) {
   Object.assign(state, { role, admin, blocked });
   document.querySelector("#admin-link").hidden = !admin;
+  document.querySelector("#layout-link").hidden = Boolean(db) && !admin;
 }
 
+document.querySelector("#layout-link").hidden = Boolean(db); // DB가 없으면 누구나 자기 브라우저에서 시험한다.
 if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
 window.addEventListener("hashchange", () => { closeLexicon(); render(); });
 setupTheme(document.querySelector("#theme"));
@@ -120,4 +126,4 @@ if (db) {
 }
 state.render = render;
 renderAuth();
-render();
+refreshLayout().then(render);

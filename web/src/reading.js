@@ -1,6 +1,7 @@
 // 본문 읽기 도구: 행 바로가기, 고유 링크, 영역본·운율 표시, 여러 줄 편집, 내보내기.
 import { bulkEditor } from "./bulk.js";
 import { allRows, englishRows, meterRows } from "./data.js";
+import { visible } from "./layout.js";
 import { h, rowLink } from "./dom.js";
 import { downloadEpub } from "./export.js";
 import { canEdit, state } from "./state.js";
@@ -98,13 +99,17 @@ export function toolbar({ work, passages, list, english, meter }) {
       epub.disabled = false;
     },
   }, "EPUB");
-  return h("div", { class: "toolbar" },
-    jumpForm(slug),
-    h("a", { href: `#/read/${encodeURIComponent(slug)}` }, "이어 읽기"),
-    english && toggle("en", "영역", list),
-    meter && toggle("meter", "운율", list),
-    state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),
-    h("a", { href: `#/reading/${encodeURIComponent(slug)}` }, "국역본·읽을거리"),
-    h("a", { href: `#/print/${encodeURIComponent(slug)}` }, "인쇄·PDF"),
-    epub);
+  // 순서와 표시 여부는 관리자가 정한다(layout.js의 ITEMS.tools와 이름이 같아야 한다).
+  const tools = {
+    jump: () => jumpForm(slug),
+    read: () => h("a", { href: `#/read/${encodeURIComponent(slug)}` }, "이어 읽기"),
+    english: () => english && toggle("en", "영역", list),
+    meter: () => meter && toggle("meter", "운율", list),
+    bulk: () => state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),
+    reading: () => h("a", { href: `#/reading/${encodeURIComponent(slug)}` }, "국역본·읽을거리"),
+    print: () => h("a", { href: `#/print/${encodeURIComponent(slug)}` }, "인쇄·PDF"),
+    epub: () => epub,
+  };
+  // 숨긴 버튼은 만들지 않으므로, 숨긴 토글(영역·운율)은 꺼진 상태가 된다.
+  return h("div", { class: "toolbar" }, visible("tools").map((id) => tools[id]()));
 }

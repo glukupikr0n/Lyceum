@@ -175,6 +175,19 @@ begin
   on conflict (id) do nothing;
 end $$;
 
+-- 화면 배치 설정: 한 줄짜리 표. 누구나 읽고 save_layout(관리자)만 쓴다. 해석은 web/src/layout.js.
+create table if not exists public.layout (
+  id boolean primary key default true check (id),
+  config jsonb not null check (jsonb_typeof(config) = 'object' and length(config::text) <= 4000),
+  updated_at timestamptz not null default now()
+);
+alter table public.layout enable row level security;
+revoke all on public.layout from anon, authenticated;
+grant select on public.layout to anon, authenticated;
+grant select, insert on public.layout to service_role;
+drop policy if exists public_read on public.layout;
+create policy public_read on public.layout for select using (true);
+
 alter table public.profiles enable row level security;
 alter table public.works enable row level security;
 alter table public.passages enable row level security;
@@ -408,6 +421,17 @@ begin
      and (public.is_admin() or (author_id = auth.uid()
           and exists (select 1 from public.profiles where id = auth.uid() and not is_blocked)));
   if not found then raise exception 'not_yours'; end if;
+end $$;
+
+-- 화면 배치 저장 (관리자만).
+create or replace function public.save_layout(p_config jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.profiles where id = auth.uid() and is_admin and not is_blocked) then
+    raise exception 'admin_required';
+  end if;
+  insert into public.layout (config) values (p_config)
+  on conflict (id) do update set config = excluded.config, updated_at = now();
 end $$;
 
 -- 표기집 저장(같은 언어·원어가 있으면 고침)과 삭제.
@@ -768,3 +792,5 @@ revoke execute on function public.save_glossary(text, text, text, text) from pub
 grant execute on function public.save_glossary(text, text, text, text) to authenticated;
 revoke execute on function public.delete_glossary(bigint) from public, anon;
 grant execute on function public.delete_glossary(bigint) to authenticated;
+revoke execute on function public.save_layout(jsonb) from public, anon;
+grant execute on function public.save_layout(jsonb) to authenticated;

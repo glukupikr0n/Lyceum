@@ -179,3 +179,17 @@ export async function save(passageId, baseId, { body, notes, comment }) {
     p_passage: passageId, p_body: body, p_notes: notes, p_comment: comment, p_base: baseId,
   })).data;
 }
+
+// 화면 배치 설정 (layout.js). DB가 없으면 이 브라우저의 값, 그것도 없으면 저장소의 백업을 쓴다.
+export async function loadLayout() {
+  if (!db) {
+    const local = localStorage.getItem("lyceum.layout");
+    return local ? JSON.parse(local) : json("data/layout.json", {});
+  }
+  return check(await db.from("layout").select("config").maybeSingle()).data?.config ?? {};
+}
+
+export async function saveLayout(config) {
+  if (!db) return localStorage.setItem("lyceum.layout", JSON.stringify(config));
+  check(await db.rpc("save_layout", { p_config: config }));
+}

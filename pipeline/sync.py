@@ -84,6 +84,10 @@ def push(drafts=True):
     if terms:
         # 사이트에서 이미 고친 표기는 덮어쓰지 않는다.
         api("POST", "glossary", terms, "resolution=ignore-duplicates,return=minimal", on_conflict="lang,term")
+    # 화면 배치도 사이트에서 바꾼 것이 우선이다.
+    config = read_json(DATA / "layout.json", {})
+    if config:
+        api("POST", "layout", [{"id": True, "config": config}], "resolution=ignore-duplicates,return=minimal", on_conflict="id")
 
 
 def export():
@@ -126,6 +130,8 @@ def export():
     terms = select_all("glossary", select="lang,term,korean,note", order="lang,term")
     if terms:  # 비어 있는 DB가 저장소의 표기집을 지우지 않게 한다
         write_json(DATA / "glossary.json", terms)
+    for row in select_all("layout", select="config", order="id"):
+        write_json(DATA / "layout.json", row["config"])
 
 
 if __name__ == "__main__":

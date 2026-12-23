@@ -4,6 +4,7 @@ import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
 import { allRows, db, PAGE_SIZE, listWorks, loadWork, recent } from "./data.js";
 import { h, rowLink } from "./dom.js";
+import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
 import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
 import { state, statusOf, when, who } from "./state.js";
@@ -17,8 +18,8 @@ export async function worksView() {
       h("li", {}, h("a", { href: `#/w/${encodeURIComponent(w.slug)}` },
         h("strong", {}, w.title_ko), h("span", {}, `${w.author_ko} · `), h("i", { lang: w.lang }, w.title))))));
   };
-  return [h("h1", {}, "원전을 함께 옮깁니다"),
-    h("p", { class: "lead" }, "AI가 만든 초벌 번역을 누구나 읽고, 로그인하면 고칠 수 있습니다. 모든 수정은 이름과 함께 남습니다."),
+  return [h("h1", {}, layout.title),
+    h("p", { class: "lead" }, layout.lead),
     group("grc", "Ἑλληνικά — 그리스어"), group("lat", "Latina — 라틴어")];
 }
 
@@ -35,10 +36,13 @@ export async function workView(slug, page, at) {
   const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞"), h("span", {}, `${page} / ${pages}`), link(page + 1, "뒤 →"));
   const list = h("div", { class: "rows" }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, class: target?.ref === p.ref ? "line target" : "line" });
+    const columns = {
+      side: h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p)),
+      original: h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
+      translation: translationView(p, state.render),
+    };
     article.append(...[
-      h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p)),
-      h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
-      translationView(p, state.render),
+      ...layout.columns.order.map((id) => columns[id]),
       english?.rows[p.ref] && h("p", { class: "english", lang: "en" }, english.rows[p.ref]),
     ].filter(Boolean));
     return article;
