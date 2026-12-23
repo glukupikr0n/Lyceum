@@ -43,9 +43,7 @@ jobs:
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: web/dist
-  # 저장소 변수 CLOUDFLARE_PROJECT가 비어 있으면 GitHub Pages로, 있으면 Cloudflare Pages로 올린다.
   deploy:
-    if: vars.CLOUDFLARE_PROJECT == ''
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -57,31 +55,3 @@ jobs:
     steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         id: deploy
-  cloudflare:
-    if: vars.CLOUDFLARE_PROJECT != ''
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    steps:
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 22
-      # 설치 단계에는 비밀값을 주지 않는다.
-      - name: wrangler 설치
-        run: npm install --prefix "$RUNNER_TEMP/wrangler" wrangler@4.177.0
-      - name: 빌드 결과 받기
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name github-pages --dir artifact
-          mkdir site && tar -xf artifact/artifact.tar -C site
-      - name: Cloudflare Pages에 올리기
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CLOUDFLARE_PROJECT }}
-        run: |
-          wrangler="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
-          "$wrangler" pages project create "$PROJECT" --production-branch=main || echo "프로젝트가 이미 있으면 그대로 씁니다."
-          "$wrangler" pages deploy site --project-name="$PROJECT" --branch=main
