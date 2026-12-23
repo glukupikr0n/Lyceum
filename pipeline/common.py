@@ -5,7 +5,6 @@
     <작품>.json         원문 단락 [{ref, seq, text}]
     drafts/<작품>.json  AI 초벌 {ref: {text, notes, model}}
     gloss/<작품>.json   AI 낱말 뜻 {ref: {단어순번: {...}}}
-    english/<작품>.json 대조용 영어 번역 (english.py)
     meter/<작품>.json   헥사메터 운율 (meter.py)
     glossary.json       용어·고유명사 표기집 [{lang, term, korean, note}]
     reading/<작품>.json 국역본과 참고 문헌 (손으로 고치는 파일)

@@ -9,7 +9,7 @@ export const ITEMS = {
   // id는 index.html 메뉴의 href. 내 메뉴와 관리 드롭다운은 여기서 바꾸지 않는다.
   menu: { "#/": "작품", "#/search": "검색", "#/terms": "핵심어", "#/glossary": "표기집", "#/marks": "책갈피", "#/review": "검토", "#/recent": "최근 수정" },
   // id는 reading.js toolbar()의 이름.
-  tools: { jump: "행 바로가기", next: "다음 빈 줄", read: "이어 읽기", english: "영역", meter: "운율", bulk: "여러 줄 편집", reading: "국역본·읽을거리", print: "인쇄·PDF", epub: "EPUB" },
+  tools: { jump: "행 바로가기", next: "다음 빈 줄", read: "이어 읽기", meter: "운율", bulk: "여러 줄 편집", reading: "국역본·읽을거리", print: "인쇄·PDF", epub: "EPUB" },
   // 본문 한 줄의 세 칸. 순서만 바꾸고 숨기지는 않는다.
   columns: { side: "번호·버튼", original: "원문", translation: "번역" },
 };
@@ -59,7 +59,7 @@ export function applyLayout(saved) {
     const [original, translation] = (layout.width === "auto" ? "2:3" : layout.width).split(":");
     const width = { side: "4.5rem", original: `${original}fr`, translation: `${translation}fr` };
     style.setProperty("--cols", order.map((id) => width[id]).join(" "));
-    style.setProperty("--sub", order[0] === "side" ? "2 / -1" : "1 / -1"); // 영역·댓글이 차지할 칸
+    style.setProperty("--sub", order[0] === "side" ? "2 / -1" : "1 / -1"); // 댓글이 차지할 칸
   } else {
     style.removeProperty("--cols");
     style.removeProperty("--sub");
