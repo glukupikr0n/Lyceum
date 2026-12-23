@@ -1,6 +1,6 @@
-// 본문 읽기 도구: 행 바로가기, 고유 링크, 영역본·운율 표시, 여러 줄 편집, 내보내기.
+// 본문 읽기 도구: 행 바로가기, 고유 링크, 운율 표시, 여러 줄 편집, 내보내기.
 import { bulkEditor } from "./bulk.js";
-import { allRows, db, englishRows, meterRows } from "./data.js";
+import { allRows, db, meterRows } from "./data.js";
 import { visible } from "./layout.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { downloadEpub } from "./export.js";
@@ -77,8 +77,7 @@ function toggle(name, label, target) {
 }
 
 export async function extras(slug) {
-  const [english, meter] = await Promise.all([englishRows(slug), meterRows(slug)]);
-  return { english, meter };
+  return { meter: await meterRows(slug) };
 }
 
 // 운율: 음절 위에 장(—)·단(⏑) 표시, | 운각 경계, ‖ 중간 휴지.
@@ -104,7 +103,7 @@ async function nextEmpty(slug) {
   else location.hash = hash;
 }
 
-export function toolbar({ work, passages, list, english, meter }) {
+export function toolbar({ work, passages, list, meter }) {
   const slug = work.slug;
   const epub = h("button", {
     type: "button",
@@ -123,13 +122,12 @@ export function toolbar({ work, passages, list, english, meter }) {
     jump: () => jumpForm(slug),
     next: () => (!db || canEdit()) && h("button", { type: "button", onclick: () => nextEmpty(slug).catch((error) => alert(`찾지 못했습니다: ${error.message}`)) }, "다음 빈 줄"),
     read: () => h("a", { href: `#/read/${encodeURIComponent(slug)}` }, "이어 읽기"),
-    english: () => english && toggle("en", "영역", list),
     meter: () => meter && toggle("meter", "운율", list),
     bulk: () => state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),
     reading: () => h("a", { href: `#/reading/${encodeURIComponent(slug)}` }, "국역본·읽을거리"),
     print: () => h("a", { href: `#/print/${encodeURIComponent(slug)}` }, "인쇄·PDF"),
     epub: () => epub,
   };
-  // 숨긴 버튼은 만들지 않으므로, 숨긴 토글(영역·운율)은 꺼진 상태가 된다.
+  // 숨긴 버튼은 만들지 않으므로, 숨긴 토글(운율)은 꺼진 상태가 된다.
   return h("div", { class: "toolbar" }, visible("tools").map((id) => tools[id]()));
 }

@@ -1,10 +1,9 @@
-"""운율 분석과 영역본 맞추기."""
+"""운율 분석."""
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-from english import chunks, place  # noqa: E402
 from meter import scan  # noqa: E402
 
 
@@ -39,18 +38,6 @@ TEI = b"""<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="transl
 <div type="textpart" subtype="book" n="1"><div type="textpart" subtype="card" n="1"><p>
 <milestone n="1" unit="line"/>The wrath<note>nn</note> sing <milestone n="5" unit="line"/>from the time</p></div></div>
 </div></body></text></TEI>"""
-
-
-class EnglishTest(unittest.TestCase):
-    def test_chunks_are_keyed_by_line_and_notes_are_dropped(self):
-        self.assertEqual(chunks(TEI, "line"), [("1.1", "The wrath sing"), ("1.5", "from the time")])
-
-    def test_place(self):
-        rows = [{"ref": r} for r in ("1.1", "1.6", "2.1#1")]
-        self.assertEqual(place("1.5", rows), "1.6")  # 그 행이 없으면 다음 행
-        self.assertEqual(place("2.1", rows), "2.1#1")
-        self.assertEqual(place("", rows), "1.1")
-        self.assertIsNone(place("9", rows))
 
 
 if __name__ == "__main__":

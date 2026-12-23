@@ -22,7 +22,6 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 화면색 토글 | `web/src/theme.js`, `style.css` 윗부분 |
 | 작품 추가 | `sources.json` |
 | 줄 나누기 (운문 한 행, 산문 한 문장) | `pipeline/ingest.py`의 `parse_tei`, `SENTENCE_END` |
-| 영역 대조 | `pipeline/english.py`, `sources.json`의 `english*` |
 | 운율 분석 | `pipeline/meter.py` |
 | 표기집 초기값 | `web/public/data/glossary.json` (DB에 올린 뒤에는 "표기집" 화면에서) |
 | 국역본·읽을거리 | `web/public/data/reading/`(기본 항목), `web/src/bibliography.js`(화면·서점 주소), `schema.sql`의 `resources` |

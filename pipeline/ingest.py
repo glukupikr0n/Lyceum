@@ -16,7 +16,6 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 from common import ROOT, read_json, save_work
-from english import write_english
 from meter import write_meter
 
 TEI = "{http://www.tei-c.org/ns/1.0}"
@@ -182,8 +181,6 @@ def ingest(source):
     if source.get("meter") == "hexameter":
         done, total = write_meter(source["slug"], source["lang"], passages)
         print(f"  운율: {total}행 중 {done}행 분석")
-    if source.get("english"):
-        print(f"  영역본: {write_english(source, passages)}덩어리")
 
 
 if __name__ == "__main__":

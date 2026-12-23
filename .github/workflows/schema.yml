@@ -52,7 +52,13 @@ jobs:
             echo "::error::SUPABASE_DB_URL 형식이 잘못됐습니다. [YOUR-PASSWORD]를 대괄호까지 지우고, 비밀번호는 영문·숫자만 쓰세요."
             exit 1
           fi
-          psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f supabase/schema.sql
+          # 사이트가 표를 읽는 중이면 교착 상태(deadlock)로 실패할 수 있다. 한 트랜잭션이라 바뀐 것 없이 끝나므로 다시 시도한다.
+          for attempt in 1 2 3 4 5; do
+            if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f supabase/schema.sql; then exit 0; fi
+            echo "적용 실패 (${attempt}번째). 잠시 뒤 다시 시도합니다."
+            sleep $((attempt * 10))
+          done
+          exit 1
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           PGSSLMODE: require

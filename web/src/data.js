@@ -141,7 +141,6 @@ export const hideRevision = (id, hidden) => rpc("hide_revision", { p_revision: i
 export const addResourceComment = (resource, body) => rpc("add_resource_comment", { p_resource: resource, p_body: body });
 export const hideResource = (id) => rpc("hide_resource", { p_id: id });
 export const hideResourceComment = (id) => rpc("hide_resource_comment", { p_id: id });
-export const englishRows = (slug) => cached(`data/english/${encodeURIComponent(slug)}.json`);
 export const meterRows = (slug) => cached(`data/meter/${encodeURIComponent(slug)}.json`);
 
 export async function history(passageId) {

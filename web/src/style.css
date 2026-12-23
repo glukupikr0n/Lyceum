@@ -162,10 +162,8 @@ button[aria-pressed="true"] { background:var(--line); font-weight:700; }
 .side .ref.sentence { font-size:.72rem; opacity:.7; padding-left:.3rem; }
 .talk { font-size:.72rem; padding:0 .4rem; }
 @media (hover:hover) { article .talk:not(.has) { opacity:0; } article:hover .talk, article:focus-within .talk { opacity:1; } }  /* 본문 줄에서만 숨긴다 */
-.comments, .english { grid-column:var(--sub, 2 / -1); }
+.comments { grid-column:var(--sub, 2 / -1); }
 .comments { border-left:3px solid var(--line); padding-left:.8rem; }
-.english { display:none; margin:0; color:var(--muted); font-size:.9rem; border-left:3px solid var(--line); padding-left:.8rem; }
-.show-en .english { display:block; }
 .meter { display:none; margin:.2rem 0 0; font-size:.85rem; color:var(--muted); line-height:2.2; white-space:pre-wrap; }
 .show-meter .meter { display:block; }
 .meter rt { font-size:.75em; color:var(--accent); }
@@ -181,7 +179,7 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
 .progress span { min-width:16rem; }
 .usages { max-height:16rem; overflow-y:auto; }
 @media (max-width:48rem) {
-  .comments, .english { grid-column:1; }
+  .comments { grid-column:1; }
   .side { flex-direction:row; gap:.6rem; }
   .bulk-row { grid-template-columns:1fr; gap:.2rem; }
   /* 단어 분석 창은 아래에서 올라온다. 본문을 보면서 읽을 수 있다. */

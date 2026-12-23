@@ -26,7 +26,7 @@ export async function workView(slug, page, at) {
     target = findRow((await allRows(slug, { textOnly: true })).rows, at);
     if (target) page = Math.ceil(target.seq / PAGE_SIZE);
   }
-  const [{ work, passages, total }, { english, meter }, marks, { rows }] = await Promise.all(
+  const [{ work, passages, total }, { meter }, marks, { rows }] = await Promise.all(
     [loadWork(slug, page), extras(slug), canMark() ? listMarks() : [], allRows(slug, { textOnly: true })]);
   const sections = await orderedSections(slug, rows);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -49,7 +49,6 @@ export async function workView(slug, page, at) {
     };
     article.append(...[
       ...layout.columns.order.map((id) => columns[id]),
-      english?.rows[p.ref] && h("p", { class: "english", lang: "en" }, english.rows[p.ref]),
     ].filter(Boolean));
     return article;
   }));
@@ -57,9 +56,9 @@ export async function workView(slug, page, at) {
     h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · `, h("i", { lang: work.lang }, `${work.author}, ${work.title}`), " · ",
       /^https?:\/\//.test(work.source_url) ? h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본") : "",
-      ` · ${work.license}`, english && ` · 영역: ${english.credit}`),
+      ` · ${work.license}`),
     at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
-    toolbar({ work, passages, list, english, meter }),
+    toolbar({ work, passages, list, meter }),
     tocBox(slug, rows, sections),
     pager(),
     list,

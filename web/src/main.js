@@ -1,6 +1,6 @@
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
-//   reading.js 바로가기·영역·운율 | bulk.js 여러 줄 편집 | comments.js 토론
+//   reading.js 바로가기·운율 | bulk.js 여러 줄 편집 | comments.js 토론
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
 //   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
 //   layout.js 화면 배치     | layout-editor.js 배치 편집 | menu.js 상단 드롭다운
