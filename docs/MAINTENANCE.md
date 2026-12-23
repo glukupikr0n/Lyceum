@@ -44,6 +44,7 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 권한·횟수 제한·롤백 | `supabase/schema.sql` |
 | 마이페이지·표시 이름 | `web/src/me.js`, `schema.sql`의 `set_display_name` |
 | 그리스어는 기울이지 않기 | `web/src/style.css`의 `:lang(grc)` (그리스어에는 `lang="grc"`를 붙인다) |
+| 상단 드롭다운(화면색, 내 메뉴, 관리) | `web/index.html`, `web/src/menu.js`, `theme.js`, `auth.js` |
 | 화면 문구(오류) | `web/src/messages.js` |
 | 화면 | `web/src/views.js`, `translation.js`, `lexicon.js`, `admin.js` |
 | 색·글꼴 | `web/src/style.css` |

@@ -15,12 +15,14 @@ export function setupTheme(container) {
     button.dataset.id = id;
     return button;
   });
+  const summary = h("summary", {});
   function apply() {
     const theme = chosen() ?? system();
     document.documentElement.dataset.theme = theme;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.id === theme));
+    summary.textContent = `화면색: ${THEMES[theme]}`;
   }
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
-  container.replaceChildren(...buttons);
+  container.replaceChildren(summary, h("div", {}, buttons));
   apply();
 }

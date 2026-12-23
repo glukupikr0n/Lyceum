@@ -9,11 +9,11 @@ const seen = () => localStorage.getItem(key()) ?? "";
 const newer = (event) => new Date(event.at) > new Date(seen() || 0);
 
 function setCount(n) {
-  document.querySelector("#inbox-link .count").textContent = n > 0 ? `(${n})` : "";
+  const text = n > 0 ? `(${n})` : "";
+  for (const badge of document.querySelectorAll("#inbox-link .count, #inbox-count")) badge.textContent = text;
 }
 
 export async function refreshInbox() {
-  document.querySelector("#inbox-link").hidden = !state.user;
   if (!state.user) return;
   setCount((await myActivity()).filter(newer).length);
 }

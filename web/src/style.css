@@ -45,6 +45,7 @@ header { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding:.8r
 header nav { display:flex; gap:1rem; flex:1; }
 .brand { font-size:1.3rem; font-weight:700; text-decoration:none; font-variant:small-caps; letter-spacing:.05em; }
 #auth { display:flex; gap:.6rem; align-items:center; }
+#auth:empty { display:none; }
 #banner { margin:0; padding:.5rem 1.2rem; background:var(--card); border-bottom:1px solid var(--line); color:var(--muted); }
 main, footer { max-width:70rem; margin:0 auto; padding:1.2rem; }
 footer { color:var(--muted); font-size:.85rem; }
@@ -127,6 +128,15 @@ summary { cursor:pointer; font-size:.9rem; font-weight:700; }
 .lx-g { font-style:italic; }
 /* 그리스어는 어디에서도 기울이지 않는다. 그리스어 글에는 lang="grc"를 붙여야 이 규칙이 적용된다. */
 :lang(grc) { font-style:normal !important; }
+/* 상단 드롭다운 (menu.js): 화면색, 내 메뉴, 관리 */
+header details.dropdown { position:relative; margin:0; padding:0; border:0; }
+.dropdown summary { list-style:none; font-size:.82rem; font-weight:400; background:var(--card); border:1px solid var(--line); border-radius:.3rem; padding:.2rem .7rem; white-space:nowrap; }
+.dropdown summary::-webkit-details-marker { display:none; }
+.dropdown summary::after { content:" ▾"; }
+.dropdown > div { position:absolute; right:0; top:calc(100% + .3rem); z-index:30; min-width:100%; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:.4rem; padding:.3rem; box-shadow:0 4px 14px rgb(0 0 0 / .18); }
+.dropdown > div > a, .dropdown > div > button { display:block; text-align:left; white-space:nowrap; font-size:.88rem; border:0; border-radius:.25rem; padding:.3rem .7rem; text-decoration:none; }
+.dropdown > div > a:hover, .dropdown > div > button:hover { background:var(--line); }
+.dropdown > div > [hidden] { display:none; }
 .account { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; }
 .account dt { color:var(--muted); }
 .account dd { margin:0; }
