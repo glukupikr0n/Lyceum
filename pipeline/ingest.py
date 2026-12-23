@@ -11,7 +11,7 @@
   플라톤:           ref = "17a#2"         (Stephanus 쪽·절)
   아리스토텔레스:   ref = "1094a5#2"      (Bekker 쪽·단·행. 원문에 적힌 행 표시(5행 간격)를 따른다)
         문장에서 끊고, 긴 문장은 구두점에서 더 끊는다(split_lines).
-ref는 DB의 열쇠이므로, 이미 DB에 올린 작품의 자르는 규칙은 바꾸지 않는다.
+ref는 DB의 열쇠다. 번역·댓글이 달린 작품은 규칙을 고쳐도 DB에 반영되지 않는다(sync.py의 replace_changed).
 """
 import bisect
 import re
