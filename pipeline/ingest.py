@@ -13,11 +13,13 @@
         문장에서 끊고, 긴 문장은 구두점에서 더 끊는다(split_lines).
 ref는 DB의 열쇠이므로, 이미 DB에 올린 작품의 자르는 규칙은 바꾸지 않는다.
 """
+import bisect
 import re
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from align_bekker import letters
 from bekker import mark_bekker
 from common import ROOT, read_json, save_work
 from meter import write_meter
@@ -268,12 +270,28 @@ def wanted(ref, prefixes):
     return not prefixes or any(ref == p or ref.startswith((p + ".", p + "#")) for p in prefixes)
 
 
+def apply_bekker(passages, table):
+    """원문 파일에 Bekker 번호가 없는 작품: bekker/<작품>.json의 위치대로 ref를 다시 단다 (align_bekker.py)."""
+    at, counts = 0, {}
+    positions = [mark[0] for mark in table["marks"]]
+    for passage in passages:
+        label = table["marks"][max(bisect.bisect_right(positions, at) - 1, 0)][1]
+        counts[label] = counts.get(label, 0) + 1
+        passage["ref"] = f"{label}#{counts[label]}"
+        at += len(letters(passage["text"]))
+    if at != table["letters"]:  # 원문이 바뀌면 위치가 어긋난다
+        raise ValueError("원문이 바뀌었습니다. pipeline/align_bekker.py를 다시 실행하세요.")
+
+
 def ingest(source):
     url = raw_url(source)
     with urllib.request.urlopen(url, timeout=60) as response:
         passages = [p for p in parse_tei(response.read(), source["lang"]) if wanted(p["ref"], source.get("refs"))]
     if not passages:
         raise ValueError(f"{source['slug']}: 추출된 본문이 없습니다")
+    table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
+    if table:
+        apply_bekker(passages, table)
     for seq, passage in enumerate(passages, 1):
         passage["seq"] = seq
     meta = {k: source[k] for k in ("slug", "urn", "lang", "author", "author_ko", "title", "title_ko")}

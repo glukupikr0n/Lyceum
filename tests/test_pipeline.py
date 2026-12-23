@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-from ingest import parse_tei, raw_url, split_sentences, wanted  # noqa: E402
+from ingest import apply_bekker, parse_tei, raw_url, split_sentences, wanted  # noqa: E402
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
 <div type="textpart" n="1"><head>H</head>%s</div></div></body></text></TEI>"""
@@ -114,6 +114,13 @@ class IngestTest(unittest.TestCase):
             if column not in columns:
                 columns.append(column)
         self.assertEqual(columns, ["184a", "184b", "185a", "185b", "186a", "186b", "187a"])
+
+    def test_bekker_positions_are_applied_to_rows_without_numbers(self):
+        rows = [{"ref": "1#1", "text": "αβγ."}, {"ref": "1#2", "text": "δε."}, {"ref": "1#3", "text": "ζ."}]
+        apply_bekker(rows, {"letters": 6, "marks": [[0, "1a1"], [5, "1a5"]]})
+        self.assertEqual([r["ref"] for r in rows], ["1a1#1", "1a1#2", "1a5#1"])
+        with self.assertRaises(ValueError):
+            apply_bekker(rows, {"letters": 7, "marks": [[0, "1a1"]]})
 
     def test_paragraph_milestone_without_space_still_ends_the_sentence(self):
         xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'

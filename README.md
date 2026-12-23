@@ -103,7 +103,7 @@ delete from public.bookmarks where user_id = '<사용자 ID>';
 
 **수록 작품:** 플라톤, 아리스토텔레스, 호메로스, 아이스퀼로스, 소포클레스, 에우리피데스의 그리스어 원문 120편(Perseus canonical-greekLit, First1KGreek, CC BY-SA 4.0). 낱말 분석 파일은 용량 때문에 gzip으로 압축해 두고 브라우저에서 풉니다.
 
-**줄 번호:** 원문에 Stephanus(플라톤)나 Bekker(아리스토텔레스) 표시가 있으면 그 번호를 쓰고, 없으면 권.장.절(운문은 권.행)을 씁니다. First1KGreek 판본은 여백 주석의 Bekker 번호를 읽으며, 파일에 번호가 없는 작품은 권.장을 씁니다. Bekker 행은 원문에 적힌 5행 간격의 표시를 따르므로 `1094a5`는 "1094a 5행 이후"라는 뜻입니다.
+**줄 번호:** 원문에 Stephanus(플라톤)나 Bekker(아리스토텔레스) 표시가 있으면 그 번호를 쓰고, 없으면 권.장.절(운문은 권.행)을 씁니다. First1KGreek 판본은 여백 주석의 Bekker 번호를 읽으며, 파일에 번호가 없는 14편은 [aristotle-reader](https://github.com/johnhboyer-sys/aristotle-reader)의 행 구분과 대조해 번호의 위치만 가져왔습니다(`bekker/`, `pipeline/align_bekker.py`). Bekker 행은 원문에 적힌 5행 간격의 표시를 따르므로 `1094a5`는 "1094a 5행 이후"라는 뜻입니다.
 
 **역할별 권한:** "관리" 화면의 표에서 기여자와 검토자가 할 수 있는 일(번역, 댓글, 신고, 읽을거리, 검토, 표기집, 목차)을 켜고 끕니다. 위 표는 기본값입니다.
 
