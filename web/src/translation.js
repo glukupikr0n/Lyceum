@@ -1,6 +1,6 @@
 // 한 줄(운문 한 행, 산문 한 구절)의 번역 칸: 보기 -> 수정 -> 이력(변경 비교, 되돌리기).
 import { login } from "./auth.js";
-import { db, history, save, setReviewed } from "./data.js";
+import { db, hideRevision, history, save, setReviewed } from "./data.js";
 import { rollbackButton } from "./admin.js";
 import { diffWords } from "./diff.js";
 import { h } from "./dom.js";
@@ -91,6 +91,16 @@ export function translationView(passage, refresh) {
     if (draft) keep();
   }
 
+  async function hide(rev, hidden) {
+    if (hidden && !confirm("이 판의 번역·주석·수정 이유를 모두에게서 숨깁니다. 같은 내용의 판도 함께 숨깁니다.")) return;
+    try {
+      await hideRevision(rev.id, hidden);
+      await showHistory();
+    } catch (error) {
+      alert(explain(error, "숨기기 실패"));
+    }
+  }
+
   async function showHistory() {
     try {
       const revisions = await history(passage.id);
@@ -103,11 +113,13 @@ export function translationView(passage, refresh) {
               h("time", {}, when(rev.created_at)),
               rev.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? rev.reviewer_name ?? "이름 없음"}`)),
             rev.comment && h("p", { class: "comment" }, rev.comment),
-            h("p", { class: "body" }, older
+            h("p", { class: rev.hidden_at ? "empty" : "body" }, older && !rev.hidden_at && !older.hidden_at
               ? diffWords(older.body, rev.body).map((p) => h(p.type === "add" ? "ins" : p.type === "del" ? "del" : "span", {}, p.text))
               : rev.body),
             older && older.notes !== rev.notes && h("p", { class: "notes" }, `주석: ${rev.notes || "(삭제)"}`),
-            state.user && canEdit() && rev.id !== passage.current_revision_id && h("button", { onclick: () => edit(rev, `${when(rev.created_at)} ${who(rev)} 판으로 되돌림`) }, "이 판으로 되돌리기"),
+            state.user && canEdit() && !rev.hidden_at && rev.id !== passage.current_revision_id && h("button", { onclick: () => edit(rev, `${when(rev.created_at)} ${who(rev)} 판으로 되돌림`) }, "이 판으로 되돌리기"),
+            state.admin && rev.id !== passage.current_revision_id &&
+              h("button", { onclick: () => hide(rev, !rev.hidden_at) }, rev.hidden_at ? "다시 보이기" : "이 판 숨기기"),
             rollbackButton(rev));
         })));
     } catch (error) {

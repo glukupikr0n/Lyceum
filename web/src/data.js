@@ -7,7 +7,7 @@ export const db = url && key ? createClient(url, key, { auth: { flowType: "pkce"
 export const PAGE_SIZE = 60; // 한 쪽에 보이는 줄 수
 
 // revisions에서 profiles로 가는 길이 둘(작성자, 검토자)이라 외래키 이름을 적어야 한다.
-const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at,author_name,reviewer_name," +
+const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at,hidden_at,author_name,reviewer_name," +
   "author:profiles!revisions_author_id_fkey(id,display_name),reviewer:profiles!revisions_reviewed_by_fkey(id,display_name)";
 
 function check({ data, error, count }) {
@@ -137,6 +137,7 @@ export async function listResourceComments(resource) {
     .eq("resource_id", resource).order("id")).data;
 }
 export const addResource = (args) => rpc("add_resource", args);
+export const hideRevision = (id, hidden) => rpc("hide_revision", { p_revision: id, p_hidden: hidden });
 export const addResourceComment = (resource, body) => rpc("add_resource_comment", { p_resource: resource, p_body: body });
 export const hideResource = (id) => rpc("hide_resource", { p_id: id });
 export const hideResourceComment = (id) => rpc("hide_resource_comment", { p_id: id });

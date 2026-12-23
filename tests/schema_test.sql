@@ -176,6 +176,49 @@ set role anon;
 select pg_temp.must_fail('select set_display_name(''누구'')', 'permission denied');
 reset role;
 
+-- 판 숨기기: 관리자만. 지금 번역은 못 숨기고, 숨긴 글은 누구도 읽지 못한다.
+reset request.jwt.claim.sub;
+insert into works values ('hide','urn:h','lat','a','a','t','t','u','l');
+insert into passages (work_slug, ref, seq, text) values ('hide','1',1,'x');
+insert into revisions (passage_id, body, notes, is_ai) select id, '전화번호 010', '메모', true from passages where work_slug = 'hide';
+insert into revisions (passage_id, body, is_ai) select id, '고친 글', true from passages where work_slug = 'hide';
+update passages set current_revision_id = (select max(id) from revisions) where work_slug = 'hide';
+create temp table bad_rev as select id from revisions where body = '전화번호 010';
+create temp table cur_rev as select max(id) as id from revisions;
+grant select on bad_rev, cur_rev to authenticated;
+update profiles set is_admin = true, is_blocked = false where id = '00000000-0000-0000-0000-00000000000a';
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.must_fail('select hide_revision((select id from bad_rev), true)', 'admin_required');
+select pg_temp.must_fail('select * from hidden_revisions', 'permission denied');
+select pg_temp.must_fail('select name_problem(''x'', null)', 'permission denied');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select hide_revision((select id from cur_rev), true)', 'current_revision');
+do $$ begin
+  assert hide_revision((select id from bad_rev), true) = 1;
+  assert not exists (select 1 from revisions where body = '전화번호 010' or notes = '메모');
+  assert hide_revision((select id from bad_rev), false) = 1;
+  assert exists (select 1 from revisions where body = '전화번호 010' and notes = '메모' and hidden_at is null);
+end $$;
+reset role;
+
+-- 구글 이름도 검사한다.
+insert into auth.users values ('00000000-0000-0000-0000-0000000000e1', '{}'), ('00000000-0000-0000-0000-0000000000e2', '{}');
+insert into auth.identities values ('00000000-0000-0000-0000-0000000000e1', 'google', '{"name":"관 리 자"}'),
+  ('00000000-0000-0000-0000-0000000000e2', 'google', '{"name":"새이름"}');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+select ensure_profile();
+select pg_temp.must_fail('select set_display_name(''AI초벌'')', 'name_taken');
+select pg_temp.must_fail('select set_display_name(''ＡＩ 초벌'')', 'name_taken');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
+select ensure_profile();
+reset role;
+do $$ begin
+  assert (select display_name from profiles where id = '00000000-0000-0000-0000-0000000000e1') like '이용자 %';
+  assert (select display_name from profiles where id = '00000000-0000-0000-0000-0000000000e2') like '새이름 %', 'duplicate gets a suffix';
+end $$;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace

@@ -106,7 +106,6 @@ del { background:rgba(190,60,50,.2); }
   article { grid-template-columns:var(--cols, 4.5rem 2fr 3fr); }
   .translation > .meta { flex:0 0 14rem; flex-wrap:nowrap; justify-content:flex-end; gap:.35rem; white-space:nowrap; }
 }
-@media (max-width:48rem) { .translation > .meta > time { display:none; } header nav a { white-space:nowrap; } }
 /* 마우스를 쓰는 화면: 날짜·이름은 "이력"에서 보고, 버튼은 줄에 올렸을 때만 보인다. */
 @media (hover:hover) and (min-width:64rem) {
   .translation > .meta > :not(.badge, button) { display:none; }
@@ -244,4 +243,60 @@ main section > label { display:block; margin-bottom:.6rem; }
 @media (min-width:60rem) {
   #lexicon { width:26rem; }
   body:has(#lexicon:not([hidden])) { padding-right:26rem; }
+}
+
+/* ---------- 휴대전화 (폭 48rem 이하) ---------- */
+@media (max-width:48rem) {
+  .wide-only { display:none; }
+  /* 상단: 첫 줄은 이름과 단추, 둘째 줄은 옆으로 미는 메뉴. */
+  header { position:relative; gap:.3rem; padding:.4rem .75rem 0; }
+  /* 메뉴는 단추가 아니라 상단 전체를 기준으로 오른쪽에 펼쳐, 화면 밖으로 나가지 않게 한다. */
+  header details.dropdown { position:static; }
+  header .dropdown > div { right:.75rem; top:100%; min-width:11rem; }
+  header .dropdown summary::after { content:none; }  /* 한 줄에 다 들어가도록 ▾ 표시를 뺀다 */
+  header button, header .dropdown summary { padding:.2rem .45rem; }
+  .brand { margin-right:auto; font-size:1.2rem; }
+  header nav { order:10; flex:0 0 100%; min-width:0; gap:0; overflow-x:auto; scrollbar-width:none; }
+  header nav::-webkit-scrollbar { display:none; }
+  header nav a { flex:none; white-space:nowrap; padding:.45rem .55rem; text-decoration:none; font-size:.95rem; }
+  header nav a:first-child { padding-left:0; }
+  #user-name { display:inline-block; max-width:3.6em; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+  #banner { padding:.35rem .75rem; font-size:.82rem; line-height:1.5; }
+  main, footer { padding:.75rem; }
+  footer { font-size:.78rem; }
+  h1 { font-size:1.45rem; margin:.2rem 0; line-height:1.35; }
+  h2 { font-size:1.2rem; }
+  .lead { font-size:.85rem; line-height:1.55; margin:.2rem 0 .5rem; }
+  /* 읽기 도구: 이동 칸은 한 줄을 쓰고, 나머지는 옆으로 민다. */
+  .toolbar { flex-wrap:nowrap; overflow-x:auto; gap:.4rem; margin:.3rem 0; scrollbar-width:none; }
+  .toolbar::-webkit-scrollbar { display:none; }
+  .toolbar > * { flex:none; white-space:nowrap; }
+  .toolbar > a { border:1px solid var(--line); border-radius:.3rem; background:var(--card); padding:.2rem .7rem; font-size:.82rem; text-decoration:none; display:inline-flex; align-items:center; }
+  .jump input { width:9.5rem; }
+  .toc, .pager { margin:.2rem 0; }
+  .pager { align-items:center; padding:.3rem 0; }
+  /* 본문: 번호와 단추, 원문, 번역을 세로로. 번역은 화면 폭을 다 쓰고 상태와 단추는 그 아래. */
+  article { padding:.6rem 0; }
+  .side { flex-direction:row; align-items:center; gap:.5rem; }
+  .side .ref { min-width:2rem; }
+  .translation > .body, .translation > .empty { flex-basis:100%; }
+  .translation > .meta { flex-basis:100%; order:4; margin-top:.25rem; }
+  .translation > .meta > :not(.badge, button) { display:none; }  /* 이름과 날짜는 "이력"에서 */
+  .history { padding-left:1rem; }
+  /* 표와 진행 막대가 화면을 밀어내지 않게 한다. */
+  table.list { display:block; overflow-x:auto; }
+  .prog { min-width:0; width:100%; }
+  .progress span { min-width:0; }
+  .glossary-form input { width:100%; }
+  .account { gap:.3rem .8rem; overflow-wrap:anywhere; }
+  /* 16px보다 작은 입력 칸은 iOS가 누를 때 화면을 확대한다. */
+  input, textarea, select, .jump input, .pager select { font-size:16px; }
+  #lexicon { padding:0 1rem calc(2rem + env(safe-area-inset-bottom)); }
+}
+/* 손가락으로 누르는 화면: 누르는 자리를 키운다. */
+@media (pointer:coarse) {
+  button, .dropdown summary, .toolbar > a, .jump input { min-height:2.25rem; }
+  .translation .meta button, .talk, .side button { min-width:2.25rem; font-size:.78rem; }
+  .dropdown > div > a, .dropdown > div > button { padding:.55rem .8rem; }
+  .pager a { display:inline-block; padding:.45rem .3rem; }
 }

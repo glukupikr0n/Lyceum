@@ -58,7 +58,7 @@ export async function workRequests() {
   h("label", { class: "check" }, h("input", { type: "checkbox", name: "meter" }), "헥사메터 운율 분석"),
   h("button", { type: "submit" }, "추가 요청"));
   return h("section", {}, h("h2", {}, "작품 추가"),
-    h("p", { class: "notes" }, "요청은 6시간마다 처리됩니다. 바로 하려면 GitHub Actions의 \"Add requested works\"를 실행하세요. AI 초벌은 따로 실행합니다."),
+    h("p", { class: "notes" }, "요청은 6시간마다 처리됩니다. 바로 처리하려면 자동 작업 \"Add requested works\"를 실행하세요. AI 초벌은 따로 실행합니다."),
     form,
     h("ul", { class: "recent" }, rows.map((r) => h("li", {},
       h("div", { class: "meta" }, h("strong", {}, `${r.author_ko} ${r.title_ko}`), h("span", { class: "badge" }, STATUS[r.status]),
