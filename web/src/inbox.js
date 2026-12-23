@@ -1,6 +1,6 @@
 // 알림: 내가 고치거나 글을 남긴 줄에 다른 사람이 한 일. 어디까지 봤는지는 이 브라우저에 적어 둔다.
 import { db, myActivity } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { KINDS } from "./comments.js";
 import { state, when } from "./state.js";
 
@@ -30,7 +30,7 @@ export async function inboxView() {
       h("div", { class: "meta" }, fresh.has(e) && h("strong", {}, "새 알림"),
         e.kind === "resource"
           ? h("a", { href: `#/reading/${encodeURIComponent(e.work_slug)}` }, "읽을거리")
-          : h("a", { href: rowLink(e.work_slug, e.ref) }, e.ref),
+          : h("a", { href: rowLink(e.work_slug, e.ref) }, refLabel(e.ref)),
         h("span", {}, e.kind === "adopted" ? "내 번역안이 채택됐습니다" : `${e.actor}님의 ${e.kind === "revision" ? "수정" : e.kind === "resource" ? "댓글" : KINDS[e.kind]}`), h("time", {}, when(e.at))),
       h("p", { class: "body" }, e.body))))];
 }

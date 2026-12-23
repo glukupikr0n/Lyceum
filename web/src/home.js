@@ -1,6 +1,6 @@
 // 첫 화면: 이어 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
 import { db, listWorks, progress } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { readPlace } from "./marks.js";
 import { fold } from "./search.js";
@@ -51,7 +51,7 @@ export async function homeView() {
   const empty = (w) => w && of.get(w.slug)?.first_empty;
   const todo = [reading, ...works.filter((w) => of.get(w.slug)?.translated), ...works].find(empty);
   const quick = [
-    reading && h("span", {}, "이어 읽기: ", h("a", { href: rowLink(place.slug, place.ref) }, `${reading.title_ko} ${place.ref}`)),
+    reading && h("span", {}, "이어 읽기: ", h("a", { href: rowLink(place.slug, place.ref) }, `${reading.title_ko} ${refLabel(place.ref)}`)),
     todo && (!db || canEdit()) && h("span", {}, "번역할 곳: ", h("a", { href: rowLink(todo.slug, empty(todo)) }, `${todo.title_ko} ${empty(todo)}`)),
   ].filter(Boolean);
 

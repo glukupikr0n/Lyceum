@@ -1,7 +1,7 @@
 // 관리자 화면과 "차단 + 전체 롤백" 버튼.
 import { listMembers, listReports, resolveReport, rollbackUser, setRole, unblock } from "./data.js";
 import { restoredLinks, workRequests } from "./admin-extra.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { state, when } from "./state.js";
 
@@ -15,7 +15,7 @@ async function rollback(author) {
       `직접 확인할 표기집 항목: ${plan.glossary.join(", ") || "없음"}\n\n계속할까요?`);
     if (!ok) return;
     const done = await rollbackUser(author.id, false);
-    const list = done.review.map((r) => `${r.work} ${r.ref}`).join("\n");
+    const list = done.review.map((r) => `${r.work} ${refLabel(r.ref)}`).join("\n");
     alert(`롤백했습니다. 복원 ${done.restored}건, 비움 ${done.cleared}건.` + (list ? `\n\n직접 확인할 단락:\n${list}` : ""));
     await state.render();
   } catch (error) {
@@ -62,7 +62,7 @@ export async function adminView() {
   const restored = await restoredLinks(members);
   const reported = h("section", {}, h("h2", {}, `신고 (${reports.length})`),
     reports.length === 0 ? h("p", {}, "없습니다.") : h("ul", { class: "recent" }, reports.map((r) => h("li", {},
-      h("div", { class: "meta" }, h("a", { href: rowLink(r.work_slug, r.ref) }, r.ref), h("span", {}, r.reporter), h("time", {}, when(r.created_at)),
+      h("div", { class: "meta" }, h("a", { href: rowLink(r.work_slug, r.ref) }, refLabel(r.ref)), h("span", {}, r.reporter), h("time", {}, when(r.created_at)),
         h("button", { onclick: () => change(() => resolveReport(r.id)) }, "처리됨")),
       h("p", { class: "body" }, r.reason)))));
   const group = (title, rows) => h("section", {}, h("h2", {}, `${title} (${rows.length})`),

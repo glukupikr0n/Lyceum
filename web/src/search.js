@@ -1,6 +1,6 @@
 // 전문 검색. 원문은 악센트·숨표·대소문자를 무시하고 찾고, 번역은 그대로 찾는다.
 import { allRows, listWorks, searchTranslations } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 
 const LIMIT = 100;
 
@@ -39,6 +39,6 @@ export async function searchView(query) {
   return [h("h1", {}, "검색"), form,
     h("p", { class: "lead" }, `${korean ? "번역" : "원문"}에서 ${rows.length}줄${rows.length >= LIMIT ? " (앞의 것만 보임)" : ""}`),
     h("ul", { class: "recent" }, rows.map((r) => h("li", {},
-      h("a", { href: rowLink(r.slug, r.ref) }, `${title.get(r.slug) ?? r.slug} ${r.ref}`),
+      h("a", { href: rowLink(r.slug, r.ref) }, `${title.get(r.slug) ?? r.slug} ${refLabel(r.ref)}`),
       h("p", { class: korean ? "body" : "original" }, r.text))))];
 }

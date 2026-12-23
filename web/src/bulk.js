@@ -1,14 +1,14 @@
 // 여러 줄 편집: 문장이 행을 넘어갈 때 앞뒤 줄을 한 화면에서 고친다.
 // 저장은 줄마다 save_translation을 부른다. 권한·충돌·횟수 제한 검사는 줄마다 DB가 한다.
 import { save } from "./data.js";
-import { h } from "./dom.js";
+import { h, refLabel } from "./dom.js";
 import { submitOnCtrlEnter } from "./drafts.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
 
 export function bulkEditor(list, passages, work) {
   if (list.previousElementSibling?.classList.contains("bulk")) return;
-  const start = h("select", { "aria-label": "시작 줄" }, passages.map((p, i) => h("option", { value: i }, p.ref)));
+  const start = h("select", { "aria-label": "시작 줄" }, passages.map((p, i) => h("option", { value: i }, refLabel(p.ref))));
   const count = h("select", { "aria-label": "줄 수" }, [5, 10, 20].map((n) => h("option", { value: n }, `${n}줄`)));
   const rows = h("div");
   const reason = h("input", { maxlength: 500, placeholder: "무엇을 왜 고쳤는지 (선택)", "aria-label": "수정 이유" });
@@ -20,12 +20,12 @@ export function bulkEditor(list, passages, work) {
   const show = () => {
     const from = Number(start.value);
     fields = passages.slice(from, from + Number(count.value)).map((passage) => {
-      const input = h("textarea", { rows: 2, "aria-label": `${passage.ref} 번역` });
+      const input = h("textarea", { rows: 2, "aria-label": `${refLabel(passage.ref)} 번역` });
       input.defaultValue = passage.rev?.body ?? "";
       return { passage, input };
     });
     rows.replaceChildren(...fields.map(({ passage, input }) => h("div", { class: "bulk-row" },
-      h("span", { class: "ref" }, passage.ref), h("p", { class: "original", lang: work.lang }, passage.text), input)));
+      h("span", { class: "ref" }, refLabel(passage.ref)), h("p", { class: "original", lang: work.lang }, passage.text), input)));
   };
   let shown = [start.value, count.value];
   const reshow = () => {
@@ -60,7 +60,7 @@ export function bulkEditor(list, passages, work) {
           passage.rev = { ...passage.rev, body: input.value };
           input.defaultValue = input.value;
         } catch (error) {
-          failed.push(`${passage.ref}: ${explain(error, "저장 실패")}`);
+          failed.push(`${refLabel(passage.ref)}: ${explain(error, "저장 실패")}`);
         }
       }
       submit.disabled = false;

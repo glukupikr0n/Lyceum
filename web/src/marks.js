@@ -1,6 +1,6 @@
 // 읽던 자리(이 브라우저)와 책갈피(계정. DB가 없으면 이 브라우저). 둘 다 본인만 본다.
 import { db, listMarks, listWorks, setMark } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
 
@@ -68,11 +68,11 @@ export async function marksView() {
   return [h("h1", {}, "책갈피"),
     h("p", { class: "lead" }, db ? "책갈피와 메모는 본인만 볼 수 있습니다." : "읽기 전용 미리보기입니다. 책갈피는 이 브라우저에만 저장됩니다."),
     marks.length === 0 ? h("p", {}, "아직 없습니다. 본문 줄의 ☆를 누르세요.") : h("ul", { class: "recent" }, marks.map((m) => {
-      const memo = h("input", { maxlength: 500, placeholder: "메모", "aria-label": `${m.ref} 메모` });
+      const memo = h("input", { maxlength: 500, placeholder: "메모", "aria-label": `${refLabel(m.ref)} 메모` });
       memo.value = m.memo;
       const saved = h("small", { role: "status" });
       return h("li", {},
-        h("a", { href: rowLink(m.slug, m.ref) }, `${title.get(m.slug) ?? m.slug} ${m.ref}`),
+        h("a", { href: rowLink(m.slug, m.ref) }, `${title.get(m.slug) ?? m.slug} ${refLabel(m.ref)}`),
         h("form", {
           class: "inline",
           onsubmit: (event) => { event.preventDefault(); act(async () => { await setMark(m, true, memo.value); saved.textContent = "저장했습니다."; }); },

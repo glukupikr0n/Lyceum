@@ -3,7 +3,7 @@ import { citeButton, reportButton } from "./actions.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
 import { allRows, db, PAGE_SIZE, listMarks, loadWork, recent } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
 import { canMark, starButton } from "./marks.js";
@@ -35,7 +35,7 @@ export async function workView(slug, page, at) {
   const link = (n, label, key) => (n >= 1 && n <= pages ? h("a", { href: href(n), "data-key": key }, label) : h("span"));
   const pick = () => {
     const select = h("select", { "aria-label": "쪽 고르기", onchange: () => { location.hash = href(select.value); } },
-      Array.from({ length: pages }, (_, i) => h("option", { value: i + 1 }, `${i + 1} / ${pages} · ${rows[i * PAGE_SIZE]?.ref ?? ""}`)));
+      Array.from({ length: pages }, (_, i) => h("option", { value: i + 1 }, `${i + 1} / ${pages} · ${refLabel(rows[i * PAGE_SIZE]?.ref ?? "")}`)));
     select.value = String(page);
     return select;
   };
@@ -43,7 +43,7 @@ export async function workView(slug, page, at) {
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
     const columns = {
-      side: h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks)),
+      side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks)),
       original: h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render),
     };
@@ -74,7 +74,7 @@ export async function recentView() {
     h("ul", { class: "recent" }, rows.map((r) => {
       const { work, ref } = r.passage;
       return h("li", {},
-        h("a", { href: rowLink(work.slug, ref) }, `${work.title_ko} ${ref}`),
+        h("a", { href: rowLink(work.slug, ref) }, `${work.title_ko} ${refLabel(ref)}`),
         h("div", { class: "meta" }, h("span", { class: statusOf(r)[1] }, statusOf(r)[0]), h("span", {}, who(r)),
           h("time", {}, when(r.created_at))),
         r.comment && h("p", { class: "comment" }, r.comment),

@@ -160,6 +160,7 @@ select { font:inherit; font-size:.85rem; background:var(--card); color:var(--fg)
 button[aria-pressed="true"] { background:var(--line); font-weight:700; }
 .side { display:flex; flex-direction:column; align-items:flex-start; gap:.1rem; }
 .side .ref { text-decoration:none; }
+.side .ref.sentence { font-size:.72rem; opacity:.7; padding-left:.3rem; }
 .talk { font-size:.72rem; padding:0 .4rem; }
 @media (hover:hover) { article .talk:not(.has) { opacity:0; } article:hover .talk, article:focus-within .talk { opacity:1; } }  /* 본문 줄에서만 숨긴다 */
 .comments, .english { grid-column:var(--sub, 2 / -1); }

@@ -1,6 +1,6 @@
 // 작품 목차: "이 줄부터 이 제목". 누구나 보고, 검토자·관리자가 작품 화면에서 고친다.
 import { db, listSections, saveSection } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { findRow } from "./reading.js";
 import { canReview, state } from "./state.js";
@@ -28,7 +28,7 @@ export function tocBox(slug, rows, sections) {
   return h("details", { class: "toc" },
     h("summary", {}, "목차"),
     h("ul", {}, sections.map((s) => h("li", {}, h("a", { href: rowLink(slug, s.ref) }, s.title), h("small", {}, ` ${s.ref.split("#")[0]}`),
-      editable && h("button", { type: "button", class: "talk", onclick: () => { ref.value = s.ref; title.value = s.title; title.focus(); } }, "고치기"),
+      editable && h("button", { type: "button", class: "talk", onclick: () => { ref.value = refLabel(s.ref); title.value = s.title; title.focus(); } }, "고치기"),
       editable && h("button", { type: "button", class: "talk", onclick: () => { if (confirm(`"${s.title}" 항목을 지울까요?`)) save(s.ref, ""); } }, "삭제")))),
     editable && h("form", {
       class: "inline",
