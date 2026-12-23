@@ -26,7 +26,7 @@ export async function flowView(slug) {
   const toggle = h("button", { type: "button", "aria-pressed": "false" }, "원문 함께");
   toggle.addEventListener("click", () => toggle.setAttribute("aria-pressed", String(article.classList.toggle("show-src"))));
   return [
-    h("div", { class: "toolbar no-print" }, h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 줄 단위"), toggle),
+    h("div", { class: "toolbar no-print" }, h("a", { href: `#/w/${encodeURIComponent(slug)}` }, "← 줄(행) 단위"), toggle),
     h("h1", {}, work.title_ko),
     h("p", { class: "lead" }, `${work.author_ko} · 번역 ${done}/${rows.length}줄 · AI 초벌과 검토 전 번역이 섞여 있을 수 있습니다.`),
     article,

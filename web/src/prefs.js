@@ -1,4 +1,4 @@
-// 읽기 설정 팝업: 보기 방식(줄 단위·이어 읽기), 글꼴, 줄 간격, 화면색. 선택은 이 브라우저에만 저장한다.
+// 읽기 설정 팝업: 보기 방식(줄(행) 단위·문단 단위), 글꼴, 줄 간격, 화면색. 선택은 이 브라우저에만 저장한다.
 // 실제 모양은 style.css의 data-font, data-leading 규칙이 정한다.
 import { h } from "./dom.js";
 
@@ -22,7 +22,7 @@ function viewChoice(dialog) {
     type: "button", "aria-pressed": String(mode === target),
     onclick: () => { dialog.close(); if (mode !== target) location.hash = `#/${target}/${slug}`; },
   }, label);
-  return [h("legend", {}, "보기 방식"), h("div", { class: "seg" }, pick("w", "줄 단위 번역"), pick("read", "번역 이어 읽기"))];
+  return [h("legend", {}, "보기 방식"), h("div", { class: "seg" }, pick("w", "줄(행) 단위"), pick("read", "문단 단위"))];
 }
 
 // extra: 다른 모듈이 만든 고르기 칸(화면색).
