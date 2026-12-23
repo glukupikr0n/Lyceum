@@ -45,6 +45,8 @@ create table if not exists public.passages (
   unique (work_slug, ref)
 );
 create index if not exists passages_order on public.passages (work_slug, seq);
+-- 희곡·대화편에서 말하는 사람. 본문과 따로 둔다.
+alter table public.passages add column if not exists speaker text not null default '';
 
 create table if not exists public.revisions (
   id bigint generated always as identity primary key,

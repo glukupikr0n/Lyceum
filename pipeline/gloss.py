@@ -11,7 +11,7 @@ import sys
 import anthropic
 
 from common import DATA, read_json, write_json
-from lexicon import LEX, tokens
+from lexicon import LEX, read_lex, tokens
 from translate import MODEL
 
 SYSTEM = """당신은 서양고전 문헌학자입니다. 고대 그리스어·라틴어 단락의 각 낱말을 문맥 속에서 분석합니다.
@@ -79,8 +79,8 @@ def main():
     if args.slug not in {w["slug"] for w in read_json(DATA / "index.json", [])}:
         sys.exit(f"수집되지 않은 작품입니다: {args.slug}")
     work = read_json(DATA / f"{args.slug}.json")
-    forms = read_json(LEX / "forms" / f"{args.slug}.json")
-    context = read_json(LEX / "context" / f"{args.slug}.json")
+    forms = read_lex(LEX / "forms" / f"{args.slug}.json")
+    context = read_lex(LEX / "context" / f"{args.slug}.json")
     if forms is None or context is None:
         sys.exit("먼저 python pipeline/lexicon.py 를 실행하세요.")
     path = DATA / "gloss" / f"{args.slug}.json"

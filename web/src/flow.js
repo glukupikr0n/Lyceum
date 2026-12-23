@@ -7,7 +7,8 @@ export async function flowView(slug) {
   const { work, rows } = await allRows(slug);
   const groups = [];
   for (const row of rows) {
-    const place = row.ref.split("#")[0];
+    // Bekker 번호는 5행마다 바뀌므로 문단은 쪽·단(1094a)으로 묶는다.
+    const place = row.ref.split("#")[0].replace(/^(\d+[ab])\d+$/, "$1");
     if (groups.at(-1)?.place !== place) groups.push({ place, rows: [] });
     groups.at(-1).rows.push(row);
   }
@@ -19,7 +20,7 @@ export async function flowView(slug) {
     const translated = g.rows.some((r) => r.rev);
     return h("section", {}, titles(g),
       h("h2", {}, h("a", { href: rowLink(slug, g.rows[0].ref) }, g.place)),
-      h("p", { class: "original", lang: work.lang }, g.rows.map((r) => r.text).join(" ")),
+      h("p", { class: "original", lang: work.lang }, g.rows.map((r) => (r.speaker ? `${r.speaker} ${r.text}` : r.text)).join(" ")),
       // 번역이 빠진 줄이 있으면 …로 표시해 이어진 글로 오해하지 않게 한다.
       translated ? h("p", {}, g.rows.map((r) => r.rev?.body ?? "…").join(" ")) : h("p", { class: "missing" }, "(아직 번역이 없습니다)"));
   }));

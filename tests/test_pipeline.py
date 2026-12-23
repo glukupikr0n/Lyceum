@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-from ingest import parse_tei, raw_url, split_sentences, wanted  # noqa: E402
+from ingest import apply_bekker, parse_tei, raw_url, split_sentences, wanted  # noqa: E402
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
 <div type="textpart" n="1"><head>H</head>%s</div></div></body></text></TEI>"""
@@ -51,6 +51,76 @@ class IngestTest(unittest.TestCase):
                '</div></body></text></TEI>').encode()
         self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
                          [("17a#1", "ἓν."), ("17a#2", "δύο, τρία."), ("17b#1", "τέσσαρα πέντε."), ("18a#1", "ἕξ.")])
+
+    def test_bekker_numbers_come_from_page_and_line_milestones(self):
+        mark = lambda unit, n: f'<milestone unit="{unit}" resp="Bekker" n="{n}"/>'
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">'
+               '<div type="textpart" subtype="book" n="1"><div type="textpart" subtype="section" n="1">'
+               f'<p>{mark("page", "1094a")}{mark("line", "1")}ἓν. δύο, {mark("line", "5")}τρία. τέσσαρα. </p></div>'
+               '<div type="textpart" subtype="section" n="2">'
+               f'<p>πέντε. {mark("page", "1094b")}ἕξ. {mark("line", "5")}ἑπτά.</p></div></div>'
+               '</div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
+                         [("1094a1#1", "ἓν."), ("1094a1#2", "δύο, τρία."), ("1094a5#1", "τέσσαρα."),
+                          ("1094a5#2", "πέντε."), ("1094b#1", "ἕξ."), ("1094b5#1", "ἑπτά.")])
+
+    def test_verse_quoted_inside_prose_does_not_swallow_the_prose(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
+               '<p>ὁ ποιητής φησι περὶ τούτου τοῦ πράγματος οὕτως. <quote><l>ἄνδρα μοι</l></quote> καλῶς οὖν εἴρηται.</p>'
+               '</div></div></body></text></TEI>').encode()
+        text = " ".join(p["text"] for p in parse_tei(xml, "grc"))
+        self.assertIn("ὁ ποιητής", text)
+        self.assertIn("ἄνδρα μοι", text)
+        self.assertIn("καλῶς οὖν", text)
+
+    def test_drama_keeps_every_line_and_records_speakers(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">'
+               '<div type="textpart" subtype="episode"><sp><speaker>Αἴας</speaker><l n="1">ἰὼ</l><l n="1a">σκότος.</l></sp>'
+               '<div type="textpart" subtype="anapests"><sp><speaker>Χορός</speaker><l n="2">φεῦ.</l></sp></div>'
+               '<sp><l n="3">τέλος.</l></sp></div></div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p.get("speaker"), p["text"]) for p in parse_tei(xml, "grc")],
+                         [("1", "Αἴας", "ἰὼ"), ("1a", None, "σκότος."), ("2", "Χορός", "φεῦ."), ("3", None, "τέλος.")])
+
+    def test_dialogue_speaker_is_not_a_row_and_breaks_the_line(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="2">'
+               '<p><said><milestone unit="section" resp="Stephanus" n="2a"/><label>ΕΥΘ.</label> τί νέον; ἐμοὶ δοκεῖ</said></p>'
+               '<p><said><label>ΣΩ.</label> οὔ.</said></p></div></div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p.get("speaker"), p["text"]) for p in parse_tei(xml, "grc")],
+                         [("2a#1", "ΕΥΘ.", "τί νέον;"), ("2a#2", None, "ἐμοὶ δοκεῖ"), ("2a#3", "ΣΩ.", "οὔ.")])
+
+    def test_text_beside_subdivisions_is_not_dropped(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="10">'
+               '<p>πρῶτον.</p><div type="textpart" n="1"><p>δεύτερον.</p></div><p>τρίτον.</p></div></div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
+                         [("10", "πρῶτον."), ("10.1", "δεύτερον."), ("10~2", "τρίτον.")])
+
+    def test_text_wrapped_in_a_stray_note_is_kept_but_footnotes_are_not(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
+               '<p>πρῶτον. <note><lb n="5"/>δεύτερον.</note><note type="footnote"><lb/>σχόλιον.</note></p>'
+               '</div></div></body></text></TEI>').encode()
+        self.assertEqual([p["text"] for p in parse_tei(xml, "grc")], ["πρῶτον.", "δεύτερον."])
+
+    def test_bekker_columns_from_margin_notes_survive_ocr_slips(self):
+        note = lambda text: f'<note type="marginal">{text}</note>'
+        lines = "".join(f'<lb n="{n}"/>α. ' for n in (5, 10, 15, 20, 25, 30))
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1"><p>'
+               + "ἀρχὴ "  # 첫 주석 앞의 말도 첫 단에 속한다
+               + "".join(note(mark) + lines for mark in ("184a", "184b", "185a", "158b"))  # 158b는 185b의 오독
+               + note("186a") + lines + lines + note("187a") + lines                      # 186b 주석이 빠짐
+               + '</p></div></div></body></text></TEI>').encode()
+        columns = []
+        for p in parse_tei(xml, "grc"):
+            column = p["ref"].split("#")[0].rstrip("0123456789")
+            if column not in columns:
+                columns.append(column)
+        self.assertEqual(columns, ["184a", "184b", "185a", "185b", "186a", "186b", "187a"])
+
+    def test_bekker_positions_are_applied_to_rows_without_numbers(self):
+        rows = [{"ref": "1#1", "text": "αβγ."}, {"ref": "1#2", "text": "δε."}, {"ref": "1#3", "text": "ζ."}]
+        apply_bekker(rows, {"letters": 6, "marks": [[0, "1a1"], [5, "1a5"]]})
+        self.assertEqual([r["ref"] for r in rows], ["1a1#1", "1a1#2", "1a5#1"])
+        with self.assertRaises(ValueError):
+            apply_bekker(rows, {"letters": 7, "marks": [[0, "1a1"]]})
 
     def test_paragraph_milestone_without_space_still_ends_the_sentence(self):
         xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'

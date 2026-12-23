@@ -41,7 +41,7 @@ export async function loadWork(slug, page) {
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
   const { data, count } = check(await db.from("passages")
-    .select(`id,ref,seq,text,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
+    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
     .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1));
   return { work, passages: data, total: count };
@@ -60,7 +60,7 @@ export async function allRows(slug, { textOnly = false } = {}) {
   const rows = [];
   for (let from = 0; ; from += 500) {
     const { data } = check(await db.from("passages")
-      .select("ref,seq,text,rev:revisions!passages_current_fk(body,is_ai,reviewed_at)")
+      .select("ref,seq,text,speaker,rev:revisions!passages_current_fk(body,is_ai,reviewed_at)")
       .eq("work_slug", slug).order("seq").range(from, from + 499));
     rows.push(...data);
     if (data.length < 500) return { work, rows };
@@ -113,16 +113,27 @@ export async function listGlossary() {
   return check(await db.from("glossary").select("id,lang,term,korean,note,avoid").order("lang").order("term").limit(1000)).data;
 }
 
+// 압축해 둔 낱말 분석 파일. 서버가 이미 풀어 보냈을 수도 있어 첫 바이트로 가린다. 없으면 null.
+async function packed(path) {
+  const response = await fetch(`${path}.gz`);
+  if (response.status === 404 || response.headers.get("content-type")?.includes("html")) return null;
+  if (!response.ok) throw new Error(`불러오지 못했습니다: ${path}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
+
 // 형태 분석과 사전은 배포할 때 만든 정적 파일이다 (pipeline/lexicon.py).
 const cache = new Map();
-function cached(path) {
-  if (!cache.has(path)) cache.set(path, json(path, null).catch((error) => { cache.delete(path); throw error; }));
+function cached(path, read = () => json(path, null)) {
+  if (!cache.has(path)) cache.set(path, read().catch((error) => { cache.delete(path); throw error; }));
   return cache.get(path);
 }
-export const wordForms = (slug) => cached(`data/lex/forms/${encodeURIComponent(slug)}.json`);
-export const wordContext = (slug) => cached(`data/lex/context/${encodeURIComponent(slug)}.json`);
-export const dictionaryShard = (lang, number) => cached(`data/lex/${lang}/${Number(number)}.json`);
-export const concordance = (lang) => cached(`data/lex/conc/${encodeURIComponent(lang)}.json`);
+const analysis = (path) => cached(path, () => packed(path));
+export const wordForms = (slug) => analysis(`data/lex/forms/${encodeURIComponent(slug)}.json`);
+export const wordContext = (slug) => analysis(`data/lex/context/${encodeURIComponent(slug)}.json`);
+export const dictionaryShard = (lang, number) => analysis(`data/lex/${lang}/${Number(number)}.json`);
+export const concordance = (lang) => analysis(`data/lex/conc/${encodeURIComponent(lang)}.json`);
 export const readingList = (slug) => cached(`data/reading/${encodeURIComponent(slug)}.json`);
 
 // DB의 국역본·읽을거리 (숨긴 것은 RLS가 거른다).

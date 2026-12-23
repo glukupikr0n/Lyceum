@@ -75,7 +75,7 @@ def push(drafts=True):
         api("POST", "works", [work], upsert, on_conflict="slug")
         # 이미 번역이 붙은 단락의 원문이 조용히 바뀌지 않도록 새 단락만 넣는다.
         for i in range(0, len(passages), PAGE):
-            rows = [{"work_slug": work["slug"], **p} for p in passages[i : i + PAGE]]
+            rows = [{"work_slug": work["slug"], "speaker": "", **p} for p in passages[i : i + PAGE]]
             api("POST", "passages", rows, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
         # 숨긴 항목이 되살아나지 않도록, 없는 것만 넣는다.
         books = resource_rows(work["slug"])

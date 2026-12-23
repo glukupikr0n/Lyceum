@@ -44,7 +44,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y flex libfl-dev
           pipeline/setup_lexicon.sh
-          python pipeline/lexicon.py
+          LYKEION_LEX_SLUGS="$SLUG" python pipeline/lexicon.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lex

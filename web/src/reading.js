@@ -9,9 +9,10 @@ import { canEdit, state } from "./state.js";
 // 사용자가 적은 행/절 번호에 해당하는 줄. "33"은 "1.33"으로, "1.2"는 "1.2.1"로도 찾는다.
 // 문장은 절 경계를 넘기도 한다. 그 절에서 시작하는 문장이 없으면, 그 절을 품은 앞 문장을 고른다.
 function containing(rows, wanted) {
+  // "17a"(Stephanus)와 "1094a5"(Bekker)를 같은 순서로 견준다.
   const order = (ref) => {
-    const match = /^(\d+)([a-e])/.exec(ref);
-    return match ? Number(match[1]) * 10 + match[2].charCodeAt(0) - 96 : NaN;
+    const match = /^(\d+)([a-e])(\d*)/.exec(ref);
+    return match ? (Number(match[1]) * 10 + match[2].charCodeAt(0) - 96) * 1000 + Number(match[3]) : NaN;
   };
   const target = order(wanted);
   if (!(target >= order(rows[0].ref) && target <= order(rows.at(-1).ref))) return undefined;
@@ -20,14 +21,16 @@ function containing(rows, wanted) {
 
 export function findRow(rows, input) {
   // 화면에 보이는 "19d·2"(또는 "19d.2")로도 찾는다.
-  const query = input.trim().replace(/^(\d+[a-e])[·.](\d+)$/, "$1#$2");
+  const query = input.trim().replace(/^(\d+[a-e]\d*)[·.](\d+)$/, "$1#$2");
   if (!query) return null;
   const book = rows[0]?.ref.split(".")[0];
-  for (const wanted of [query, `${book}.${query}`]) {
+  // 권 번호를 붙여 다시 찾는 것은 "권.행" 꼴의 작품에서만. 쪽 번호에 붙이면 없는 번호가 첫 줄로 간다.
+  for (const wanted of /^\d+\./.test(rows[0]?.ref) ? [query, `${book}.${query}`] : [query]) {
     const found = rows.find((r) => r.ref === wanted)
       ?? rows.find((r) => r.ref.startsWith(`${wanted}#`) || r.ref.startsWith(`${wanted}.`))
-      // Stephanus 번호: "17"은 17a부터 찾는다.
+      // 쪽 번호: "17"은 17a부터, Bekker의 "1094a"는 1094a1부터 찾는다.
       ?? (/^\d+$/.test(wanted) ? rows.find((r) => new RegExp(`^${wanted}[a-e]`).test(r.ref)) : undefined)
+      ?? (/^\d+[a-e]$/.test(wanted) ? rows.find((r) => new RegExp(`^${wanted}\\d`).test(r.ref)) : undefined)
       ?? containing(rows, wanted);
     if (found) return found;
   }
