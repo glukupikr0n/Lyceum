@@ -45,6 +45,13 @@ jobs:
             echo "::warning::SUPABASE_DB_URL 비밀값이 없어 건너뜁니다. README의 'DB 구조 자동 적용'을 보세요."
             exit 0
           fi
+          # 저장소가 공개라 로그도 공개다. psql은 잘못된 문자열의 일부(비밀번호 조각)를 오류에 그대로 찍고,
+          # GitHub의 가림은 비밀값 전체만 가리므로, 형식이 맞지 않으면 psql을 부르지 않는다.
+          pattern='^postgres(ql)?://[A-Za-z0-9._-]+:[A-Za-z0-9._~%-]+@[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9_-]+$'
+          if ! [[ "$SUPABASE_DB_URL" =~ $pattern ]]; then
+            echo "::error::SUPABASE_DB_URL 형식이 잘못됐습니다. [YOUR-PASSWORD]를 대괄호까지 지우고, 비밀번호는 영문·숫자만 쓰세요."
+            exit 1
+          fi
           psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f supabase/schema.sql
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
