@@ -57,6 +57,8 @@ cd web && npm ci && npm run build
 `schema.sql`을 고치면 Supabase SQL Editor에서 다시 실행해야 적용됩니다.
 테이블의 열을 바꿀 때는 파일 안의 `alter table ... if not exists` 방식을 따릅니다.
 
+브라우저 저장 키는 옛 이름 `lyceum.`을 그대로 씁니다. 바꾸면 이용자의 책갈피, 화면 설정, 임시 저장 글이 사라집니다.
+
 ## 보안 규칙
 
 1. **권한은 DB에서만 판단합니다.** 화면에서 버튼을 숨기는 것은 보안이 아닙니다.

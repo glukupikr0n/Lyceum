@@ -1,4 +1,4 @@
--- Lyceum DB. Supabase SQL Editor에 통째로 붙여 실행한다. 다시 실행해도 안전하다.
+-- Lykeion DB. Supabase SQL Editor에 통째로 붙여 실행한다. 다시 실행해도 안전하다.
 -- 원칙: 누구나 읽기, 로그인 사용자는 save_translation()으로만 쓰기, 이력은 지우지 않는다.
 --
 -- 보안 구조 (고칠 때 반드시 지킬 것)

@@ -23,7 +23,7 @@ from common import DATA, ROOT, read_json, write_json
 from dictionary import BETA_CODE, DICTIONARIES, clean_lemma, find_entries, index_dictionary, render_entry, shard
 from context import CORPUS, GOLD, RELATIONS, align, estimate, frequencies, korean, read_treebank
 
-CACHE = Path(os.environ.get("LYCEUM_CACHE", ROOT / ".cache"))
+CACHE = Path(os.environ.get("LYKEION_CACHE", ROOT / ".cache"))
 LEX = DATA / "lex"
 GREEK_WORD = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f]+[ʼ’'᾽]?")
 LATIN_WORD = re.compile(r"[^\W\d_]+")

@@ -1,7 +1,7 @@
 """아직 번역이 없는 단락의 한국어 AI 초벌을 web/public/data/drafts/ 에 만든다.
 
     python pipeline/translate.py apology --limit 16
-인증: ANTHROPIC_API_KEY (또는 `ant auth login`). 모델은 LYCEUM_MODEL로 바꿀 수 있다.
+인증: ANTHROPIC_API_KEY (또는 `ant auth login`). 모델은 LYKEION_MODEL로 바꿀 수 있다.
 """
 import argparse
 import json
@@ -12,7 +12,7 @@ import anthropic
 
 from common import DATA, DRAFTS, read_json, write_json
 
-MODEL = os.environ.get("LYCEUM_MODEL", "claude-opus-5-6")
+MODEL = os.environ.get("LYKEION_MODEL", "claude-opus-5-6")
 BATCH = 30  # 한 번 요청에 보내는 줄 수
 
 SYSTEM = """당신은 고대 그리스어·라틴어 문헌을 한국어로 옮기는 서양고전학 번역자입니다.

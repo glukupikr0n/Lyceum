@@ -9,7 +9,7 @@ export function citation(work, p) {
   const place = p.ref.split("#")[0];
   const url = new URL(rowLink(work.slug, p.ref), location.href).href;
   return [`${work.author_ko}, 『${work.title_ko}』 ${place}`, p.text,
-    p.rev && `${p.rev.body} (번역: ${who(p.rev)}, Lyceum, CC BY-SA 4.0)`, url].filter(Boolean).join("\n");
+    p.rev && `${p.rev.body} (번역: ${who(p.rev)}, Lykeion, CC BY-SA 4.0)`, url].filter(Boolean).join("\n");
 }
 
 export function citeButton(work, p) {
