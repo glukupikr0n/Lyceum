@@ -267,6 +267,13 @@ class TranslateTest(unittest.TestCase):
             self.assertIn("자동 검사", drafts["2"]["notes"])
             self.assertEqual(drafts["1"], {"text": "좋다.", "notes": "", "model": "gpt-x"})
 
+    def test_sends_speaker_for_every_line_of_a_turn(self):
+        import translate
+
+        rows = [{"ref": "1", "text": "a", "speaker": "A"}, {"ref": "2", "text": "b"}, {"ref": "3", "text": "c", "speaker": "B"}]
+        self.assertEqual([translate.request_line(p).get("speaker") for p in translate.with_speakers(rows)], ["A", "A", "B"])
+        self.assertNotIn("speaker", translate.request_line(translate.with_speakers([{"ref": "1", "text": "a"}])[0]))
+
     def test_accepts_complete_answer(self):
         self.assertEqual(self.run_batch("end_turn", ["1"])["1"]["text"], "번역")
 

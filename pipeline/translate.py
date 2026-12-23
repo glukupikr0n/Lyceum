@@ -59,6 +59,19 @@ def drops_reason(lang, source, korean):
     return bool(REASON_WORDS.get(lang, set()) & set(re.findall(r"\w+", plain)[:4])) and not REASON_KOREAN.search(korean)
 
 
+def with_speakers(passages):
+    """화자는 말이 바뀌는 첫 줄에만 적혀 있다. 모델이 알 수 있게 줄마다 채운다."""
+    current, filled = "", []
+    for p in passages:
+        current = p.get("speaker") or current
+        filled.append({**p, "speaker": current} if current else p)
+    return filled
+
+
+def request_line(p):
+    return {"ref": p["ref"], "text": p["text"], **({"speaker": p["speaker"]} if p.get("speaker") else {})}
+
+
 def glossary_for(lang):
     """표기집에서 그 언어의 항목. 사이트에서 고친 것은 sync.py export(매일 백업) 뒤에 반영된다."""
     return [{"term": g["term"], "korean": g["korean"]} for g in read_json(DATA / "glossary.json", []) if g["lang"] == lang]
@@ -69,7 +82,7 @@ def translate_batch(client, work, batch, previous):
         "author": work["author"], "work": work["title"], "language": work["lang"],
         "previous_translation_for_context": previous,
         "glossary": glossary_for(work["lang"]),
-        "passages": [{"ref": p["ref"], "text": p["text"]} for p in batch],
+        "passages": [request_line(p) for p in batch],
     }
     content = json.dumps(request, ensure_ascii=False)
     text, model = ask(client, SYSTEM, content)
@@ -168,6 +181,7 @@ def main():
     if args.slug not in {w["slug"] for w in read_json(DATA / "index.json", [])}:
         sys.exit(f"수집되지 않은 작품입니다: {args.slug}")
     work = read_json(DATA / f"{args.slug}.json")
+    work["passages"] = with_speakers(work["passages"])
     path = DRAFTS / f"{args.slug}.json"
     drafts = read_json(path, {})
     todo = [p for p in work["passages"] if p["ref"] not in drafts][: args.limit]
