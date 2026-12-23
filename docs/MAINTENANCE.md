@@ -36,7 +36,7 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 설정 점검, 원문 올리기 | `pipeline/check_setup.py`, `.github/workflows/check.yml`, `load.yml` |
 | 개인정보 안내 | `web/public/privacy.html` (수집하는 것이 바뀌면 함께 고치기) |
 | 바로가기·보기 설정·여러 줄·내보내기 | `web/src/reading.js`, `bulk.js`, `export.js` |
-| 번역 지침·모델 | `pipeline/translate.py` (`SYSTEM`, `MODEL`) |
+| 번역 지침·모델 | `docs/TRANSLATION_GUIDE.md`, `pipeline/translate.py` (`SYSTEM`, `MODEL`) |
 | 낱말 뜻 지침 | `pipeline/gloss.py` |
 | 사전 추가 | `pipeline/dictionary.py`, `setup_lexicon.sh`, `web/src/lexicon.js` |
 | 트리뱅크 추가 | `pipeline/context.py` (`GOLD`), `setup_lexicon.sh` |

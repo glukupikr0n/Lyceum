@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import compare  # noqa: E402
 import sync  # noqa: E402
 from ingest import APPARATUS, apply_bekker, fix_greek, parse_tei, raw_url, split_sentences, strip_apparatus, text_of, wanted  # noqa: E402
 
@@ -159,6 +160,22 @@ class IngestTest(unittest.TestCase):
         self.assertEqual(" ".join(out.split()), f"<p> {note} </p>")
         with self.assertRaises(ValueError), patch.dict("ingest.APPARATUS", {"x": ["없는 글"]}):
             strip_apparatus(xml.encode(), "x")
+
+
+class CompareTest(unittest.TestCase):
+    def test_one_failing_provider_keeps_the_others(self):
+        work = {"author": "a", "title": "t", "title_ko": "제목", "lang": "grc"}
+        passages = [{"ref": "1", "text": "α | β"}]
+        good = json.dumps({"translations": [{"ref": "1", "text": "가", "notes": ""}]})
+
+        def broken(model, content):
+            raise RuntimeError("HTTP 401")
+
+        with patch.dict(compare.ASK, {"openai": lambda m, c: (good, 3, 4), "gemini": broken}):
+            results = {name: compare.run(name, "m", work, passages) for name in ("openai", "gemini")}
+        out = compare.report(work, passages, results)
+        self.assertIn("| 1 | α \\| β | 가 | — |", out)
+        self.assertIn("HTTP 401", out)
 
 
 class SyncTest(unittest.TestCase):

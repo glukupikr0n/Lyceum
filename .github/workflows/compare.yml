@@ -1,0 +1,48 @@
+# 세 회사 모델의 번역을 비교한다 (수동 실행, API 요금이 든다). DB와 저장소에는 쓰지 않는다.
+# 결과는 실행 화면의 Summary와 compare 파일에 남으며, 공개 저장소에서는 누구나 볼 수 있다.
+name: Compare translators
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "작품 slug"
+        default: "apology"
+      limit:
+        description: "비교할 줄 수 (최대 200)"
+        default: "50"
+      claude_model:
+        default: "claude-haiku-5-5"
+      openai_model:
+        default: "gpt-6-luna"
+      gemini_model:
+        default: "gemini-3.5-flash-lite"
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r pipeline/requirements.txt
+      - run: python pipeline/compare.py "$SLUG" --limit "$LIMIT" --out compare.md
+        env:
+          SLUG: ${{ inputs.slug }}
+          LIMIT: ${{ inputs.limit }}
+          CLAUDE_MODEL: ${{ inputs.claude_model }}
+          OPENAI_MODEL: ${{ inputs.openai_model }}
+          GEMINI_MODEL: ${{ inputs.gemini_model }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - if: always()
+        run: test -f compare.md && head -c 900000 compare.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: compare
+          path: compare.md
