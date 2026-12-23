@@ -22,7 +22,7 @@ function viewChoice(dialog) {
     type: "button", "aria-pressed": String(mode === target),
     onclick: () => { dialog.close(); if (mode !== target) location.hash = `#/${target}/${slug}`; },
   }, label);
-  return [h("legend", {}, "보기 방식"), h("div", { class: "seg" }, pick("w", "줄 단위"), pick("read", "이어 읽기"))];
+  return [h("legend", {}, "보기 방식"), h("div", { class: "seg" }, pick("w", "줄 단위 번역"), pick("read", "번역 이어 읽기"))];
 }
 
 // extra: 다른 모듈이 만든 고르기 칸(화면색).
