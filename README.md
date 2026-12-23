@@ -42,6 +42,18 @@
 7. **점검**: Actions의 **"Check setup"**을 실행합니다. 빠진 설정과 고치는 법이 로그에 나옵니다. 아무것도 바꾸지 않습니다.
    그 뒤 사이트에서 구글로 로그인해 번역을 한 줄 저장해 보고, AI 번역은 "AI draft translation"을 limit `1`로 먼저 시험합니다.
 
+### DB 구조 자동 적용
+
+`main`의 `supabase/schema.sql`이 바뀌면 Actions의 **"Apply DB schema"**가 권한 테스트를 거쳐 DB에 적용합니다. 저장한 데이터는 지우지 않습니다.
+처음 한 번만 비밀값을 넣으면 됩니다.
+
+1. Supabase 대시보드 위쪽의 **Connect**에서 **Session pooler**의 연결 문자열(`postgresql://postgres.<프로젝트>:[YOUR-PASSWORD]@…pooler.supabase.com:5432/postgres`)을 복사합니다.
+   "Direct connection"은 IPv6 전용이라 GitHub Actions에서 접속되지 않습니다.
+2. `[YOUR-PASSWORD]`를 DB 비밀번호로 바꿉니다. 비밀번호의 `@ : / # ?` 같은 기호는 `%40`처럼 바꿔 적어야 하므로, 영문·숫자만으로 다시 설정하면 편합니다.
+3. GitHub의 Settings → Secrets and variables → Actions → **Secrets**에 `SUPABASE_DB_URL`로 넣습니다.
+
+이 값은 DB의 모든 권한을 가집니다. 코드, 채팅, Variables에 적지 마세요. 비밀값이 없으면 작업은 경고만 남기고 건너뜁니다.
+
 ### 개인정보와 탈퇴
 
 안내 페이지는 `web/public/privacy.html`이며 `<사이트 주소>/privacy.html`입니다. Google OAuth 동의 화면의

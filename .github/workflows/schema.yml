@@ -1,0 +1,51 @@
+# main의 supabase/schema.sql이 바뀌면 DB에 자동으로 적용한다. 직접 실행할 수도 있다.
+#   test  - 빈 PostgreSQL에서 권한 테스트를 먼저 통과해야 한다. 비밀키 없음.
+#   apply - DB 접속 문자열(SUPABASE_DB_URL)을 가진다. psql만 실행한다.
+# 한 트랜잭션으로 실행하므로 중간에 실패하면 아무것도 바뀌지 않는다.
+name: Apply DB schema
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/schema.sql", ".github/workflows/schema.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: data
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: tests/run_schema_test.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+  apply:
+    needs: test
+    if: github.ref == 'refs/heads/main' # 검토 전 브랜치의 SQL이 DB에 닿지 않게 한다
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: schema.sql 적용
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::SUPABASE_DB_URL 비밀값이 없어 건너뜁니다. README의 'DB 구조 자동 적용'을 보세요."
+            exit 0
+          fi
+          psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f supabase/schema.sql
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGSSLMODE: require

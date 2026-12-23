@@ -57,7 +57,8 @@ tests/run_schema_test.sh          # schema.sql을 고쳤다면 반드시 (버릴
 cd web && npm ci && npm run build
 ```
 
-`schema.sql`을 고치면 Supabase SQL Editor에서 다시 실행해야 적용됩니다.
+`schema.sql`을 고쳐 `main`에 병합하면 `.github/workflows/schema.yml`이 적용합니다(`SUPABASE_DB_URL`이 없으면 SQL Editor에서 직접 실행).
+여러 번 실행해도 데이터가 남아야 하므로, 데이터를 지우거나 바꾸는 문장을 넣지 않습니다.
 테이블의 열을 바꿀 때는 파일 안의 `alter table ... if not exists` 방식을 따릅니다.
 
 브라우저 저장 키는 옛 이름 `lyceum.`을 그대로 씁니다. 바꾸면 이용자의 책갈피, 화면 설정, 임시 저장 글이 사라집니다.
