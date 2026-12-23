@@ -209,6 +209,8 @@ python pipeline/ingest.py apology
 python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
 ```
 
+번역 기준은 [초벌 번역 가이드라인](docs/TRANSLATION_GUIDE.md)에 있고, AI 초벌은 이 문서를 지침으로 받습니다.
+
 번역 모델을 고를 때는 Actions의 **Compare translators**를 실행합니다. 같은 원문을 Claude, ChatGPT, Gemini에 번역시켜 실행 화면의 Summary에 나란히 보여 줍니다.
 Secrets의 `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` 가운데 있는 것만 부릅니다. 요금이 들고, 결과는 공개 저장소에서 누구나 볼 수 있습니다.
 
