@@ -1,7 +1,7 @@
 """아직 번역이 없는 단락의 한국어 AI 초벌을 web/public/data/drafts/ 에 만든다.
 
-    python pipeline/translate.py apology --limit 16
-    LYKEION_MODEL=gpt-6-luna python pipeline/translate.py apology --limit 16
+    python pipeline/translate.py plato-apologia-socratis --limit 16
+    LYKEION_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 16
 모델은 LYKEION_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
 아니면 Claude(ANTHROPIC_API_KEY 또는 `ant auth login`)를 부른다.
 """
@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 import anthropic
 
@@ -48,6 +49,16 @@ SCHEMA = {
 }
 
 
+# 이유를 대는 말이 번역에서 빠지는 일이 잦아 검토자에게 알린다. 틀렸다고 단정하지는 않는다.
+REASON_WORDS = {"grc": {"γαρ"}, "lat": {"nam", "enim"}}
+REASON_KOREAN = re.compile("때문|까닭|왜냐|므로|니까|테니|거든|말입니|실로|사실")
+
+
+def drops_reason(lang, source, korean):
+    plain = "".join(c for c in unicodedata.normalize("NFD", source.lower()) if not unicodedata.combining(c))
+    return bool(REASON_WORDS.get(lang, set()) & set(re.findall(r"\w+", plain)[:4])) and not REASON_KOREAN.search(korean)
+
+
 def glossary_for(lang):
     """표기집에서 그 언어의 항목. 사이트에서 고친 것은 sync.py export(매일 백업) 뒤에 반영된다."""
     return [{"term": g["term"], "korean": g["korean"]} for g in read_json(DATA / "glossary.json", []) if g["lang"] == lang]
@@ -69,6 +80,8 @@ def translate_batch(client, work, batch, previous):
     drafts = {}
     for p in batch:
         text, notes = results[p["ref"]]["text"], results[p["ref"]]["notes"]
+        if drops_reason(work["lang"], p["text"], text):
+            notes = f"[자동 검사] 이유를 대는 말(γάρ·nam·enim)이 드러나지 않습니다. {notes}".strip()
         strange = FOREIGN.findall(text)
         if strange:
             print(f"::warning::{p['ref']}: 번역에 다른 글자가 섞였습니다.")

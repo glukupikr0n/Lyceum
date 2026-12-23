@@ -6,7 +6,7 @@ on:
     inputs:
       slug:
         description: "작품 slug"
-        default: "apology"
+        default: "plato-apologia-socratis"
       limit:
         description: "비교할 줄 수 (최대 200)"
         default: "50"

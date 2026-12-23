@@ -1,5 +1,9 @@
-// 화면에 보이는 줄 번호. 저장하는 ref "19d#2"는 "19d에서 시작하는 둘째 문장"이고, 첫 문장은 절 번호만 적는다.
-export const refLabel = (ref) => ref.replace(/#1$/, "").replace("#", "·");
+// 화면에 보이는 줄 번호. 저장하는 ref "19d#2"는 "19d에서 시작하는 둘째 문장"이다.
+// 판본 번호(베커 "402a5", 스테파누스 "19d")에는 문장 번호를 붙이지 않고, 그 밖에는 둘째 문장부터 붙인다.
+const EDITION = /^\d+[a-e]\d*(?=#)/;
+export const refLabel = (ref) => EDITION.exec(ref)?.[0] ?? ref.replace(/#1$/, "").replace("#", "·");
+// 앞 줄과 판본 번호가 같은 줄. 번호를 되풀이하지 않는다.
+export const continuesRef = (ref) => EDITION.test(ref) && !ref.endsWith("#1");
 
 // 작품의 한 줄로 가는 주소.
 export const rowLink = (slug, ref) => `#/w/${encodeURIComponent(slug)}/at/${encodeURIComponent(ref)}`;

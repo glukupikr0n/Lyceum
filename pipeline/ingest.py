@@ -1,7 +1,7 @@
 """Perseus / First1KGreek TEI XML을 내려받아 인용 단위별 JSON으로 만든다.
 
     python pipeline/ingest.py               # sources.json 전체
-    python pipeline/ingest.py apology       # 일부만
+    python pipeline/ingest.py plato-apologia-socratis       # 일부만
 
 흐름: sources.json의 CTS URN -> GitHub의 TEI XML -> parse_tei() -> save_work().
 단락(DB의 passage) 하나가 화면의 한 줄이고, 번역·수정·검토의 단위다.
@@ -72,12 +72,12 @@ def fix_greek(text):
 
 # 원본 파일에 태그 없이 본문 사이에 섞인 비평 장치(라틴어 편집 주). 적힌 글자 그대로 지운다.
 APPARATUS = {
-    "on-the-heavens": [
+    "aristoteles-de-caelo": [
         "δὴ] δὲ ex uno codice Βekker. 273b 5. ὁμοειδὲς cum Simpl. Torstrik, ὁμοιοειδὲς Bekker.",
         "εἰ δʼ ἡ ταχυτής om. Bekker errore typogr. 276 b 6. βιαζομένου] βιασαμένου al. 9. τῶν λεγομένων] ὧν λέγομεν al.",
         "b 16. δὲ] δὴ Alex. apud Simpl. 22. τούτων] τῶν ἄλλων Alex. apud Simpl. 26. καὶ] καὶ τὸ al.",
     ],
-    "generation-and-corruption": [
+    "aristoteles-de-generatione-et-corruptione": [
         "οὐκ om. Bekker errore typogr.",
         "τῆς τε ἁπλῆς καὶ τῆς τινὸς, πῶς ἐστὶ Bonitz. τῇς ἁπλῆς καὶ τίνος ἐστὶ καὶ πῶς ἐστὶ duo codd. "
         "τῆς ἁπλῆς τῆς τινὸς καὶ ἀπλῶς ἐστι unus cod. τῆς ἁπλῆς, τίνος καὶ πῶς ἐστὶ Βekker.",

@@ -159,7 +159,7 @@ truncate public.passages, public.revisions, public.comments, public.reports, pub
 > PROIEL과 Gorman 자료는 **비상업(CC BY-NC-SA)** 조건입니다. 광고·유료 서비스를 붙이려면 빼야 합니다.
 
 ```bash
-python pipeline/gloss.py apology --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
+python pipeline/gloss.py plato-apologia-socratis --limit 5 && python pipeline/lexicon.py   # AI 비용 발생
 ```
 
 | 언어 | 사전 | 출처 / 라이선스 |
@@ -198,16 +198,16 @@ truncate public.passages, public.revisions, public.comments, public.reports, pub
 지금은 시험용으로 『소크라테스의 변명』 하나만 들어 있습니다. 나머지 네 작품(일리아스 1권, 선서, 갈리아 전기 1권,
 아이네이스 1권)은 "Keep only the Apology" 커밋을 `git revert`하면 돌아옵니다.
 
-`sources.json`에 항목을 추가합니다. `urn`은 [canonical-greekLit](https://github.com/PerseusDL/canonical-greekLit),
+`sources.json`에 항목을 추가합니다. `slug`는 저자-작품 순서로 서양 학계에서 통용되는 라틴어 표기를 씁니다(예: `plato-apologia-socratis`, `aristoteles-de-anima`). `urn`은 [canonical-greekLit](https://github.com/PerseusDL/canonical-greekLit),
 [canonical-latinLit](https://github.com/PerseusDL/canonical-latinLit),
 [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek)의 `data/` 파일명에서 가져옵니다.
 `refs`를 넣으면 해당 권/장만 수집합니다.
 
 ```bash
 pip install --require-hashes -r pipeline/requirements.txt
-python pipeline/ingest.py apology
-python pipeline/translate.py apology --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
-LYKEION_MODEL=gpt-6-luna python pipeline/translate.py apology --limit 12   # OPENAI_API_KEY 필요, 비용 발생
+python pipeline/ingest.py plato-apologia-socratis
+python pipeline/translate.py plato-apologia-socratis --limit 12   # ANTHROPIC_API_KEY 필요, 비용 발생
+LYKEION_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 12   # OPENAI_API_KEY 필요, 비용 발생
 ```
 
 번역 기준은 [초벌 번역 가이드라인](docs/TRANSLATION_GUIDE.md)에 있고, AI 초벌은 이 문서를 지침으로 받습니다.

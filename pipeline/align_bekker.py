@@ -14,13 +14,13 @@ from common import DATA, ROOT, read_json, write_json
 K = 20   # 이만큼 이어진 글자가 두 본문에서 한 번씩만 나오면 같은 곳으로 본다
 # 작품 -> 파일, Bekker 범위(결과 검산용)
 WORKS = {
-    "categories": ("Cat", "1a", "15b"), "on-interpretation": ("Int", "16a", "24b"),
-    "topics": ("Top", "100a", "164b"), "sophistical-refutations": ("SE", "164a", "184b"),
-    "history-of-animals": ("HA", "486a", "638b"), "generation-of-animals": ("GA", "715a", "789b"),
-    "sense-and-sensibilia": ("Sens", "436a", "449a"), "on-memory": ("Mem", "449b", "453b"),
-    "on-sleep": ("Somn", "453b", "458a"), "on-dreams": ("Insomn", "458a", "462b"),
-    "on-divination-in-sleep": ("DivSomn", "462b", "464b"), "length-of-life": ("Long", "464b", "467b"),
-    "youth-and-old-age": ("Juv", "467b", "470b"), "on-respiration": ("Juv", "470b", "480b"),
+    "aristoteles-categoriae": ("Cat", "1a", "15b"), "aristoteles-de-interpretatione": ("Int", "16a", "24b"),
+    "aristoteles-topica": ("Top", "100a", "164b"), "aristoteles-de-sophisticis-elenchis": ("SE", "164a", "184b"),
+    "aristoteles-historia-animalium": ("HA", "486a", "638b"), "aristoteles-de-generatione-animalium": ("GA", "715a", "789b"),
+    "aristoteles-de-sensu-et-sensibilibus": ("Sens", "436a", "449a"), "aristoteles-de-memoria-et-reminiscentia": ("Mem", "449b", "453b"),
+    "aristoteles-de-somno-et-vigilia": ("Somn", "453b", "458a"), "aristoteles-de-insomniis": ("Insomn", "458a", "462b"),
+    "aristoteles-de-divinatione-per-somnum": ("DivSomn", "462b", "464b"), "aristoteles-de-longitudine-et-brevitate-vitae": ("Long", "464b", "467b"),
+    "aristoteles-de-iuventute-et-senectute": ("Juv", "467b", "470b"), "aristoteles-de-respiratione": ("Juv", "470b", "480b"),
 }
 
 

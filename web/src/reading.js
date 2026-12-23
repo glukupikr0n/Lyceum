@@ -2,7 +2,7 @@
 import { bulkEditor } from "./bulk.js";
 import { allRows, db, meterRows } from "./data.js";
 import { visible } from "./layout.js";
-import { h, refLabel, rowLink, toast } from "./dom.js";
+import { continuesRef, h, refLabel, rowLink, toast } from "./dom.js";
 import { downloadEpub } from "./export.js";
 import { canEdit, state } from "./state.js";
 
@@ -46,7 +46,7 @@ export function permalink(slug, ref, top = false) {
     "aria-label": refLabel(ref),
     onclick: () => navigator.clipboard?.writeText(new URL(rowLink(slug, ref), location.href).href)
       .then(() => toast("줄 주소를 복사했습니다."), () => {}),
-  }, n > 1 && !top ? String(n) : refLabel(ref));
+  }, n > 1 && !top ? (continuesRef(ref) ? "·" : String(n)) : refLabel(ref));
 }
 
 function jumpForm(slug) {

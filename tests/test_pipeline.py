@@ -157,7 +157,7 @@ class IngestTest(unittest.TestCase):
     def test_strip_apparatus_keeps_margin_notes(self):
         note = '<note type="marginal">b 31.</note>'
         xml = f"<p>ὅτι 33{note} ἑκάτερα cod. E et Philop., ἑκάτερον cum ceteris Bekker. 331a 10. ἀλλοίωσις] ἡ ἀλλοίωσις al.</p>"
-        with patch.dict("ingest.APPARATUS", {"x": [APPARATUS["generation-and-corruption"][2]]}):
+        with patch.dict("ingest.APPARATUS", {"x": [APPARATUS["aristoteles-de-generatione-et-corruptione"][2]]}):
             out = strip_apparatus(xml.encode(), "x").decode()
         self.assertEqual(" ".join(out.split()), f"<p> {note} </p>")
         with self.assertRaises(ValueError), patch.dict("ingest.APPARATUS", {"x": ["없는 글"]}):
@@ -238,6 +238,14 @@ class TranslateTest(unittest.TestCase):
             draft = translate.translate_batch(None, work, [{"ref": "1", "text": "x"}], "")["1"]
         self.assertEqual(draft["model"], "gpt-x")
         self.assertIn("자동 검사", draft["notes"])
+
+    def test_flags_dropped_reason(self):
+        import translate
+
+        source = "ἔστι γὰρ οἷον ἀρχὴ τῶν ζῴων."
+        self.assertTrue(translate.drops_reason("grc", source, "혼은 원리와도 같다."))
+        self.assertFalse(translate.drops_reason("grc", source, "원리이기 때문이다."))
+        self.assertFalse(translate.drops_reason("grc", "ἀγαθόν.", "좋다."))
 
     def test_accepts_complete_answer(self):
         self.assertEqual(self.run_batch("end_turn", ["1"])["1"]["text"], "번역")
