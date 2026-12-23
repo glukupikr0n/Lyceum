@@ -7,6 +7,8 @@
 단락(DB의 passage) 하나가 화면의 한 줄이고, 번역·수정·검토의 단위다.
   운문: 한 행.      ref = "1.33"          (권.행)
   산문: 짧은 구절.  ref = "1.1.2#2"       (권.장.절#절 안의 줄 번호. 한 줄뿐이면 #을 붙이지 않는다)
+  플라톤:           ref = "17a#2"         (Stephanus 쪽·절)
+  아리스토텔레스:   ref = "1094a5#2"      (Bekker 쪽·단·행. 원문에 적힌 행 표시(5행 간격)를 따른다)
         문장에서 끊고, 긴 문장은 구두점에서 더 끊는다(split_lines).
 ref는 DB의 열쇠이므로, 이미 DB에 올린 작품의 자르는 규칙은 바꾸지 않는다.
 """
@@ -27,7 +29,8 @@ SENTENCE_END = {"grc": re.compile(r"(?:[.!;\u037e\u0387\u00b7])[\]\)>”’\"']*
 ABBREVIATIONS = {"Cn", "Ti", "Ser", "Sex", "Sp", "App", "Mam", "Kal", "Id", "Non", "Ian", "Febr", "Mart", "Apr",
                  "Mai", "Iun", "Iul", "Aug", "Sept", "Oct", "Nov", "Dec"}
 SKIP = {"note", "head", "bibl", "figDesc"}
-# 플라톤의 Stephanus 쪽·절(17a) 경계 표시. text_of가 본문 속에 \x01 17a \x02 로 남긴다.
+# 쪽 번호 경계 표시. text_of가 본문 속에 \x01…\x02 로 남긴다: Stephanus는 17a, Bekker는 쪽 P1094a와 행 L5.
+PAGINATIONS = ("Stephanus", "Bekker")
 MARK = re.compile("\x01([^\x02]*)\x02")
 def raw_url(source):
     urn_id = source["urn"].rsplit(":", 1)[1]  # tlg0012.tlg001.perseus-grc2
@@ -44,6 +47,10 @@ def text_of(element):
         if tag not in SKIP:
             if tag == "milestone" and el.get("resp") == "Stephanus" and el.get("n"):
                 out.append(f"\x01{el.get('n')}\x02")
+            if tag == "milestone" and el.get("resp") == "Bekker" and el.get("n"):
+                kind = {"page": "P", "line": "L"}.get(el.get("unit"))
+                if kind:
+                    out.append(f"\x01{kind}{el.get('n')}\x02")
             # 문단(화자 교체) 표시 자리에는 원본에 공백이 없을 수 있다. 넣지 않으면 "ἔγωγε.ἴθι"처럼 붙어 문장이 안 끊긴다.
             if tag == "milestone" and el.get("unit") == "para":
                 out.append(" ")
@@ -90,13 +97,24 @@ def parse_tei(xml_bytes, lang):
     if body is None:
         raise ValueError("TEI <body>가 없습니다")
     passages = []
-    # 플라톤처럼 Stephanus 번호가 있으면 문장이 쪽(div) 경계를 넘으므로, 글을 모아 두었다가 한꺼번에 나눈다.
-    stephanus = any(m.get("resp") == "Stephanus" for m in body.iter(f"{TEI}milestone"))
+    # Stephanus·Bekker 번호가 있으면 문장이 장(div) 경계를 넘으므로, 글을 모아 두었다가 한꺼번에 나눈다.
+    paged = next((m.get("resp") for m in body.iter(f"{TEI}milestone") if m.get("resp") in PAGINATIONS), None)
     pending = []        # 아직 나누지 않은 산문
-    section = [None]    # 지금까지 지나온 마지막 절 (17a)
+    section = [None]    # 지금까지 지나온 마지막 번호 (17a, 1094a5)
+    page = [None]       # Bekker의 지금 쪽·단 (1094a)
+
+    def name_of(mark):
+        if paged != "Bekker":
+            return mark
+        if mark[0] == "P":
+            page[0] = mark[1:]
+            return page[0]
+        return page[0] + mark[1:] if page[0] else section[0]
 
     def textparts(el):
         return [c for c in el if c.tag == f"{TEI}div" and c.get("type") == "textpart"]
+
+    counts = {}         # 번호마다 지금까지 시작한 문장 수. 권이 바뀌어도 같은 쪽이 이어질 수 있다.
 
     def flush():
         """모아 둔 글을 문장으로 나눈다. ref는 "문장이 시작하는 절#그 절의 몇째 문장"(17a#3)."""
@@ -106,11 +124,12 @@ def parse_tei(xml_bytes, lang):
         clean, starts = "", [(0, section[0])]
         for index, part in enumerate(parts):
             if index % 2:
-                starts.append((len(clean), part))
+                name = name_of(part)
+                section[0] = name
+                starts.append((len(clean), name))
             else:
                 clean += part.lstrip() if not clean or clean.endswith(" ") else part
-        section[0] = starts[-1][1]
-        counts, at = {}, 0
+        at = 0
         for sentence in split_sentences(clean, lang):
             at = clean.index(sentence, at)
             label = [name for offset, name in starts if offset <= at][-1] or "1"
@@ -120,7 +139,10 @@ def parse_tei(xml_bytes, lang):
 
     def leaf(div, path):
         lines = list(div.iter(f"{TEI}l"))
-        if lines:  # 운문
+        # 산문에 인용한 시구(<l>)가 있다고 운문으로 보면 둘레의 산문이 사라진다.
+        # 쪽 번호가 있는 작품은 산문이고, 그 밖에는 글의 절반 넘게가 <l> 안에 있어야 운문이다.
+        verse = bool(lines) and not paged and 2 * sum(len(text_of(x)) for x in lines) > len(text_of(div))
+        if verse:
             flush()
             number = 0
             for line in lines:
@@ -129,7 +151,7 @@ def parse_tei(xml_bytes, lang):
                 digits = re.match(r"\d+", label)
                 number = int(digits.group()) if digits else number + 1
                 passages.append((".".join(path + [label]), MARK.sub("", text_of(line)).strip()))
-        elif stephanus:
+        elif paged:
             pending.append(text_of(div))
         else:  # 그 밖의 산문은 장·절이 인용 단위라 그 안에서만 나눈다
             ref = ".".join(path) or "1"

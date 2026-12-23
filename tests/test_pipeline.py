@@ -52,6 +52,27 @@ class IngestTest(unittest.TestCase):
         self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
                          [("17a#1", "ἓν."), ("17a#2", "δύο, τρία."), ("17b#1", "τέσσαρα πέντε."), ("18a#1", "ἕξ.")])
 
+    def test_bekker_numbers_come_from_page_and_line_milestones(self):
+        mark = lambda unit, n: f'<milestone unit="{unit}" resp="Bekker" n="{n}"/>'
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">'
+               '<div type="textpart" subtype="book" n="1"><div type="textpart" subtype="section" n="1">'
+               f'<p>{mark("page", "1094a")}{mark("line", "1")}ἓν. δύο, {mark("line", "5")}τρία. τέσσαρα. </p></div>'
+               '<div type="textpart" subtype="section" n="2">'
+               f'<p>πέντε. {mark("page", "1094b")}ἕξ. {mark("line", "5")}ἑπτά.</p></div></div>'
+               '</div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
+                         [("1094a1#1", "ἓν."), ("1094a1#2", "δύο, τρία."), ("1094a5#1", "τέσσαρα."),
+                          ("1094a5#2", "πέντε."), ("1094b#1", "ἕξ."), ("1094b5#1", "ἑπτά.")])
+
+    def test_verse_quoted_inside_prose_does_not_swallow_the_prose(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
+               '<p>ὁ ποιητής φησι περὶ τούτου τοῦ πράγματος οὕτως. <quote><l>ἄνδρα μοι</l></quote> καλῶς οὖν εἴρηται.</p>'
+               '</div></div></body></text></TEI>').encode()
+        text = " ".join(p["text"] for p in parse_tei(xml, "grc"))
+        self.assertIn("ὁ ποιητής", text)
+        self.assertIn("ἄνδρα μοι", text)
+        self.assertIn("καλῶς οὖν", text)
+
     def test_paragraph_milestone_without_space_still_ends_the_sentence(self):
         xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
                '<p>ποιεῖ;<milestone unit="para"/>οἱ νόμοι.<milestone unit="para"/>πῶς;</p></div></div></body></text></TEI>').encode()

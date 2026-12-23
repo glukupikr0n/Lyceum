@@ -7,7 +7,8 @@ export async function flowView(slug) {
   const { work, rows } = await allRows(slug);
   const groups = [];
   for (const row of rows) {
-    const place = row.ref.split("#")[0];
+    // Bekker 번호는 5행마다 바뀌므로 문단은 쪽·단(1094a)으로 묶는다.
+    const place = row.ref.split("#")[0].replace(/^(\d+[ab])\d+$/, "$1");
     if (groups.at(-1)?.place !== place) groups.push({ place, rows: [] });
     groups.at(-1).rows.push(row);
   }
