@@ -48,14 +48,13 @@ body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(-
 .original, .body, .translation > .notes, .flow p, table.print { line-height:var(--leading, 1.75); }
 .body { font-size:calc(1rem * var(--size, 1)); }
 a { color:var(--accent); }
-a { text-underline-offset:.18em; text-decoration-thickness:1px; }
 /* 상단: 학술지 표지처럼 가운데 제호, 이중선 아래 차례, 그 아래 설정과 계정. */
 header { max-width:62rem; margin:0 auto; padding:1.2rem 1.2rem 0; text-align:center; }
 .brand { display:block; font-size:2rem; font-weight:400; text-decoration:none; font-variant:small-caps; letter-spacing:.22em; }
 .sub { margin:0 0 .6rem; color:var(--muted); font-size:.92rem; }
 header nav { display:flex; flex-wrap:wrap; justify-content:center; border-top:3px double var(--line); border-bottom:1px solid var(--line); padding:.2rem 0; }
 header nav a { white-space:nowrap; padding:0 .7rem; text-decoration:none; }
-header nav a:hover { text-decoration:underline; }
+header nav a:hover { color:var(--muted); }
 .account-bar { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.3rem 1rem; padding:.3rem 0; border-bottom:1px solid var(--line); }
 #auth { display:flex; gap:.6rem; align-items:center; }
 #auth:empty { display:none; }
@@ -343,15 +342,16 @@ button, input, textarea, select, .dropdown summary, .dropdown > div, .seg button
 .badge.ai { border:0; }
 .quick { border-width:1px 0; border-radius:0; background:none; padding:.5rem 0; }
 .dropdown > div { box-shadow:none; border-color:var(--muted); }
-.account-bar > button, .account-bar .dropdown summary { background:none; border:0; padding:.1rem 0; text-decoration:underline; }
+.account-bar > button, .account-bar .dropdown summary { background:none; border:0; padding:.1rem 0; }
 .toolbar { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:.3rem 0; gap:.3rem 1.2rem; }
-.toolbar > a, .toolbar > button, .toolbar > .dropdown > summary { background:none; border:0; padding:.1rem 0; font-size:.9rem; text-decoration:underline; }
+.toolbar > a, .toolbar > button, .toolbar > .dropdown > summary { background:none; border:0; padding:.1rem 0; font-size:.9rem; }
 .pager { align-items:center; }
 h1:lang(grc), h2:lang(grc), h2:lang(la) { font-variant:normal; letter-spacing:0; }
 .headword h2 { font-variant:normal; letter-spacing:0; font-size:1.4rem; margin-bottom:.2rem; }
 #banner { max-width:59.6rem; margin:0 auto; background:none; text-align:center; font-size:.88rem; }
 .toolbar { border-bottom:0; margin:0; }
-/* 작품 목록과 작품 화면 머리의 링크는 밑줄 없이 두고, 마우스를 올리거나 키보드로 갔을 때만 긋는다. */
-.shelf a, .quick a, .lead a, .toolbar > a, .toolbar > button, .toolbar > .dropdown > summary { text-decoration:none; }
-.shelf a:not(:has(.cover)):hover, .shelf a:focus-visible, .quick a:hover, .lead a:hover, .toolbar > a:hover, .toolbar > button:hover, .toolbar > .dropdown > summary:hover { text-decoration:underline; }
 .shelf-title a, .quick a, .lead a { font-weight:700; }
+/* 밑줄은 쓰지 않는다. 링크는 마우스를 올리면 옅어지고, 글 속의 링크는 굵게 해 구별한다. */
+a, a:hover { text-decoration:none; }
+a:hover { color:var(--muted); }
+p a, li a, footer a { font-weight:700; }
