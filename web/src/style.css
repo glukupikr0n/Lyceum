@@ -103,6 +103,24 @@ h1 { margin:.5rem 0; }
 .bar { display:flex; width:9rem; height:.45rem; background:var(--line); border-radius:1rem; overflow:hidden; }
 .bar .rv { background:var(--accent); }
 .bar .tr { background:var(--accent); opacity:.45; }
+/* 첫 화면의 전체 진행 원형 그래프(overall.js). 색은 작품별 진행 막대와 같다. */
+.overall { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem 1.6rem; margin:.8rem 0 1rem; padding:.8rem 0; border-block:1px solid var(--line); }
+.donut { position:relative; width:8.5rem; height:8.5rem; flex:none; }
+.donut svg { width:100%; height:100%; }
+.donut circle { fill:none; stroke-width:6; }
+.donut .rest { stroke:var(--line); }
+.donut .rv { stroke:var(--accent); }
+.donut .tr { stroke:var(--accent); opacity:.45; }
+.donut div { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2; }
+.donut div strong { font-size:1.3rem; }
+.donut small { color:var(--muted); }
+.overall p { margin:0 0 .3rem; }
+.overall ul { list-style:none; margin:0; padding:0; font-size:.9rem; }
+.overall li { display:flex; flex-wrap:wrap; align-items:center; gap:0 .5rem; }
+.overall li strong { font-weight:400; color:var(--muted); }
+.key { width:.75rem; height:.75rem; background:var(--line); print-color-adjust:exact; }
+.key.rv { background:var(--accent); }
+.key.tr { background:var(--accent); opacity:.45; }
 /* 본문: 한 줄에 [번호 | 원문 | 번역]. */
 article { display:grid; grid-template-columns:var(--cols, 3.5rem 1fr 1fr); gap:1.4rem; padding:.4rem 0; align-items:baseline; }
 .rows { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:.6rem 0; }

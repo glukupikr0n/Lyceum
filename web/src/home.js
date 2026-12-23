@@ -2,6 +2,7 @@
 import { covers, db, listWorks, progress } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
+import { overall } from "./overall.js";
 import { readPlace } from "./marks.js";
 import { fold } from "./search.js";
 import { canEdit } from "./state.js";
@@ -112,7 +113,7 @@ export async function homeView() {
   sort.value = view.sort;
   draw();
 
-  return [h("h1", {}, layout.title), h("p", { class: "lead" }, layout.lead),
+  return [h("h1", {}, layout.title), h("p", { class: "lead" }, layout.lead), overall(done),
     quick.length > 0 && h("p", { class: "quick" }, quick),
     h("div", { class: "find" }, search, h("div", { class: "seg", role: "group", "aria-label": "언어" }, langs), sort),
     h("div", { class: "count-line" }, count), list];
