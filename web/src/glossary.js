@@ -11,6 +11,7 @@ export async function glossaryView() {
   const term = h("input", { placeholder: "원어", required: true, maxlength: 80, "aria-label": "원어" });
   const korean = h("input", { placeholder: "한국어 표기", required: true, maxlength: 80, "aria-label": "한국어 표기" });
   const note = h("input", { placeholder: "설명 (선택)", maxlength: 300, "aria-label": "설명" });
+  const avoid = h("input", { placeholder: "피할 표기 (쉼표로 구분)", maxlength: 300, "aria-label": "피할 표기" });
   const act = async (action) => {
     try {
       await action();
@@ -24,11 +25,12 @@ export async function glossaryView() {
     term.value = t.term;
     korean.value = t.korean;
     note.value = t.note;
+    avoid.value = t.avoid ?? "";
     korean.focus();
   };
   const filter = h("input", { placeholder: "표기집에서 찾기", "aria-label": "표기집에서 찾기" });
   const items = terms.map((t) => h("tr", {},
-    h("td", { lang: t.lang }, t.term), h("td", {}, t.korean), h("td", { class: "notes" }, t.note),
+    h("td", { lang: t.lang }, t.term), h("td", {}, t.korean), h("td", { class: "notes" }, t.note, t.avoid ? h("small", {}, ` 피할 표기: ${t.avoid}`) : ""),
     editable && h("td", {}, h("button", { onclick: () => edit(t) }, "고치기"),
       h("button", { onclick: () => { if (confirm(`${t.term} 항목을 지울까요?`)) act(() => deleteGlossary(t.id)); } }, "삭제"))));
   filter.addEventListener("input", () => items.forEach((row) => {
@@ -36,13 +38,14 @@ export async function glossaryView() {
   }));
   return [h("h1", {}, "표기집"),
     h("p", { class: "lead" }, "인명·지명·용어를 한 가지로 적기 위한 목록입니다. 번역할 때 따라 주세요."),
+    h("p", {}, h("a", { href: "#/check" }, "용어 점검 →")),
     editable && h("form", {
       class: "glossary-form",
       onsubmit: (event) => {
         event.preventDefault();
-        act(() => saveGlossary(lang.value, term.value, korean.value, note.value));
+        act(() => saveGlossary(lang.value, term.value, korean.value, note.value, avoid.value));
       },
-    }, lang, term, korean, note, h("button", { type: "submit" }, "저장")),
+    }, lang, term, korean, note, avoid, h("button", { type: "submit" }, "저장")),
     filter,
     h("table", { class: "list" }, h("tbody", {}, items))];
 }

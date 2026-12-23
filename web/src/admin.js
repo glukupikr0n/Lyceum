@@ -1,5 +1,6 @@
 // 관리자 화면과 "차단 + 전체 롤백" 버튼.
 import { listMembers, listReports, resolveReport, rollbackUser, setRole, unblock } from "./data.js";
+import { restoredLinks, workRequests } from "./admin-extra.js";
 import { h, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { state, when } from "./state.js";
@@ -57,7 +58,8 @@ function memberRow(m) {
 
 export async function adminView() {
   if (!state.admin) return [h("p", {}, "관리자만 볼 수 있습니다.")];
-  const [members, reports] = await Promise.all([listMembers(), listReports()]);
+  const [members, reports, works] = await Promise.all([listMembers(), listReports(), workRequests()]);
+  const restored = await restoredLinks(members);
   const reported = h("section", {}, h("h2", {}, `신고 (${reports.length})`),
     reports.length === 0 ? h("p", {}, "없습니다.") : h("ul", { class: "recent" }, reports.map((r) => h("li", {},
       h("div", { class: "meta" }, h("a", { href: rowLink(r.work_slug, r.ref) }, r.ref), h("span", {}, r.reporter), h("time", {}, when(r.created_at)),
@@ -66,11 +68,12 @@ export async function adminView() {
   const group = (title, rows) => h("section", {}, h("h2", {}, `${title} (${rows.length})`),
     rows.length === 0 ? h("p", {}, "없습니다.") : h("ul", { class: "recent" }, rows.map(memberRow)));
   const active = members.filter((m) => !m.is_blocked);
-  return [h("h1", {}, "회원 관리"),
+  return [h("h1", {}, "관리"),
     h("p", { class: "lead" }, "이름은 누구나 바꿀 수 있으니 이메일을 보고 승인하세요. 차단을 풀면 승인 대기 상태가 됩니다."),
     reported,
     group("승인 대기", active.filter((m) => !m.is_admin && m.role === "pending")),
     ...["reviewer", "editor"].map((role) => group(ROLE_NAMES[role], active.filter((m) => !m.is_admin && m.role === role))),
     group("관리자", active.filter((m) => m.is_admin)),
-    group("차단", members.filter((m) => m.is_blocked))];
+    group("차단", members.filter((m) => m.is_blocked)),
+    ...[works, restored].filter(Boolean)];
 }

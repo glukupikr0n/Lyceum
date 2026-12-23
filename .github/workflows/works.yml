@@ -1,0 +1,49 @@
+# 관리자가 사이트의 "관리" 화면에서 요청한 작품을 가져온다. 6시간마다, 또는 Actions에서 직접 실행.
+# 이 저장소의 파이썬 코드만 실행한다. 형태 분석 데이터는 이어지는 "Deploy site"가 만든다.
+name: Add requested works
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: data
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+jobs:
+  add:
+    if: vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: python pipeline/works.py ingest
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: 새 작품을 저장소에 커밋
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sources.json web/public/data
+          git diff --cached --quiet && exit 0
+          git commit -m "Add requested works"
+          gh auth setup-git
+          git pull --rebase && git push
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python pipeline/works.py publish
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: 사이트 다시 배포
+        if: steps.commit.outputs.changed == 'yes'
+        run: gh workflow run pages.yml --ref "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}

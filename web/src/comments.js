@@ -27,7 +27,7 @@ export function talkButton(passage, article) {
     const mine = state.user && (state.admin || c.author_id === state.user.id);
     return h("li", {},
       h("div", { class: "meta" }, h("span", { class: "kind" }, KINDS[c.kind]),
-        h("strong", {}, c.author?.display_name ?? "이름 없음"), h("time", {}, when(c.created_at)),
+        h("strong", {}, c.author?.display_name ?? c.author_name ?? "이름 없음"), h("time", {}, when(c.created_at)),
         c.kind === "proposal" && state.user && canReview()
           && h("button", { type: "button", onclick: () => { if (confirm("이 번역안을 현재 번역으로 채택할까요?")) act(() => adoptProposal(c.id, passage.current_revision_id), state.render); } }, "채택"),
         mine && h("button", { type: "button", onclick: () => { if (confirm("이 글을 지울까요?")) act(() => hideComment(c.id)); } }, "삭제")),

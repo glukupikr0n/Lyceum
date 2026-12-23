@@ -4,14 +4,18 @@
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
 //   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
 //   layout.js 화면 배치     | layout-editor.js 배치 편집
+//   sections.js 목차 | marks.js 읽던 자리·책갈피 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
+import { checkView } from "./check.js";
+import { marksView } from "./marks.js";
+import { mineView } from "./mine.js";
 import { renderAuth } from "./auth.js";
 import { flowView } from "./flow.js";
 import { inboxView, refreshInbox } from "./inbox.js";
 import { termsView } from "./terms.js";
 import { readingView } from "./bibliography.js";
-import { db, ensureProfile, myStatus } from "./data.js";
+import { badges, db, ensureProfile, myStatus } from "./data.js";
 import { h } from "./dom.js";
 import { printView } from "./export.js";
 import { glossaryView } from "./glossary.js";
@@ -34,7 +38,7 @@ if (window.top !== window.self) {
 
 const app = document.querySelector("#app");
 
-// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/layout · #/admin
+// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/marks · #/mine · #/check · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
@@ -51,6 +55,9 @@ function route() {
   if (name === "review") return reviewView();
   if (name === "recent") return recentView();
   if (name === "layout") return layoutView();
+  if (name === "marks") return marksView();
+  if (name === "mine") return mineView();
+  if (name === "check") return checkView();
   return name === "admin" ? adminView() : worksView();
 }
 
@@ -75,6 +82,15 @@ async function render() {
   }
 }
 
+// 메뉴의 알림 숫자: 관리(승인 대기·신고), 검토(검토를 기다리는 줄). 화면을 옮길 때마다 갱신한다.
+async function refreshBadges() {
+  if (!db) return;
+  const count = state.user ? await badges().catch(() => null) : null;
+  const show = (selector, text) => { document.querySelector(selector).textContent = text; };
+  show("#admin-count", count ? [count.pending && `가입 ${count.pending}`, count.reports && `신고 ${count.reports}`].filter(Boolean).join(" · ") : "");
+  show("#review-count", count?.review ? String(count.review) : "");
+}
+
 // 상단 안내문. null이면 숨긴다.
 function banner(text) {
   const element = document.querySelector("#banner");
@@ -90,7 +106,7 @@ function applyStatus({ role, admin, blocked }) {
 
 document.querySelector("#layout-link").hidden = Boolean(db); // DB가 없으면 누구나 자기 브라우저에서 시험한다.
 if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
-window.addEventListener("hashchange", () => { closeLexicon(); render(); });
+window.addEventListener("hashchange", () => { closeLexicon(); render(); refreshBadges(); });
 setupTheme(document.querySelector("#theme"));
 setupPrefs(document.querySelector("#prefs-button"));
 window.addEventListener("beforeunload", (event) => { if (state.dirty > 0) event.preventDefault(); });
@@ -103,6 +119,7 @@ if (db) {
     renderAuth();
     if (changed) {
       document.querySelector("#inbox-link").hidden = !next;
+      document.querySelector("#mine-link").hidden = !next;
       applyStatus({ role: "pending", admin: false, blocked: false });
       banner(null);
     }
@@ -116,6 +133,7 @@ if (db) {
           : !canEdit() ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
         if (state.dirty === 0) render();
         await refreshInbox();
+        await refreshBadges();
       } catch (error) {
         console.warn(error.message);
       }

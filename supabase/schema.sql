@@ -188,6 +188,74 @@ grant select, insert on public.layout to service_role;
 drop policy if exists public_read on public.layout;
 create policy public_read on public.layout for select using (true);
 
+-- 작품 목차: "이 줄부터 이 제목". 누구나 읽고 검토자·관리자가 고친다.
+create table if not exists public.sections (
+  id bigint generated always as identity primary key,
+  work_slug text not null references public.works (slug) on delete cascade,
+  ref text not null,
+  title text not null check (length(title) between 1 and 100),
+  unique (work_slug, ref)
+);
+alter table public.sections enable row level security;
+revoke all on public.sections from anon, authenticated;
+grant select on public.sections to anon, authenticated;
+grant all on public.sections to service_role;
+drop policy if exists public_read on public.sections;
+create policy public_read on public.sections for select using (true);
+
+-- 책갈피와 개인 메모: 본인만 본다. 공개 저장소 백업에 넣지 않는다.
+create table if not exists public.bookmarks (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  passage_id bigint not null references public.passages (id) on delete cascade,
+  memo text not null default '' check (length(memo) <= 500),
+  created_at timestamptz not null default now(),
+  primary key (user_id, passage_id)
+);
+alter table public.bookmarks enable row level security;
+revoke all on public.bookmarks from anon, authenticated;
+grant select on public.bookmarks to authenticated;
+grant all on public.bookmarks to service_role;
+drop policy if exists own_read on public.bookmarks;
+create policy own_read on public.bookmarks for select using (user_id = auth.uid());
+
+-- 관리자가 요청한 새 작품. pipeline/works.py(Actions)가 처리한다. 클라이언트는 함수로만 다룬다.
+-- 값은 파일 경로와 다운로드 주소가 되므로 모양을 여기서 엄격히 제한한다(works.py도 다시 검사한다).
+create table if not exists public.work_requests (
+  id bigint generated always as identity primary key,
+  slug text not null check (slug ~ '^[a-z0-9][a-z0-9-]{0,63}$'
+    and slug not in ('index', 'drafts', 'gloss', 'lex', 'english', 'meter', 'glossary', 'reading', 'layout', 'sections')),
+  repo text not null check (repo in ('PerseusDL/canonical-greekLit', 'PerseusDL/canonical-latinLit', 'OpenGreekAndLatin/First1KGreek')),
+  urn text not null check (urn ~ '^urn:cts:(greekLit|latinLit):[A-Za-z0-9]+\.[A-Za-z0-9]+\.[A-Za-z0-9_-]+$'),
+  lang text not null check (lang in ('grc', 'lat')),
+  author text not null check (length(author) between 1 and 100),
+  author_ko text not null check (length(author_ko) between 1 and 100),
+  title text not null check (length(title) between 1 and 100),
+  title_ko text not null check (length(title_ko) between 1 and 100),
+  meter boolean not null default false,
+  status text not null default 'pending' check (status in ('pending', 'done', 'failed')),
+  message text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.work_requests enable row level security;
+revoke all on public.work_requests from anon, authenticated;
+grant all on public.work_requests to service_role;
+
+-- 표기집의 "피할 표기" (쉼표로 구분). 용어 점검이 쓴다.
+alter table public.glossary add column if not exists avoid text not null default '' check (length(avoid) <= 300);
+
+-- 백업에서 복원한 글은 계정이 없다. 이름과 옛 계정 id를 남겨 두고, 관리자가 새 계정에 연결할 수 있다.
+alter table public.revisions add column if not exists author_name text;
+alter table public.revisions add column if not exists author_old uuid;
+alter table public.revisions add column if not exists reviewer_name text;
+alter table public.comments alter column author_id drop not null;
+alter table public.comments add column if not exists author_name text;
+alter table public.comments add column if not exists author_old uuid;
+alter table public.resources add column if not exists added_name text;
+alter table public.resources add column if not exists added_old uuid;
+alter table public.resource_comments alter column author_id drop not null;
+alter table public.resource_comments add column if not exists author_name text;
+alter table public.resource_comments add column if not exists author_old uuid;
+
 alter table public.profiles enable row level security;
 alter table public.works enable row level security;
 alter table public.passages enable row level security;
@@ -212,7 +280,7 @@ grant select on public.works, public.passages, public.revisions to anon, authent
 revoke all on public.comments, public.glossary from anon, authenticated;
 -- 숨긴 댓글은 행 자체가 안 보이므로(아래 policy) 열은 모두 읽게 한다. 댓글 수 세기에 필요하다.
 grant select on public.comments to anon, authenticated;
-grant select (id, lang, term, korean, note, updated_at) on public.glossary to anon, authenticated;
+grant select (id, lang, term, korean, note, avoid, updated_at) on public.glossary to anon, authenticated;
 grant all on public.comments, public.glossary to service_role;
 drop policy if exists public_read on public.comments;
 create policy public_read on public.comments for select using (hidden_at is null);
@@ -435,17 +503,21 @@ begin
 end $$;
 
 -- 표기집 저장(같은 언어·원어가 있으면 고침)과 삭제.
-create or replace function public.save_glossary(p_lang text, p_term text, p_korean text, p_note text) returns void
+drop function if exists public.save_glossary(text, text, text, text);
+create or replace function public.save_glossary(
+  p_lang text, p_term text, p_korean text, p_note text, p_avoid text default ''
+) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from public.profiles
                  where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer')) then
     raise exception 'reviewer_required';
   end if;
-  insert into public.glossary (lang, term, korean, note, updated_by)
-  values (p_lang, btrim(p_term), btrim(p_korean), coalesce(btrim(p_note), ''), auth.uid())
+  insert into public.glossary (lang, term, korean, note, avoid, updated_by)
+  values (p_lang, btrim(p_term), btrim(p_korean), coalesce(btrim(p_note), ''), coalesce(btrim(p_avoid), ''), auth.uid())
   on conflict (lang, term) do update
-    set korean = excluded.korean, note = excluded.note, updated_by = excluded.updated_by, updated_at = now();
+    set korean = excluded.korean, note = excluded.note, avoid = excluded.avoid,
+        updated_by = excluded.updated_by, updated_at = now();
 end $$;
 
 create or replace function public.delete_glossary(p_id bigint) returns void
@@ -643,24 +715,172 @@ language sql stable security invoker set search_path = '' as $$
   order by feed.at desc limit 100
 $$;
 
--- 백업 복원 (pipeline/restore.py, service_role 전용). 번역이 없는 줄에만 넣는다.
--- 사용자 계정은 되살릴 수 없으므로 작성자는 비우고 이름을 수정 이유에 남긴다.
-create or replace function public.restore_line(
-  p_work text, p_ref text, p_body text, p_notes text, p_is_ai boolean, p_author text
+-- 백업 복원 (pipeline/restore.py, service_role 전용): 한 줄의 수정 이력, 검토 표시, 댓글.
+-- 이력이나 댓글이 이미 있는 줄은 건드리지 않는다. 계정은 되살릴 수 없어 이름과 옛 id만 남긴다.
+drop function if exists public.restore_line(text, text, text, text, boolean, text);
+create or replace function public.restore_history(
+  p_work text, p_ref text, p_revisions jsonb, p_current bigint, p_comments jsonb
 ) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
   target public.passages%rowtype;
+  item jsonb;
   new_id bigint;
+  ids jsonb := '{}';
+  done boolean := false;
 begin
   select * into target from public.passages where work_slug = p_work and ref = p_ref for update;
-  if not found or target.current_revision_id is not null then return false; end if;
-  insert into public.revisions (passage_id, body, notes, is_ai, comment)
-  values (target.id, p_body, coalesce(p_notes, ''), p_is_ai,
-          left('백업 복원' || coalesce(' (원작성자: ' || p_author || ')', ''), 500))
-  returning id into new_id;
-  update public.passages set current_revision_id = new_id where id = target.id;
-  return true;
+  if not found then return false; end if;
+  if not exists (select 1 from public.revisions where passage_id = target.id) then
+    for item in select value from jsonb_array_elements(p_revisions) order by (value ->> 'id')::bigint loop
+      insert into public.revisions (passage_id, parent_id, restored_from, body, notes, comment, is_ai, ai_model,
+                                    author_name, author_old, reviewer_name, reviewed_at, created_at)
+      values (target.id, (ids ->> (item ->> 'parent_id'))::bigint, (ids ->> (item ->> 'restored_from'))::bigint,
+              item ->> 'body', coalesce(item ->> 'notes', ''), coalesce(item ->> 'comment', ''),
+              coalesce((item ->> 'is_ai')::boolean, false), item ->> 'ai_model',
+              item ->> 'author', (item ->> 'author_id')::uuid, item ->> 'reviewer',
+              (item ->> 'reviewed_at')::timestamptz, coalesce((item ->> 'created_at')::timestamptz, now()))
+      returning id into new_id;
+      ids := ids || jsonb_build_object(item ->> 'id', new_id);
+      done := true;
+    end loop;
+    update public.passages set current_revision_id = (ids ->> p_current::text)::bigint where id = target.id;
+  end if;
+  if not exists (select 1 from public.comments where passage_id = target.id) then
+    for item in select value from jsonb_array_elements(p_comments) loop
+      insert into public.comments (passage_id, kind, source, body, author_name, author_old, created_at)
+      values (target.id, coalesce(item ->> 'kind', 'talk'), coalesce(item ->> 'source', ''), item ->> 'body',
+              coalesce(item ->> 'author', '이름 없음'), (item ->> 'author_id')::uuid,
+              coalesce((item ->> 'created_at')::timestamptz, now()));
+      done := true;
+    end loop;
+  end if;
+  return done;
+end $$;
+
+-- 복원한 글을 새 계정에 잇는다(관리자). 이름은 누구나 바꿀 수 있으므로 자동으로 잇지 않는다.
+create or replace function public.restored_authors()
+returns table (old_id uuid, name text, items bigint)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return query
+    select x.old, max(x.name), count(*) from (
+      select author_old as old, author_name as name from public.revisions where author_id is null and author_old is not null
+      union all select author_old, author_name from public.comments where author_id is null and author_old is not null
+      union all select added_old, added_name from public.resources where added_by is null and added_old is not null
+      union all select author_old, author_name from public.resource_comments where author_id is null and author_old is not null
+    ) x group by x.old order by 2;
+end $$;
+
+create or replace function public.link_restored(p_old uuid, p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists (select 1 from public.profiles where id = p_user) then raise exception 'no_user'; end if;
+  update public.revisions set author_id = p_user where author_old = p_old and author_id is null and not is_ai;
+  update public.comments set author_id = p_user where author_old = p_old and author_id is null;
+  update public.resources set added_by = p_user where added_old = p_old and added_by is null;
+  update public.resource_comments set author_id = p_user where author_old = p_old and author_id is null;
+end $$;
+
+-- 목차 (검토자·관리자). 제목이 비면 지운다.
+create or replace function public.save_section(p_work text, p_ref text, p_title text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.profiles
+                 where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer')) then
+    raise exception 'reviewer_required';
+  end if;
+  if coalesce(btrim(p_title), '') = '' then
+    delete from public.sections where work_slug = p_work and ref = p_ref;
+    return;
+  end if;
+  if not exists (select 1 from public.passages where work_slug = p_work and ref = p_ref) then raise exception 'no_passage'; end if;
+  insert into public.sections (work_slug, ref, title) values (p_work, p_ref, btrim(p_title))
+  on conflict (work_slug, ref) do update set title = excluded.title;
+end $$;
+
+-- 책갈피: 로그인한 누구나(승인 대기 포함), 본인 것만. 최대 500개.
+create or replace function public.set_bookmark(p_passage bigint, p_on boolean, p_memo text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  perform 1 from public.profiles where id = uid for update;
+  if not p_on then
+    delete from public.bookmarks where user_id = uid and passage_id = p_passage;
+    return;
+  end if;
+  if length(coalesce(p_memo, '')) > 500 then raise exception 'too_long'; end if;
+  if (select count(*) from public.bookmarks where user_id = uid and passage_id <> p_passage) >= 500 then
+    raise exception 'rate_limited';
+  end if;
+  insert into public.bookmarks (user_id, passage_id, memo) values (uid, p_passage, coalesce(p_memo, ''))
+  on conflict (user_id, passage_id) do update set memo = excluded.memo;
+end $$;
+
+-- 내 기여: 내가 고친 줄과 지금 상태. waiting(검토 대기) / done(검토 완료) / changed(남이 다시 고침)
+create or replace function public.my_lines()
+returns table (work_slug text, ref text, state text, body text, at timestamptz)
+language sql stable security invoker set search_path = '' as $$
+  select p.work_slug, p.ref,
+         case when c.author_id is distinct from auth.uid() then 'changed'
+              when c.reviewed_at is null then 'waiting' else 'done' end,
+         left(c.body, 300), m.at
+    from (select passage_id, max(created_at) as at from public.revisions
+           where author_id = auth.uid() and restored_from is null group by passage_id) m
+    join public.passages p on p.id = m.passage_id
+    left join public.revisions c on c.id = p.current_revision_id
+   order by m.at desc limit 500
+$$;
+
+-- 메뉴의 알림 숫자. 역할에 없는 항목은 0.
+create or replace function public.badges() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me public.profiles%rowtype;
+begin
+  select * into me from public.profiles where id = auth.uid() and not is_blocked;
+  if not found then return jsonb_build_object('pending', 0, 'reports', 0, 'review', 0); end if;
+  return jsonb_build_object(
+    'pending', case when me.is_admin then (select count(*) from public.profiles
+                 where role = 'pending' and not is_admin and not is_blocked) else 0 end,
+    'reports', case when me.is_admin then (select count(*) from public.reports where resolved_at is null) else 0 end,
+    'review', case when me.is_admin or me.role = 'reviewer' then (select count(*) from public.passages p
+                 join public.revisions r on r.id = p.current_revision_id
+                 where not r.is_ai and r.reviewed_at is null) else 0 end);
+end $$;
+
+-- 새 작품 요청 (관리자). 모양은 work_requests의 check가 검사한다.
+create or replace function public.add_work_request(
+  p_slug text, p_repo text, p_urn text, p_lang text, p_author text, p_author_ko text,
+  p_title text, p_title_ko text, p_meter boolean default false
+) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if exists (select 1 from public.works where slug = p_slug)
+     or exists (select 1 from public.work_requests where slug = p_slug and status = 'pending') then
+    raise exception 'duplicate';
+  end if;
+  if (select count(*) from public.work_requests where status = 'pending') >= 10 then raise exception 'rate_limited'; end if;
+  insert into public.work_requests (slug, repo, urn, lang, author, author_ko, title, title_ko, meter)
+  values (p_slug, p_repo, p_urn, p_lang, btrim(p_author), btrim(p_author_ko), btrim(p_title), btrim(p_title_ko), p_meter);
+end $$;
+
+create or replace function public.list_work_requests() returns setof public.work_requests
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return query select * from public.work_requests order by id desc limit 50;
+end $$;
+
+create or replace function public.delete_work_request(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  delete from public.work_requests where id = p_id;
 end $$;
 
 -- 읽을거리 추가와 댓글: 승인된 사람만. 횟수 제한은 각각 10분에 10건, 20건.
@@ -784,13 +1004,31 @@ revoke execute on function public.hide_resource(bigint) from public, anon;
 grant execute on function public.hide_resource(bigint) to authenticated;
 revoke execute on function public.hide_resource_comment(bigint) from public, anon;
 grant execute on function public.hide_resource_comment(bigint) to authenticated;
-revoke execute on function public.restore_line(text, text, text, text, boolean, text) from public, anon, authenticated;
-grant execute on function public.restore_line(text, text, text, text, boolean, text) to service_role;
+revoke execute on function public.restore_history(text, text, jsonb, bigint, jsonb) from public, anon, authenticated;
+grant execute on function public.restore_history(text, text, jsonb, bigint, jsonb) to service_role;
 revoke execute on function public.hide_comment(bigint) from public, anon;
 grant execute on function public.hide_comment(bigint) to authenticated;
-revoke execute on function public.save_glossary(text, text, text, text) from public, anon;
-grant execute on function public.save_glossary(text, text, text, text) to authenticated;
+revoke execute on function public.save_glossary(text, text, text, text, text) from public, anon;
+grant execute on function public.save_glossary(text, text, text, text, text) to authenticated;
 revoke execute on function public.delete_glossary(bigint) from public, anon;
 grant execute on function public.delete_glossary(bigint) to authenticated;
 revoke execute on function public.save_layout(jsonb) from public, anon;
 grant execute on function public.save_layout(jsonb) to authenticated;
+revoke execute on function public.restored_authors() from public, anon;
+grant execute on function public.restored_authors() to authenticated;
+revoke execute on function public.link_restored(uuid, uuid) from public, anon;
+grant execute on function public.link_restored(uuid, uuid) to authenticated;
+revoke execute on function public.save_section(text, text, text) from public, anon;
+grant execute on function public.save_section(text, text, text) to authenticated;
+revoke execute on function public.set_bookmark(bigint, boolean, text) from public, anon;
+grant execute on function public.set_bookmark(bigint, boolean, text) to authenticated;
+revoke execute on function public.my_lines() from public, anon;
+grant execute on function public.my_lines() to authenticated;
+revoke execute on function public.badges() from public, anon;
+grant execute on function public.badges() to authenticated;
+revoke execute on function public.add_work_request(text, text, text, text, text, text, text, text, boolean) from public, anon;
+grant execute on function public.add_work_request(text, text, text, text, text, text, text, text, boolean) to authenticated;
+revoke execute on function public.list_work_requests() from public, anon;
+grant execute on function public.list_work_requests() to authenticated;
+revoke execute on function public.delete_work_request(bigint) from public, anon;
+grant execute on function public.delete_work_request(bigint) to authenticated;

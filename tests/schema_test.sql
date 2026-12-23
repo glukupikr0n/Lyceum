@@ -263,7 +263,7 @@ select report_line(id, '훼손 같아요') from passages where ref = '5';
 select pg_temp.must_fail('select report_line(id, '' '') from passages where ref = ''5''', 'empty');
 select pg_temp.must_fail('select * from reports', 'permission denied');
 select pg_temp.must_fail('select * from list_reports()', 'admin_required');
-select pg_temp.must_fail('select restore_line(''w'', ''5'', ''x'', '''', false, null)', 'permission denied');
+select pg_temp.must_fail('select restore_history(''w'', ''5'', ''[]'', null, ''[]'')', 'permission denied');
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 do $$
 declare target passages%rowtype; proposal bigint; rev bigint;
@@ -295,8 +295,7 @@ reset role;
 update passages set current_revision_id = null where ref = '5';
 set role service_role;
 do $$ begin
-  assert restore_line('w', '5', '복원본', '', false, '을');
-  assert not restore_line('w', '5', '덮어쓰기', '', false, null), 'existing translation is kept';
+  assert not restore_history('w', '5', '[{"id":1,"body":"덮어쓰기"}]', 1, '[]'), 'existing history is kept';
 end $$;
 reset role;
 
@@ -362,6 +361,59 @@ do $$ begin
 end $$;
 set role anon;
 do $$ begin assert (select config ->> 'title' from layout) = '새 제목'; end $$;
+reset role;
+
+-- ---------- 이력 전체 복원과 계정 연결 ----------
+insert into passages (work_slug, ref, seq, text) values ('w', 'r1', 90, 'x');
+set role service_role;
+do $$ begin
+  assert restore_history('w', 'r1',
+    '[{"id":902,"parent_id":901,"body":"둘째","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111","reviewer":"옛검토","reviewed_at":"2025-01-02T00:00:00Z","created_at":"2025-01-01T00:00:00Z"},
+      {"id":901,"body":"초벌","is_ai":true,"ai_model":"m"}]', 902,
+    '[{"kind":"grammar","body":"옛 주석","author":"옛사람","author_id":"11111111-1111-1111-1111-111111111111"}]');
+end $$;
+reset role;
+do $$ begin
+  assert (select r.body = '둘째' and r.author_name = '옛사람' and r.reviewer_name = '옛검토' and r.reviewed_at is not null
+            and q.body = '초벌' and q.is_ai and r.created_at = '2025-01-01T00:00:00Z'
+          from passages p join revisions r on r.id = p.current_revision_id join revisions q on q.id = r.parent_id
+          where p.ref = 'r1'), 'history, parent links and review mark survive';
+end $$;
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.must_fail('select link_restored(''11111111-1111-1111-1111-111111111111'', auth.uid())', 'admin_required');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  assert (select items from restored_authors() where name = '옛사람') = 2;
+  perform link_restored('11111111-1111-1111-1111-111111111111', auth.uid());
+  assert not exists (select 1 from restored_authors());
+  assert exists (select 1 from my_lines() where ref = 'r1' and state = 'done'), 'linked work shows up as mine';
+end $$;
+
+-- ---------- 목차, 책갈피, 알림 숫자, 작품 요청 ----------
+select save_section('w', 'r1', '서론');
+select save_section('w', 'r1', '고친 서론');
+select pg_temp.must_fail('select save_section(''w'', ''없는줄'', ''x'')', 'no_passage');
+select set_bookmark(id, true, '내 메모') from passages where ref = 'r1';
+do $$ begin
+  assert (select title from sections) = '고친 서론' and (select memo from bookmarks) = '내 메모';
+  assert (badges() ->> 'pending')::int >= 0 and badges() ? 'reports';
+end $$;
+select add_work_request('new-work', 'OpenGreekAndLatin/First1KGreek', 'urn:cts:greekLit:tlg0627.tlg013.1st1K-grc1', 'grc', 'a', '가', 't', '제');
+select pg_temp.must_fail('select add_work_request(''x'', ''evil/repo'', ''urn:cts:greekLit:a.b.c'', ''grc'', ''a'', ''a'', ''a'', ''a'')', 'check');
+select pg_temp.must_fail('select add_work_request(''x'', ''PerseusDL/canonical-greekLit'', ''urn:cts:greekLit:../../x.b.c'', ''grc'', ''a'', ''a'', ''a'', ''a'')', 'check');
+select pg_temp.must_fail('select add_work_request(''../x'', ''PerseusDL/canonical-greekLit'', ''urn:cts:greekLit:a.b.c'', ''grc'', ''a'', ''a'', ''a'', ''a'')', 'check');
+select pg_temp.must_fail('select add_work_request(''new-work'', ''PerseusDL/canonical-greekLit'', ''urn:cts:greekLit:a.b.c'', ''grc'', ''a'', ''a'', ''a'', ''a'')', 'duplicate');
+select pg_temp.must_fail('select * from work_requests', 'permission denied');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+do $$ begin
+  assert not exists (select 1 from bookmarks), 'other people cannot read bookmarks';
+  assert badges() = '{"pending":0,"reports":0,"review":0}';
+end $$;
+select pg_temp.must_fail('select save_section(''w'', ''r1'', ''x'')', 'reviewer_required');
+select pg_temp.must_fail('select * from list_work_requests()', 'admin_required');
+set role anon;
+select pg_temp.must_fail('select * from bookmarks', 'permission denied');
 reset role;
 
 do $$ begin

@@ -36,7 +36,7 @@ export function translationView(passage, refresh) {
         rev && h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]),
         rev && !rev.is_ai && h("span", {}, who(rev)),
         rev?.created_at && h("time", {}, when(rev.created_at)),
-        rev?.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? "이름 없음"}`),
+        rev?.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? rev.reviewer_name ?? "이름 없음"}`),
         // 로그인 전에는 로그인으로 안내하고, 승인 전 계정에는 버튼을 숨긴다.
         db && (!state.user || canEdit()) &&
           h("button", { onclick: () => (state.user ? edit() : login()) }, rev ? "수정" : "번역하기"),
@@ -84,7 +84,7 @@ export function translationView(passage, refresh) {
           return h("li", {},
             h("div", { class: "meta" }, h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]), h("span", {}, who(rev)),
               h("time", {}, when(rev.created_at)),
-              rev.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? "이름 없음"}`)),
+              rev.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? rev.reviewer_name ?? "이름 없음"}`)),
             rev.comment && h("p", { class: "comment" }, rev.comment),
             h("p", { class: "body" }, older
               ? diffWords(older.body, rev.body).map((p) => h(p.type === "add" ? "ins" : p.type === "del" ? "del" : "span", {}, p.text))

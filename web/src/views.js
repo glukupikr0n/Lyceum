@@ -2,10 +2,12 @@
 import { citeButton, reportButton } from "./actions.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
-import { allRows, db, PAGE_SIZE, listWorks, loadWork, recent } from "./data.js";
+import { allRows, db, PAGE_SIZE, listMarks, listWorks, loadWork, recent } from "./data.js";
 import { h, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
+import { canMark, resumeLink, starButton } from "./marks.js";
+import { orderedSections, tocBox } from "./sections.js";
 import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
 import { state, statusOf, when, who } from "./state.js";
 import { translationView } from "./translation.js";
@@ -20,6 +22,7 @@ export async function worksView() {
   };
   return [h("h1", {}, layout.title),
     h("p", { class: "lead" }, layout.lead),
+    resumeLink(works),
     group("grc", "Ἑλληνικά — 그리스어"), group("lat", "Latina — 라틴어")];
 }
 
@@ -30,14 +33,16 @@ export async function workView(slug, page, at) {
     target = findRow((await allRows(slug, { textOnly: true })).rows, at);
     if (target) page = Math.ceil(target.seq / PAGE_SIZE);
   }
-  const [{ work, passages, total }, { english, meter }] = await Promise.all([loadWork(slug, page), extras(slug)]);
+  const [{ work, passages, total }, { english, meter }, marks, { rows }] = await Promise.all(
+    [loadWork(slug, page), extras(slug), canMark() ? listMarks() : [], allRows(slug, { textOnly: true })]);
+  const sections = await orderedSections(slug, rows);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const link = (n, label) => (n >= 1 && n <= pages ? h("a", { href: `#/w/${encodeURIComponent(slug)}/${n}` }, label) : h("span"));
   const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞"), h("span", {}, `${page} / ${pages}`), link(page + 1, "뒤 →"));
-  const list = h("div", { class: "rows" }, passages.map((p) => {
-    const article = h("article", { id: `p${p.seq}`, class: target?.ref === p.ref ? "line target" : "line" });
+  const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
+    const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
     const columns = {
-      side: h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p)),
+      side: h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks)),
       original: h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render),
     };
@@ -54,6 +59,7 @@ export async function workView(slug, page, at) {
       ` · ${work.license}`, english && ` · 영역: ${english.credit}`),
     at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
     toolbar({ work, passages, list, english, meter }),
+    tocBox(slug, rows, sections),
     pager(),
     list,
     pager(),

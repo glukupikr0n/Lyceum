@@ -51,6 +51,7 @@
 
 ```sql
 update public.profiles set display_name = '탈퇴한 사용자', role = 'pending', is_admin = false where id = '<사용자 ID>';
+delete from public.bookmarks where user_id = '<사용자 ID>';
 ```
 
 ## 읽기와 협업 기능
@@ -96,8 +97,9 @@ Actions의 백업이 번역, 수정 이력, 주석을 `translations/`에 매일 
 1. 새 Supabase 프로젝트를 만들고 `supabase/schema.sql`을 실행합니다(구글 로그인 설정 포함).
 2. `SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python pipeline/restore.py`
 
-원문, 각 줄의 **현재 번역과 주석**, 표기집이 돌아옵니다. 사용자 계정, 수정 이력, 검토 표시, 댓글·번역안은
-되살리지 않습니다(파일에는 남아 있습니다). 원작성자 이름은 수정 이유에 적힙니다.
+원문, **수정 이력 전체와 검토 표시, 댓글**, 읽을거리, 목차, 표기집, 화면 배치가 돌아옵니다. 계정은 되살릴 수 없어
+글에는 이름만 남으며, 그 사람이 다시 로그인하면 관리자가 "관리" → "이전 기록 연결"에서 이어 줍니다.
+책갈피(개인 정보라 백업하지 않음), 신고, 작품 요청 기록은 돌아오지 않습니다.
 
 ### 줄 나누기 방식이 바뀌었을 때
 
@@ -188,6 +190,23 @@ cd web && npm ci && npm run dev        # .env.local이 없으면 읽기 전용 �
 python -m unittest discover tests
 tests/run_schema_test.sh               # 로컬 PostgreSQL 필요 (버릴 수 있는 서버에서만)
 ```
+
+## 그 밖의 기능
+
+| 기능 | 누가 | 어디서 |
+|---|---|---|
+| 알림 숫자(가입 대기·신고·검토 대기) | 관리자, 검토자 | 위 메뉴 |
+| 목차 | 보기는 누구나, 고치기는 검토자 | 작품 화면의 "목차" |
+| 읽던 자리, 책갈피와 메모(본인만) | 누구나 / 로그인 | 첫 화면, 줄의 ☆, "책갈피" |
+| 내 기여 | 로그인 | "내 기여" |
+| 용어 점검 (표기집의 "피할 표기") | 누구나 | 표기집 → "용어 점검" |
+| 작품 추가 (Perseus, First1KGreek) | 관리자 | "관리" → "작품 추가". 6시간마다 처리, 급하면 Actions "Add requested works" |
+
+## 작품 수의 한계
+
+방문자는 연 작품의 파일만 받습니다. 한계는 배포 용량입니다. 『변명』 크기의 작품이 분석 데이터까지 약 7MB라
+GitHub Pages 한도(1GB)에서는 대략 100편 남짓이며, 긴 작품은 더 적게 들어갑니다. 그 전에 분석 데이터를
+별도 저장소로 옮기는 것을 검토하세요.
 
 ## 화면 배치
 

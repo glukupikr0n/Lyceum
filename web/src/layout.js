@@ -7,7 +7,7 @@ import { loadLayout } from "./data.js";
 
 export const ITEMS = {
   // id는 index.html 메뉴의 href. "알림"과 "관리"는 숨기면 곤란해 옮길 수 없다.
-  menu: { "#/": "작품", "#/search": "검색", "#/terms": "핵심어", "#/glossary": "표기집", "#/review": "검토", "#/recent": "최근 수정" },
+  menu: { "#/": "작품", "#/search": "검색", "#/terms": "핵심어", "#/glossary": "표기집", "#/marks": "책갈피", "#/review": "검토", "#/recent": "최근 수정" },
   // id는 reading.js toolbar()의 이름.
   tools: { jump: "행 바로가기", read: "이어 읽기", english: "영역", meter: "운율", bulk: "여러 줄 편집", reading: "국역본·읽을거리", print: "인쇄·PDF", epub: "EPUB" },
   // 본문 한 줄의 세 칸. 순서만 바꾸고 숨기지는 않는다.

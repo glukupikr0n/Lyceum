@@ -49,7 +49,7 @@ const act = async (action, after) => {
 function item(r, reload) {
   const li = h("li", {}, describe(r));
   if (!r.id) return li;
-  if (r.added_by) li.append(h("p", { class: "notes" }, `${r.adder?.display_name ?? "이용자"}님이 추가 · 확인되지 않은 서지`));
+  if (r.added_by || r.added_name) li.append(h("p", { class: "notes" }, `${r.adder?.display_name ?? r.added_name ?? "이용자"}님이 추가 · 확인되지 않은 서지`));
   let count = r.talk?.[0]?.count ?? 0;
   let box = null;
   const label = () => (count > 0 ? `댓글 ${count}` : "댓글");
@@ -62,7 +62,7 @@ function item(r, reload) {
     const input = h("textarea", { rows: 2, maxlength: 2000, required: true, "aria-label": "댓글" });
     box.replaceChildren(
       h("ul", { class: "recent" }, comments.map((c) => h("li", {},
-        h("div", { class: "meta" }, h("strong", {}, c.author?.display_name ?? "이름 없음"), h("time", {}, when(c.created_at)),
+        h("div", { class: "meta" }, h("strong", {}, c.author?.display_name ?? c.author_name ?? "이름 없음"), h("time", {}, when(c.created_at)),
           state.user && (state.admin || c.author_id === state.user.id)
             && h("button", { type: "button", onclick: () => { if (confirm("이 댓글을 지울까요?")) act(() => hideResourceComment(c.id), show); } }, "삭제")),
         h("p", { class: "body" }, c.body)))),

@@ -189,3 +189,12 @@ details { margin:.6rem 0; }
 .sortable input { width:auto; margin:0; }
 .grip { color:var(--muted); }
 main section > label { display:block; margin-bottom:.6rem; }
+
+/* 목차, 한 줄 양식, 작품 추가 */
+.toc ul { list-style:none; padding-left:.5rem; margin:.4rem 0; }
+.toc li button { margin-left:.4rem; }
+.inline { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin:.3rem 0; }
+.inline input { width:auto; flex:1 1 10rem; margin:0; padding:.2rem .5rem; }
+.add label { display:block; margin-bottom:.5rem; }
+.add label.check { display:flex; gap:.5rem; align-items:center; }
+.add label.check input { width:auto; margin:0; }
