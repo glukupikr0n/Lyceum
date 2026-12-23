@@ -9,9 +9,11 @@
 <body>
   <header>
     <a class="brand" href="#/">Lyceum</a>
-    <nav><a href="#/">작품</a><a href="#/search">검색</a><a href="#/terms">핵심어</a><a href="#/glossary">표기집</a><a href="#/review">검토</a><a href="#/recent">최근 수정</a><a href="#/inbox" id="inbox-link" hidden>알림<span class="count"></span></a><a href="#/admin" id="admin-link" hidden>관리</a></nav>
-    <button type="button" id="theme">화면: 자동</button>
+    <nav><a href="#/">작품</a><a href="#/search">검색</a><a href="#/terms">핵심어</a><a href="#/glossary">표기집</a><a href="#/marks">책갈피</a><a href="#/review">검토<span class="count" id="review-count"></span></a><a href="#/recent">최근 수정</a><a href="#/mine" id="mine-link" hidden>내 기여</a><a href="#/inbox" id="inbox-link" hidden>알림<span class="count"></span></a><a href="#/layout" id="layout-link" hidden>화면 배치</a><a href="#/admin" id="admin-link" hidden>관리<span class="count" id="admin-count"></span></a></nav>
+    <button type="button" id="prefs-button" aria-haspopup="dialog">글꼴·줄 간격</button>
+    
     <div id="auth"></div>
+    <div id="theme" class="seg" role="group" aria-label="화면색"></div>
   </header>
   <p id="banner" hidden></p>
   <main id="app"></main>

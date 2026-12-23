@@ -2,6 +2,7 @@
 // 저장은 줄마다 save_translation을 부른다. 권한·충돌·횟수 제한 검사는 줄마다 DB가 한다.
 import { save } from "./data.js";
 import { h } from "./dom.js";
+import { submitOnCtrlEnter } from "./drafts.js";
 import { explain } from "./messages.js";
 import { state } from "./state.js";
 
@@ -20,7 +21,7 @@ export function bulkEditor(list, passages, work) {
     const from = Number(start.value);
     fields = passages.slice(from, from + Number(count.value)).map((passage) => {
       const input = h("textarea", { rows: 2, "aria-label": `${passage.ref} 번역` });
-      input.value = passage.rev?.body ?? "";
+      input.defaultValue = passage.rev?.body ?? "";
       return { passage, input };
     });
     rows.replaceChildren(...fields.map(({ passage, input }) => h("div", { class: "bulk-row" },
@@ -46,6 +47,7 @@ export function bulkEditor(list, passages, work) {
   };
   const form = h("form", {
     class: "bulk",
+    onkeydown: submitOnCtrlEnter,
     onsubmit: async (event) => {
       event.preventDefault();
       submit.disabled = true;
@@ -56,6 +58,7 @@ export function bulkEditor(list, passages, work) {
             { body: input.value, notes: passage.rev?.notes ?? "", comment: reason.value });
           passage.current_revision_id = id;
           passage.rev = { ...passage.rev, body: input.value };
+          input.defaultValue = input.value;
         } catch (error) {
           failed.push(`${passage.ref}: ${explain(error, "저장 실패")}`);
         }

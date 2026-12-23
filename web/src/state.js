@@ -16,4 +16,5 @@ export const statusOf = (rev) =>
   rev.reviewed_at ? ["검토 완료", "badge done"] : rev.is_ai ? ["AI 초벌", "badge ai"] : ["수정됨", "badge"];
 
 export const when = (iso) => (iso ? new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "");
-export const who = (rev) => (rev.is_ai ? "AI 초벌" : rev.author?.display_name ?? "이름 없음");
+// author_name: 백업에서 복원해 계정이 없는 글.
+export const who = (rev) => (rev.is_ai ? "AI 초벌" : rev.author?.display_name ?? rev.author_name ?? "이름 없음");

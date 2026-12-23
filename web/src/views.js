@@ -2,43 +2,53 @@
 import { citeButton, reportButton } from "./actions.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
-import { allRows, db, PAGE_SIZE, listWorks, loadWork, recent } from "./data.js";
+import { allRows, db, PAGE_SIZE, listMarks, loadWork, recent } from "./data.js";
 import { h, rowLink } from "./dom.js";
+import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
+import { canMark, starButton } from "./marks.js";
+import { orderedSections, tocBox } from "./sections.js";
 import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
 import { state, statusOf, when, who } from "./state.js";
 import { translationView } from "./translation.js";
 
-export async function worksView() {
-  const works = await listWorks();
-  const group = (lang, label) => {
-    const items = works.filter((w) => w.lang === lang);
-    return items.length > 0 && h("section", {}, h("h2", {}, label), h("ul", { class: "works" }, items.map((w) =>
-      h("li", {}, h("a", { href: `#/w/${encodeURIComponent(w.slug)}` },
-        h("strong", {}, w.title_ko), h("span", {}, `${w.author_ko} · `), h("i", { lang: w.lang }, w.title))))));
-  };
-  return [h("h1", {}, "원전을 함께 옮깁니다"),
-    h("p", { class: "lead" }, "AI가 만든 초벌 번역을 누구나 읽고, 로그인하면 고칠 수 있습니다. 모든 수정은 이름과 함께 남습니다."),
-    group("grc", "Ἑλληνικά — 그리스어"), group("lat", "Latina — 라틴어")];
-}
-
 // at: 바로 갈 줄의 ref (고유 링크). 있으면 page 대신 그 줄이 있는 쪽을 연다.
+// ← → 키로 앞뒤 쪽. 글을 쓰거나 고르는 중, 단어 분석 창이 열려 있을 때는 아니다.
+window.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target.closest?.("input, textarea, select") || !document.querySelector("#lexicon").hidden) return;
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") document.querySelector(`.pager a[data-key="${event.key}"]`)?.click();
+});
+
 export async function workView(slug, page, at) {
   let target = null;
   if (at) {
     target = findRow((await allRows(slug, { textOnly: true })).rows, at);
     if (target) page = Math.ceil(target.seq / PAGE_SIZE);
   }
-  const [{ work, passages, total }, { english, meter }] = await Promise.all([loadWork(slug, page), extras(slug)]);
+  const [{ work, passages, total }, { english, meter }, marks, { rows }] = await Promise.all(
+    [loadWork(slug, page), extras(slug), canMark() ? listMarks() : [], allRows(slug, { textOnly: true })]);
+  const sections = await orderedSections(slug, rows);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const link = (n, label) => (n >= 1 && n <= pages ? h("a", { href: `#/w/${encodeURIComponent(slug)}/${n}` }, label) : h("span"));
-  const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞"), h("span", {}, `${page} / ${pages}`), link(page + 1, "뒤 →"));
-  const list = h("div", { class: "rows" }, passages.map((p) => {
-    const article = h("article", { id: `p${p.seq}`, class: target?.ref === p.ref ? "line target" : "line" });
+  const href = (n) => `#/w/${encodeURIComponent(slug)}/${n}`;
+  // data-key: 아래의 ← → 키가 누를 링크.
+  const link = (n, label, key) => (n >= 1 && n <= pages ? h("a", { href: href(n), "data-key": key }, label) : h("span"));
+  const pick = () => {
+    const select = h("select", { "aria-label": "쪽 고르기", onchange: () => { location.hash = href(select.value); } },
+      Array.from({ length: pages }, (_, i) => h("option", { value: i + 1 }, `${i + 1} / ${pages} · ${rows[i * PAGE_SIZE]?.ref ?? ""}`)));
+    select.value = String(page);
+    return select;
+  };
+  const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞", "ArrowLeft"), pick(), link(page + 1, "뒤 →", "ArrowRight"));
+  const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
+    const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
+    const columns = {
+      side: h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks)),
+      original: h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
+      translation: translationView(p, state.render),
+    };
     article.append(...[
-      h("div", { class: "side" }, permalink(slug, p.ref), talkButton(p, article), citeButton(work, p), reportButton(p)),
-      h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
-      translationView(p, state.render),
+      ...layout.columns.order.map((id) => columns[id]),
       english?.rows[p.ref] && h("p", { class: "english", lang: "en" }, english.rows[p.ref]),
     ].filter(Boolean));
     return article;
@@ -50,6 +60,7 @@ export async function workView(slug, page, at) {
       ` · ${work.license}`, english && ` · 영역: ${english.credit}`),
     at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
     toolbar({ work, passages, list, english, meter }),
+    tocBox(slug, rows, sections),
     pager(),
     list,
     pager(),

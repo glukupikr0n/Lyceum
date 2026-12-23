@@ -48,6 +48,14 @@ def select_all(table, **params):
             return rows
 
 
+def keep_author(row):
+    """백업의 작성자: 이름(author)과 계정 id(author_id). 복원했던 글은 옛 id와 이름이 남아 있다."""
+    profile = row.pop("profiles", None) or {}
+    old, name = row.pop("author_old", None), row.pop("author_name", None)
+    row["author"] = profile.get("display_name") or name
+    row["author_id"] = row.get("author_id") or old
+
+
 def resource_rows(slug):
     """data/reading/<작품>.json의 기본 항목을 resources 테이블의 행으로 바꾼다."""
     listing = read_json(DATA / "reading" / f"{slug}.json", {})
@@ -74,16 +82,23 @@ def push(drafts=True):
         if books:
             api("POST", "resources", books, "resolution=ignore-duplicates,return=minimal",
                 on_conflict="work_slug,kind,title,author,year")
+        sections = [{"work_slug": work["slug"], **x} for x in read_json(DATA / "sections" / f"{work['slug']}.json", [])]
+        if sections:  # 사이트에서 고친 제목은 덮어쓰지 않는다
+            api("POST", "sections", sections, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
         added = 0
         for ref, draft in (read_json(DRAFTS / f"{work['slug']}.json", {}) if drafts else {}).items():
             added += bool(api("POST", "rpc/add_ai_draft", {
                 "p_work": work["slug"], "p_ref": ref, "p_body": draft["text"],
                 "p_notes": draft.get("notes", ""), "p_model": draft.get("model", "")}))
         print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새 초벌 {added}개")
-    terms = read_json(DATA / "glossary.json", [])
+    terms = [{"note": "", "avoid": "", **t} for t in read_json(DATA / "glossary.json", [])]
     if terms:
         # 사이트에서 이미 고친 표기는 덮어쓰지 않는다.
         api("POST", "glossary", terms, "resolution=ignore-duplicates,return=minimal", on_conflict="lang,term")
+    # 화면 배치도 사이트에서 바꾼 것이 우선이다.
+    config = read_json(DATA / "layout.json", {})
+    if config:
+        api("POST", "layout", [{"id": True, "config": config}], "resolution=ignore-duplicates,return=minimal", on_conflict="id")
 
 
 def export():
@@ -91,24 +106,25 @@ def export():
         passages = select_all("passages", select="id,ref,current_revision_id", work_slug=f"eq.{work['slug']}", order="seq")
         history = select_all(
             "revisions",
-            select="id,passage_id,parent_id,body,notes,comment,author_id,is_ai,ai_model,restored_from,created_at,reviewed_at,"
+            select="id,passage_id,parent_id,body,notes,comment,author_id,author_old,author_name,reviewer_name,is_ai,ai_model,restored_from,created_at,reviewed_at,"
                    "profiles!revisions_author_id_fkey(display_name),"
                    "reviewer:profiles!revisions_reviewed_by_fkey(display_name),passages!revisions_passage_id_fkey!inner(work_slug)",
             **{"passages.work_slug": f"eq.{work['slug']}"}, order="id")
         by_passage = {}
         for row in history:
             row.pop("passages", None)
-            row["author"] = (row.pop("profiles", None) or {}).get("display_name")
-            row["reviewer"] = (row.pop("reviewer", None) or {}).get("display_name")
+            keep_author(row)
+            row["reviewer"] = (row.pop("reviewer", None) or {}).get("display_name") or row.pop("reviewer_name", None)
+            row.pop("reviewer_name", None)
             by_passage.setdefault(row.pop("passage_id"), []).append(row)
         comments = {}
         for row in select_all(
                 "comments", order="id", hidden_at="is.null",
-                select="id,passage_id,kind,source,body,author_id,created_at,profiles!comments_author_id_fkey(display_name),"
+                select="id,passage_id,kind,source,body,author_id,author_old,author_name,created_at,profiles!comments_author_id_fkey(display_name),"
                        "passages!comments_passage_id_fkey!inner(work_slug)",
                 **{"passages.work_slug": f"eq.{work['slug']}"}):
             row.pop("passages", None)
-            row["author"] = (row.pop("profiles", None) or {}).get("display_name")
+            keep_author(row)
             comments.setdefault(row.pop("passage_id"), []).append(row)
         rows = []
         for p in passages:
@@ -119,13 +135,26 @@ def export():
                 rows.append(row)
         books = select_all(
             "resources", work_slug=f"eq.{work['slug']}", hidden_at="is.null", order="id",
-            select="kind,grp,title,author,publisher,year,isbn,note,url,"
-                   "adder:profiles!resources_added_by_fkey(display_name),talk:resource_comments(body,created_at)")
-        write_json(ROOT / "translations" / f"{work['slug']}.json", {**work, "passages": rows, "resources": books})
+            select="kind,grp,title,author,publisher,year,isbn,note,url,added_by,added_old,added_name,"
+                   "adder:profiles!resources_added_by_fkey(display_name),"
+                   "talk:resource_comments(body,created_at,author_id,author_old,author_name,"
+                   "profiles!resource_comments_author_id_fkey(display_name))")
+        for book in books:
+            adder = book.pop("adder", None) or {}
+            book["added_by"] = book.pop("added_by") or book.pop("added_old", None)
+            book.pop("added_old", None)
+            book["added_name"] = adder.get("display_name") or book.get("added_name")
+            for talk in book["talk"]:
+                keep_author(talk)
+        sections = select_all("sections", select="ref,title", work_slug=f"eq.{work['slug']}", order="id")
+        write_json(ROOT / "translations" / f"{work['slug']}.json",
+                   {**work, "passages": rows, "resources": books, "sections": sections})
         print(f"{work['slug']}: 수정 이력 {len(history)}건 저장")
-    terms = select_all("glossary", select="lang,term,korean,note", order="lang,term")
+    terms = select_all("glossary", select="lang,term,korean,note,avoid", order="lang,term")
     if terms:  # 비어 있는 DB가 저장소의 표기집을 지우지 않게 한다
         write_json(DATA / "glossary.json", terms)
+    for row in select_all("layout", select="config", order="id"):
+        write_json(DATA / "layout.json", row["config"])
 
 
 if __name__ == "__main__":

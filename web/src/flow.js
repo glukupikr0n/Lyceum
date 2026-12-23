@@ -1,6 +1,7 @@
 // 이어 읽기: 번역문을 절(17a …)이나 장 단위의 문단으로 이어 보여 준다. 고치는 화면이 아니다.
 import { allRows } from "./data.js";
 import { h, rowLink } from "./dom.js";
+import { orderedSections } from "./sections.js";
 
 export async function flowView(slug) {
   const { work, rows } = await allRows(slug);
@@ -11,9 +12,12 @@ export async function flowView(slug) {
     groups.at(-1).rows.push(row);
   }
   const done = rows.filter((r) => r.rev).length;
+  const sections = await orderedSections(slug, rows);
+  // 그 문단에서 시작하는 목차 제목
+  const titles = (g) => sections.filter((s) => g.rows.some((r) => r.ref === s.ref)).map((s) => h("h3", {}, s.title));
   const article = h("div", { class: "flow" }, groups.map((g) => {
     const translated = g.rows.some((r) => r.rev);
-    return h("section", {},
+    return h("section", {}, titles(g),
       h("h2", {}, h("a", { href: rowLink(slug, g.rows[0].ref) }, g.place)),
       h("p", { class: "original", lang: work.lang }, g.rows.map((r) => r.text).join(" ")),
       // 번역이 빠진 줄이 있으면 …로 표시해 이어진 글로 오해하지 않게 한다.

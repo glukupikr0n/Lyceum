@@ -4,6 +4,7 @@ import { db, history, save, setReviewed } from "./data.js";
 import { rollbackButton } from "./admin.js";
 import { diffWords } from "./diff.js";
 import { h } from "./dom.js";
+import { dropDraft, readDraft, submitOnCtrlEnter, writeDraft } from "./drafts.js";
 import { explain } from "./messages.js";
 import { canEdit, canReview, state, statusOf, when, who } from "./state.js";
 
@@ -36,7 +37,7 @@ export function translationView(passage, refresh) {
         rev && h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]),
         rev && !rev.is_ai && h("span", {}, who(rev)),
         rev?.created_at && h("time", {}, when(rev.created_at)),
-        rev?.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? "이름 없음"}`),
+        rev?.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? rev.reviewer_name ?? "이름 없음"}`),
         // 로그인 전에는 로그인으로 안내하고, 승인 전 계정에는 버튼을 숨긴다.
         db && (!state.user || canEdit()) &&
           h("button", { onclick: () => (state.user ? edit() : login()) }, rev ? "수정" : "번역하기"),
@@ -45,23 +46,35 @@ export function translationView(passage, refresh) {
     );
   }
 
-  function edit(initial = passage.rev, comment = "") {
+  // draft: 보관해 둔 저장 전 글 (drafts.js).
+  function edit(initial = passage.rev, comment = "", draft = null) {
     const body = h("textarea", { rows: 3, required: true, "aria-label": "번역문" });
     const notes = h("textarea", { rows: 2, "aria-label": "주석" });
     const reason = h("input", { maxlength: 500, placeholder: "무엇을 왜 고쳤는지 (선택)", "aria-label": "수정 이유" });
-    body.value = initial?.body ?? "";
-    notes.value = initial?.notes ?? "";
-    reason.value = comment;
+    // defaultValue와 다르면 "저장하지 않은 글"이다 (main.js가 화면을 나갈 때 묻는다).
+    body.defaultValue = passage.rev?.body ?? "";
+    notes.defaultValue = passage.rev?.notes ?? "";
+    body.value = draft?.body ?? initial?.body ?? "";
+    notes.value = draft?.notes ?? initial?.notes ?? "";
+    reason.value = draft?.comment ?? comment;
+    // 글을 쓰기 시작한 때의 판. 그 뒤에 남이 고쳤으면 알려 준다.
+    const base = draft ? draft.base : passage.current_revision_id;
+    const keep = () => writeDraft(passage.id, { body: body.value, notes: notes.value, comment: reason.value, base });
     const submit = h("button", { type: "submit" }, "저장");
     let open = true;
     const close = () => { if (open) { open = false; state.dirty--; } };
     state.dirty++;
     box.replaceChildren(h("form", {
+      oninput: keep,
+      onkeydown: submitOnCtrlEnter,
       onsubmit: async (event) => {
         event.preventDefault();
         submit.disabled = true;
         try {
           await save(passage.id, passage.current_revision_id, { body: body.value, notes: notes.value, comment: reason.value });
+          dropDraft(passage.id);
+          body.defaultValue = body.value;
+          notes.defaultValue = notes.value;
           close();
           await refresh();
         } catch (error) {
@@ -70,8 +83,12 @@ export function translationView(passage, refresh) {
         }
       },
     },
+      draft && h("p", { class: "notes", role: "status" }, "저장하지 않았던 글을 되살렸습니다."),
+      base !== passage.current_revision_id && h("p", { class: "error" }, `그사이 다른 사람이 고쳤습니다. 지금 번역: ${passage.rev?.body ?? "(없음)"}`),
       h("label", {}, "번역", body), h("label", {}, "주석", notes), reason,
-      h("div", { class: "meta" }, submit, h("button", { type: "button", onclick: () => { close(); show(); } }, "취소"))));
+      h("div", { class: "meta" }, submit, h("button", { type: "button", onclick: () => { dropDraft(passage.id); close(); show(); } }, "취소"),
+        h("small", {}, "Ctrl+Enter로 저장"))));
+    if (draft) keep();
   }
 
   async function showHistory() {
@@ -84,7 +101,7 @@ export function translationView(passage, refresh) {
           return h("li", {},
             h("div", { class: "meta" }, h("span", { class: statusOf(rev)[1] }, statusOf(rev)[0]), h("span", {}, who(rev)),
               h("time", {}, when(rev.created_at)),
-              rev.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? "이름 없음"}`)),
+              rev.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? rev.reviewer_name ?? "이름 없음"}`)),
             rev.comment && h("p", { class: "comment" }, rev.comment),
             h("p", { class: "body" }, older
               ? diffWords(older.body, rev.body).map((p) => h(p.type === "add" ? "ins" : p.type === "del" ? "del" : "span", {}, p.text))
@@ -99,5 +116,9 @@ export function translationView(passage, refresh) {
   }
 
   show();
+  // 보관해 둔 글이 있으면 화면에 붙은 뒤 편집 칸을 다시 연다.
+  if (db && state.user && canEdit() && readDraft(passage.id)) {
+    setTimeout(() => { if (box.isConnected) edit(passage.rev, "", readDraft(passage.id)); });
+  }
   return box;
 }

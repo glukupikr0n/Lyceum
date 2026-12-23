@@ -17,6 +17,9 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 
 | 하고 싶은 일 | 볼 파일 |
 |---|---|
+| 저장 전 글 보관, Ctrl+Enter | `web/src/drafts.js` (화면 이탈 확인은 `main.js`) |
+| 첫 화면(찾기, 저자 묶음, 진행 막대) | `web/src/home.js`, DB 뷰 `work_progress` |
+| 화면색 토글 | `web/src/theme.js`, `style.css` 윗부분 |
 | 작품 추가 | `sources.json` |
 | 줄 나누기 (운문 한 행, 산문 한 문장) | `pipeline/ingest.py`의 `parse_tei`, `SENTENCE_END` |
 | 영역 대조 | `pipeline/english.py`, `sources.json`의 `english*` |
@@ -26,7 +29,11 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 문법서 링크 | `web/src/grammar.js` |
 | 주석·번역안·토론, 검색·검토·표기집 화면 | `web/src/comments.js`, `search.js`, `review.js`, `glossary.js` |
 | 이어 읽기, 핵심어(기본 낱말 목록), 알림, 인용·신고 | `web/src/flow.js`, `terms.js`, `inbox.js`, `actions.js` |
-| 백업 복원 | `pipeline/restore.py` |
+| 백업 복원 (이력·댓글 포함) | `pipeline/restore.py`, DB `restore_history` |
+| 목차, 책갈피, 내 기여, 용어 점검 | `web/src/sections.js`, `marks.js`, `mine.js`, `check.js` |
+| 저장 전 글 보관, Ctrl+Enter | `web/src/drafts.js` (화면 이탈 확인은 `main.js`) |
+| 작품 추가 | `web/src/admin-extra.js` → DB `work_requests` → `pipeline/works.py` (`.github/workflows/works.yml`) |
+| 화면 배치 | `web/src/layout.js`(항목 목록 `ITEMS`), `layout-editor.js`, DB `layout` 표. 새 버튼은 `ITEMS.tools`와 `reading.js`의 `tools`에 같은 이름으로 추가 |
 | 설정 점검, 원문 올리기 | `pipeline/check_setup.py`, `.github/workflows/check.yml`, `load.yml` |
 | 개인정보 안내 | `web/public/privacy.html` (수집하는 것이 바뀌면 함께 고치기) |
 | 바로가기·보기 설정·여러 줄·내보내기 | `web/src/reading.js`, `bulk.js`, `export.js` |

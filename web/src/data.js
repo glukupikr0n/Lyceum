@@ -7,7 +7,7 @@ export const db = url && key ? createClient(url, key, { auth: { flowType: "pkce"
 export const PAGE_SIZE = 60; // 한 쪽에 보이는 줄 수
 
 // revisions에서 profiles로 가는 길이 둘(작성자, 검토자)이라 외래키 이름을 적어야 한다.
-const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at," +
+const REV = "id,body,notes,comment,is_ai,ai_model,created_at,reviewed_at,author_name,reviewer_name," +
   "author:profiles!revisions_author_id_fkey(id,display_name),reviewer:profiles!revisions_reviewed_by_fkey(id,display_name)";
 
 function check({ data, error, count }) {
@@ -85,11 +85,13 @@ export async function searchTranslations(query) {
   return data.map((r) => ({ slug: r.work_slug, ref: r.ref, text: r.rev.body }));
 }
 
+// 작품별 진행: [{slug, total, translated, edited, reviewed, last_at, first_empty}] (검토 화면, 첫 화면)
 export async function progress() {
   if (db) return check(await db.from("work_progress").select("*")).data;
   return Promise.all((await listWorks()).map(async (w) => {
-    const drafts = await json(`data/drafts/${encodeURIComponent(w.slug)}.json`, {});
-    return { slug: w.slug, total: w.count, translated: Object.keys(drafts).length, edited: 0, reviewed: 0 };
+    const { rows } = await allRows(w.slug);
+    return { slug: w.slug, total: rows.length, translated: rows.filter((r) => r.rev).length, edited: 0, reviewed: 0,
+      last_at: null, first_empty: rows.find((r) => !r.rev)?.ref ?? null };
   }));
 }
 
@@ -102,13 +104,13 @@ export async function reviewQueue() {
 
 export async function listComments(passageId) {
   return check(await db.from("comments")
-    .select("id,author_id,kind,source,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
+    .select("id,author_id,author_name,kind,source,body,created_at,author:profiles!comments_author_id_fkey(display_name)")
     .eq("passage_id", passageId).order("id")).data;
 }
 
 export async function listGlossary() {
   if (!db) return json("data/glossary.json", []);
-  return check(await db.from("glossary").select("id,lang,term,korean,note").order("lang").order("term").limit(1000)).data;
+  return check(await db.from("glossary").select("id,lang,term,korean,note,avoid").order("lang").order("term").limit(1000)).data;
 }
 
 // 형태 분석과 사전은 배포할 때 만든 정적 파일이다 (pipeline/lexicon.py).
@@ -126,12 +128,12 @@ export const readingList = (slug) => cached(`data/reading/${encodeURIComponent(s
 // DB의 국역본·읽을거리 (숨긴 것은 RLS가 거른다).
 export async function listResources(slug) {
   return check(await db.from("resources")
-    .select("id,kind,grp,title,author,publisher,year,isbn,note,url,added_by,adder:profiles!resources_added_by_fkey(display_name),talk:resource_comments(count)")
+    .select("id,kind,grp,title,author,publisher,year,isbn,note,url,added_by,added_name,adder:profiles!resources_added_by_fkey(display_name),talk:resource_comments(count)")
     .eq("work_slug", slug).order("id")).data;
 }
 export async function listResourceComments(resource) {
   return check(await db.from("resource_comments")
-    .select("id,author_id,body,created_at,author:profiles!resource_comments_author_id_fkey(display_name)")
+    .select("id,author_id,author_name,body,created_at,author:profiles!resource_comments_author_id_fkey(display_name)")
     .eq("resource_id", resource).order("id")).data;
 }
 export const addResource = (args) => rpc("add_resource", args);
@@ -169,7 +171,7 @@ export const listReports = () => rpc("list_reports");
 export const resolveReport = (id) => rpc("resolve_report", { p_id: id });
 export const myActivity = () => rpc("my_activity");
 export const hideComment = (id) => rpc("hide_comment", { p_id: id });
-export const saveGlossary = (lang, term, korean, note) => rpc("save_glossary", { p_lang: lang, p_term: term, p_korean: korean, p_note: note });
+export const saveGlossary = (lang, term, korean, note, avoid) => rpc("save_glossary", { p_lang: lang, p_term: term, p_korean: korean, p_note: note, p_avoid: avoid });
 export const deleteGlossary = (id) => rpc("delete_glossary", { p_id: id });
 export const unblock = (id) => rpc("set_blocked", { p_user: id, p_blocked: false });
 export const rollbackUser = (id, dryRun) => rpc("rollback_user", { p_user: id, p_dry_run: dryRun });
@@ -179,3 +181,54 @@ export async function save(passageId, baseId, { body, notes, comment }) {
     p_passage: passageId, p_body: body, p_notes: notes, p_comment: comment, p_base: baseId,
   })).data;
 }
+
+// 화면 배치 설정 (layout.js). DB가 없으면 이 브라우저의 값, 그것도 없으면 저장소의 백업을 쓴다.
+export async function loadLayout() {
+  if (!db) {
+    const local = localStorage.getItem("lyceum.layout");
+    return local ? JSON.parse(local) : json("data/layout.json", {});
+  }
+  return check(await db.from("layout").select("config").maybeSingle()).data?.config ?? {};
+}
+
+export async function saveLayout(config) {
+  if (!db) return localStorage.setItem("lyceum.layout", JSON.stringify(config));
+  check(await db.rpc("save_layout", { p_config: config }));
+}
+
+// 목차 (sections.js). DB에 아직 없으면 저장소의 기본 목차를 쓴다.
+export async function listSections(slug) {
+  const file = () => json(`data/sections/${encodeURIComponent(slug)}.json`, []);
+  if (!db) return file();
+  return check(await db.from("sections").select("ref,title").eq("work_slug", slug)).data;
+}
+export const saveSection = (slug, ref, title) => rpc("save_section", { p_work: slug, p_ref: ref, p_title: title });
+
+// 책갈피 (marks.js). [{slug, ref, id(줄), memo}]
+const localMarks = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem("lyceum.marks") ?? "[]");
+    return Array.isArray(list) ? list.filter((m) => typeof m?.slug === "string" && typeof m?.ref === "string") : [];
+  } catch {
+    return [];
+  }
+};
+export async function listMarks() {
+  if (!db) return localMarks();
+  const { data } = check(await db.from("bookmarks")
+    .select("passage_id,memo,passage:passages(work_slug,ref)").order("created_at", { ascending: false }));
+  return data.map((m) => ({ id: m.passage_id, memo: m.memo, slug: m.passage.work_slug, ref: m.passage.ref }));
+}
+export async function setMark({ slug, ref, id }, on, memo) {
+  if (db) return rpc("set_bookmark", { p_passage: id, p_on: on, p_memo: memo });
+  const rest = localMarks().filter((m) => !(m.slug === slug && m.ref === ref));
+  localStorage.setItem("lyceum.marks", JSON.stringify(on ? [{ slug, ref, memo }, ...rest] : rest));
+}
+
+export const myLines = () => rpc("my_lines");
+export const badges = () => rpc("badges");
+export const restoredAuthors = () => rpc("restored_authors");
+export const linkRestored = (oldId, user) => rpc("link_restored", { p_old: oldId, p_user: user });
+export const addWorkRequest = (args) => rpc("add_work_request", args);
+export const listWorkRequests = () => rpc("list_work_requests");
+export const deleteWorkRequest = (id) => rpc("delete_work_request", { p_id: id });

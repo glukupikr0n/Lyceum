@@ -57,7 +57,7 @@ def checks(request, anon, service):
         others = sorted(name for name, on in external.items() if on and name != "google")
         add(not others, "구글 외 로그인이 꺼짐", f"Authentication → Providers에서 끄세요: {', '.join(others)}")
 
-    for table in ("works", "passages", "resources", "resource_comments"):
+    for table in ("works", "passages", "resources", "resource_comments", "layout", "sections"):
         status, _ = request("GET", f"/rest/v1/{table}?limit=1", anon)
         add(status == 200, f"테이블 {table}", "SQL Editor에서 supabase/schema.sql을 (다시) 실행하세요.")
     status, _ = request("GET", "/rest/v1/reports?limit=1", anon)
