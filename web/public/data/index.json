@@ -333,7 +333,7 @@
   "title_ko": "고르기아스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg023/tlg0059.tlg023.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 2093
+  "count": 2094
  },
  {
   "slug": "euthydemus",
@@ -357,7 +357,7 @@
   "title_ko": "에우튀프론",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg001/tlg0059.tlg001.perseus-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 424
+  "count": 434
  },
  {
   "slug": "theages",
@@ -369,7 +369,7 @@
   "title_ko": "테아게스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg017/tlg0059.tlg017.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 302
+  "count": 303
  },
  {
   "slug": "theaetetus",
@@ -381,7 +381,7 @@
   "title_ko": "테아이테토스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg006/tlg0059.tlg006.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1809
+  "count": 1810
  },
  {
   "slug": "cleitophon",
@@ -417,7 +417,7 @@
   "title_ko": "크라튈로스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg005/tlg0059.tlg005.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1469
+  "count": 1473
  },
  {
   "slug": "critias",
@@ -525,7 +525,7 @@
   "title_ko": "국가",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg030/tlg0059.tlg030.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 6362
+  "count": 6360
  },
  {
   "slug": "statesman",
@@ -549,7 +549,7 @@
   "title_ko": "프로타고라스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg022/tlg0059.tlg022.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 872
+  "count": 879
  },
  {
   "slug": "sophist",
@@ -561,7 +561,7 @@
   "title_ko": "소피스트",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg007/tlg0059.tlg007.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1530
+  "count": 1531
  },
  {
   "slug": "symposium",
@@ -573,7 +573,7 @@
   "title_ko": "향연",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg011/tlg0059.tlg011.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1013
+  "count": 1014
  },
  {
   "slug": "timaeus",
@@ -585,7 +585,7 @@
   "title_ko": "티마이오스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg031/tlg0059.tlg031.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 899
+  "count": 900
  },
  {
   "slug": "philebus",
@@ -621,7 +621,7 @@
   "title_ko": "파이드로스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg012/tlg0059.tlg012.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1008
+  "count": 1007
  },
  {
   "slug": "charmides",
@@ -633,7 +633,7 @@
   "title_ko": "카르미데스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg018/tlg0059.tlg018.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 650
+  "count": 651
  },
  {
   "slug": "alcibiades-1",
@@ -645,7 +645,7 @@
   "title_ko": "알키비아데스 1",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg013/tlg0059.tlg013.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1227
+  "count": 1219
  },
  {
   "slug": "alcibiades-2",
@@ -657,7 +657,7 @@
   "title_ko": "알키비아데스 2",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg014/tlg0059.tlg014.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 327
+  "count": 323
  },
  {
   "slug": "apology",
@@ -705,7 +705,7 @@
   "title_ko": "연인들",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg016/tlg0059.tlg016.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 212
+  "count": 213
  },
  {
   "slug": "hippias-major",
@@ -729,7 +729,7 @@
   "title_ko": "소 힙피아스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg026/tlg0059.tlg026.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 373
+  "count": 379
  },
  {
   "slug": "ion-plato",
@@ -753,7 +753,7 @@
   "title_ko": "힙파르코스",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg015/tlg0059.tlg015.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 221
+  "count": 222
  },
  {
   "slug": "definitions",
@@ -873,7 +873,7 @@
   "title_ko": "분류들",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg048/tlg0086.tlg048.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 648
+  "count": 614
  },
  {
   "slug": "categories",
@@ -897,7 +897,7 @@
   "title_ko": "기상학",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg026/tlg0086.tlg026.1st1K-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1943
+  "count": 1942
  },
  {
   "slug": "mechanics",
@@ -909,7 +909,7 @@
   "title_ko": "기계학",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg023/tlg0086.tlg023.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 529
+  "count": 533
  },
  {
   "slug": "economics",
@@ -921,7 +921,7 @@
   "title_ko": "가정학",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg029/tlg0086.tlg029.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 361
+  "count": 366
  },
  {
   "slug": "melissus-xenophanes-gorgias",
@@ -933,7 +933,7 @@
   "title_ko": "멜리소스, 크세노파네스, 고르기아스에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg047/tlg0086.tlg047.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 311
+  "count": 298
  },
  {
   "slug": "sense-and-sensibilia",
@@ -957,7 +957,7 @@
   "title_ko": "생성과 소멸에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg013/tlg0086.tlg013.1st1K-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1033
+  "count": 1022
  },
  {
   "slug": "generation-of-animals",
@@ -969,7 +969,7 @@
   "title_ko": "동물의 생성에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg012/tlg0086.tlg012.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 2772
+  "count": 2771
  },
  {
   "slug": "movement-of-animals",
@@ -993,7 +993,7 @@
   "title_ko": "동물의 부분들에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg030/tlg0086.tlg030.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 2191
+  "count": 2179
  },
  {
   "slug": "marvellous-things-heard",
@@ -1053,7 +1053,7 @@
   "title_ko": "천체에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg005/tlg0086.tlg005.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1785
+  "count": 1768
  },
  {
   "slug": "on-breath",
@@ -1077,7 +1077,7 @@
   "title_ko": "시학",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg034/tlg0086.tlg034.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 577
+  "count": 559
  },
  {
   "slug": "progression-of-animals",
@@ -1101,7 +1101,7 @@
   "title_ko": "소피스트적 논박",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg040/tlg0086.tlg040.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 988
+  "count": 989
  },
  {
   "slug": "on-divination-in-sleep",
@@ -1125,7 +1125,7 @@
   "title_ko": "식물에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg039/tlg0086.tlg039.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 665
+  "count": 664
  },
  {
   "slug": "on-colors",
@@ -1137,7 +1137,7 @@
   "title_ko": "색에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg007/tlg0086.tlg007.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 264
+  "count": 261
  },
  {
   "slug": "on-the-soul",
@@ -1149,7 +1149,7 @@
   "title_ko": "영혼에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg002/tlg0086.tlg002.1st1K-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1312
+  "count": 1310
  },
  {
   "slug": "on-things-heard",
@@ -1185,7 +1185,7 @@
   "title_ko": "덕과 악덕에 관하여",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg045/tlg0086.tlg045.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 77
+  "count": 78
  },
  {
   "slug": "indivisible-lines",
@@ -1245,7 +1245,7 @@
   "title_ko": "정치학",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg035/tlg0086.tlg035.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 3171
+  "count": 3172
  },
  {
   "slug": "problems",
@@ -1257,7 +1257,7 @@
   "title_ko": "문제집",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg036/tlg0086.tlg036.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 5526
+  "count": 5513
  },
  {
   "slug": "rhetoric",
@@ -1269,7 +1269,7 @@
   "title_ko": "수사학",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg038/tlg0086.tlg038.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 2742
+  "count": 2741
  },
  {
   "slug": "topics",
@@ -1293,7 +1293,7 @@
   "title_ko": "형이상학",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg025/tlg0086.tlg025.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 4085
+  "count": 4084
  },
  {
   "slug": "history-of-animals",
@@ -1317,7 +1317,7 @@
   "title_ko": "자연학",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg031/tlg0086.tlg031.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 3354
+  "count": 3355
  },
  {
   "slug": "physiognomonics",
@@ -1329,7 +1329,7 @@
   "title_ko": "관상학",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg032/tlg0086.tlg032.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 502
+  "count": 504
  },
  {
   "slug": "constitution-of-athens",
@@ -1341,7 +1341,7 @@
   "title_ko": "아테나이인의 국제",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg003/tlg0086.tlg003.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 883
+  "count": 873
  },
  {
   "slug": "winds",
@@ -1353,7 +1353,7 @@
   "title_ko": "바람의 방위와 이름",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg046/tlg0086.tlg046.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 57
+  "count": 51
  },
  {
   "slug": "analytics",
@@ -1365,7 +1365,7 @@
   "title_ko": "분석론 전서·후서",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg001/tlg0086.tlg001.1st1K-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 3704
+  "count": 3702
  },
  {
   "slug": "aristotle-letters",
@@ -1401,7 +1401,7 @@
   "title_ko": "니코마코스 윤리학",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg010/tlg0086.tlg010.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 3877
+  "count": 3879
  },
  {
   "slug": "magna-moralia",
@@ -1413,7 +1413,7 @@
   "title_ko": "대도덕학",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg022/tlg0086.tlg022.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1620
+  "count": 1616
  },
  {
   "slug": "iliad",

@@ -2,12 +2,13 @@
 import json
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
-from ingest import apply_bekker, parse_tei, raw_url, split_sentences, wanted  # noqa: E402
+from ingest import APPARATUS, apply_bekker, fix_greek, parse_tei, raw_url, split_sentences, strip_apparatus, text_of, wanted  # noqa: E402
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
 <div type="textpart" n="1"><head>H</head>%s</div></div></body></text></TEI>"""
@@ -136,6 +137,27 @@ class IngestTest(unittest.TestCase):
         self.assertFalse(wanted("11.2", ["1"]))
         url = raw_url({"repo": "a/b", "urn": "urn:cts:greekLit:tlg1.tlg2.ed-grc1"})
         self.assertTrue(url.endswith("a/b/master/data/tlg1/tlg2/tlg1.tlg2.ed-grc1.xml"))
+
+    def test_split_keeps_punctuation_with_its_sentence(self):
+        self.assertEqual(split_sentences("ὧδε· —. καὶ νέκυσσιν.ἐγὼ μὲν οὖν.", "grc"),
+                         ["ὧδε· —.", "καὶ νέκυσσιν.", "ἐγὼ μὲν οὖν."])
+
+    def test_joins_broken_words_and_verse_lines(self):
+        element = ET.fromstring("<p>δύ- ναμις, ὧν- ἀνάγκη <l>μελαίνῃ</l><l>Ἕκτορα</l></p>")
+        self.assertEqual(text_of(element), "δύναμις, ὧν- ἀνάγκη μελαίνῃ Ἕκτορα")
+
+    def test_fixes_typing_errors_in_greek(self):
+        self.assertEqual(fix_greek("σκοποῦΜΕΝ. 3 Ἐπεὶ γὰρ 319 b τὸΑΔ Oὗτος τὰςδιαφορὰς κἈργήστης ἔ0στιν"),
+                         "σκοποῦμεν. Ἐπεὶ γὰρ τὸ ΑΔ Οὗτος τὰς διαφορὰς κἈργήστης ἔστιν")
+
+    def test_strip_apparatus_keeps_margin_notes(self):
+        note = '<note type="marginal">b 31.</note>'
+        xml = f"<p>ὅτι 33{note} ἑκάτερα cod. E et Philop., ἑκάτερον cum ceteris Bekker. 331a 10. ἀλλοίωσις] ἡ ἀλλοίωσις al.</p>"
+        with patch.dict("ingest.APPARATUS", {"x": [APPARATUS["generation-and-corruption"][2]]}):
+            out = strip_apparatus(xml.encode(), "x").decode()
+        self.assertEqual(" ".join(out.split()), f"<p> {note} </p>")
+        with self.assertRaises(ValueError), patch.dict("ingest.APPARATUS", {"x": ["없는 글"]}):
+            strip_apparatus(xml.encode(), "x")
 
 
 class TranslateTest(unittest.TestCase):
