@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sync  # noqa: E402
 from ingest import APPARATUS, apply_bekker, fix_greek, parse_tei, raw_url, split_sentences, strip_apparatus, text_of, wanted  # noqa: E402
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">
@@ -158,6 +159,27 @@ class IngestTest(unittest.TestCase):
         self.assertEqual(" ".join(out.split()), f"<p> {note} </p>")
         with self.assertRaises(ValueError), patch.dict("ingest.APPARATUS", {"x": ["없는 글"]}):
             strip_apparatus(xml.encode(), "x")
+
+
+class SyncTest(unittest.TestCase):
+    def run_replace(self, current, attached=()):
+        calls = []
+
+        def api(method, path, body=None, prefer=None, **params):
+            calls.append((method, path))
+            return current if path == "passages" and method == "GET" else [{}] if path in attached else []
+
+        with patch("sync.api", api), patch("builtins.print"):
+            sync.replace_changed("x", [{"ref": "1", "seq": 1, "text": "α"}, {"ref": "2", "seq": 2, "text": "β"}])
+        return ("DELETE", "passages") in calls
+
+    def test_replaces_only_changed_untouched_works(self):
+        row = {"ref": "1", "seq": 1, "text": "α", "speaker": ""}
+        self.assertFalse(self.run_replace([]))
+        self.assertFalse(self.run_replace([row]))
+        self.assertTrue(self.run_replace([{**row, "text": "γ"}]))
+        for table in sync.ATTACHED:
+            self.assertFalse(self.run_replace([{**row, "text": "γ"}], attached=[table]), table)
 
 
 class TranslateTest(unittest.TestCase):

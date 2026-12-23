@@ -67,12 +67,35 @@ def resource_rows(slug):
     return rows
 
 
+# 사람이 남긴 것이 달리는 테이블. 하나라도 있는 작품의 줄은 지우지 않는다.
+ATTACHED = ("revisions", "comments", "bookmarks", "reports")
+
+
+def replace_changed(slug, rows):
+    """원문이나 줄 나눔을 고친 작품: DB의 줄을 지워 새로 넣게 한다. 달린 것이 있으면 그대로 둔다."""
+    def key(row):
+        return row["ref"], row["seq"], row["text"], row.get("speaker", "")
+
+    current = {key(row) for row in select_all("passages", select="ref,seq,text,speaker", work_slug=f"eq.{slug}", order="seq")}
+    if current <= {key(row) for row in rows}:  # 그대로이거나, 넣다가 만 작품
+        return
+    for table in ATTACHED:
+        found = api("GET", table, select=f"passage_id,passages!{table}_passage_id_fkey!inner(work_slug)", limit=1,
+                    **{"passages.work_slug": f"eq.{slug}"})
+        if found:
+            print(f"::warning::{slug}: 본문이 바뀌었지만 {table}에 달린 것이 있어 그대로 둡니다.")
+            return
+    api("DELETE", "passages", work_slug=f"eq.{slug}")
+    print(f"{slug}: 본문이 바뀌어 줄을 다시 넣습니다.")
+
+
 def push(drafts=True):
     for entry in read_json(DATA / "index.json", []):
         work = read_json(DATA / f"{entry['slug']}.json")
         passages = work.pop("passages")
         upsert = "resolution=merge-duplicates,return=minimal"
         api("POST", "works", [work], upsert, on_conflict="slug")
+        replace_changed(work["slug"], passages)
         # 이미 번역이 붙은 단락의 원문이 조용히 바뀌지 않도록 새 단락만 넣는다.
         for i in range(0, len(passages), PAGE):
             rows = [{"work_slug": work["slug"], "speaker": "", **p} for p in passages[i : i + PAGE]]
