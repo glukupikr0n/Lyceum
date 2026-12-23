@@ -13,7 +13,7 @@ import sys
 import openai_api
 from common import DATA, read_json
 from openai_api import post
-from translate import SCHEMA, SYSTEM, glossary_for
+from translate import SCHEMA, SYSTEM, glossary_for, request_line, with_speakers
 
 BATCH = 25
 SHAPE = '\n\n답은 {"translations": [{"ref": "...", "text": "...", "notes": "..."}]} 꼴의 JSON 하나로만 씁니다.'
@@ -74,7 +74,7 @@ def run(name, model, work, passages):
         content = json.dumps({
             "author": work["author"], "work": work["title"], "language": work["lang"],
             "previous_translation_for_context": previous, "glossary": glossary_for(work["lang"]),
-            "passages": [{"ref": p["ref"], "text": p["text"]} for p in batch],
+            "passages": [request_line(p) for p in batch],
         }, ensure_ascii=False)
         try:
             text, used_in, used_out = ASK[name](model, content)
@@ -116,7 +116,7 @@ def main():
     if args.slug not in {w["slug"] for w in read_json(DATA / "index.json", [])}:
         sys.exit(f"수집되지 않은 작품입니다: {args.slug}")
     work = read_json(DATA / f"{args.slug}.json")
-    passages = work["passages"][: max(1, min(args.limit, 200))]
+    passages = with_speakers(work["passages"])[: max(1, min(args.limit, 200))]
     results = {}
     for name, key in KEYS.items():
         if not os.environ.get(key):

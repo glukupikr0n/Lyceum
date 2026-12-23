@@ -1,5 +1,6 @@
 // 화면: 작품 목록, 작품 본문, 최근 수정. (검색·표기집·검토·관리는 각자의 파일) 각 함수는 화면에 넣을 요소 목록을 돌려준다.
 import { citeButton, reportButton } from "./actions.js";
+import { lineButton } from "./lines.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
 import { allRows, db, PAGE_SIZE, listMarks, loadWork, recent } from "./data.js";
@@ -19,6 +20,14 @@ window.addEventListener("keydown", (event) => {
   if (event.target.closest?.("input, textarea, select") || !document.querySelector("#lexicon").hidden) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") document.querySelector(`.pager a[data-key="${event.key}"]`)?.click();
 });
+
+function moreButton() {
+  const button = h("button", { type: "button", class: "talk more", "aria-expanded": "false", "aria-label": "이 줄의 도구" }, "⋯");
+  button.addEventListener("click", () => {
+    button.setAttribute("aria-expanded", String(button.parentElement.classList.toggle("open")));
+  });
+  return button;
+}
 
 export async function workView(slug, page, at) {
   let target = null;
@@ -43,7 +52,7 @@ export async function workView(slug, page, at) {
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
     const columns = {
-      side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks)),
+      side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
       original: h("div", {}, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render),
     };

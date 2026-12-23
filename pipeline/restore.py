@@ -9,7 +9,7 @@
 이력이 이미 있는 줄은 건드리지 않으므로 여러 번 실행해도 된다.
 """
 from common import ROOT, read_json
-from sync import api, push
+from sync import PAGE, api, push
 
 
 def current_of(row):
@@ -42,6 +42,12 @@ def restore():
     push(drafts=False)  # 초벌을 먼저 넣으면 사람의 번역이 들어갈 자리가 없어진다
     for path in sorted((ROOT / "translations").glob("*.json")):
         work, done = read_json(path), 0
+        if work.get("lines"):  # 사이트에서 손본 줄 나눔을 먼저 되살린다. 이력은 이 번호에 붙는다.
+            rows = [{"work_slug": work["slug"], **line} for line in work["lines"]]
+            for i in range(0, len(rows), PAGE):
+                api("POST", "passages", rows[i : i + PAGE], "resolution=merge-duplicates,return=minimal",
+                    on_conflict="work_slug,ref")
+            api("PATCH", "works", {"lines_edited": True}, "return=minimal", slug=f"eq.{work['slug']}")
         for row in work["passages"]:
             done += bool(api("POST", "rpc/restore_history", {
                 "p_work": work["slug"], "p_ref": row["ref"], "p_revisions": row["revisions"],

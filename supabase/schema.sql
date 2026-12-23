@@ -47,6 +47,11 @@ create table if not exists public.passages (
 create index if not exists passages_order on public.passages (work_slug, seq);
 -- 희곡·대화편에서 말하는 사람. 본문과 따로 둔다.
 alter table public.passages add column if not exists speaker text not null default '';
+-- 검토자가 줄을 합치면 뒤 줄은 지우지 않고 숨긴다(retired). 그 줄의 번역 이력이 남고,
+-- 번호(ref)가 남아 원문을 다시 올려도 되살아나지 않는다.
+alter table public.passages add column if not exists retired boolean not null default false;
+-- 줄을 손으로 나누거나 합친 작품. 원문 적재(sync.py)가 덮어쓰지 않고, 화면은 저장소 파일 대신 DB를 읽는다.
+alter table public.works add column if not exists lines_edited boolean not null default false;
 
 create table if not exists public.revisions (
   id bigint generated always as identity primary key,
@@ -342,6 +347,7 @@ create or replace view public.work_progress with (security_invoker = true) as
          max(r.created_at) filter (where not r.is_ai) as last_at,
          (array_agg(p.ref order by p.seq) filter (where r.id is null))[1] as first_empty
     from public.passages p left join public.revisions r on r.id = p.current_revision_id
+   where not p.retired
    group by p.work_slug;
 revoke all on public.work_progress from anon, authenticated;
 grant select on public.work_progress to anon, authenticated, service_role;
@@ -401,6 +407,9 @@ begin
   end loop;
 end $$;
 
+drop policy if exists public_read on public.passages;
+create policy public_read on public.passages for select using (not retired);
+
 drop policy if exists public_read on public.profiles;
 create policy public_read on public.profiles for select using (
   exists (select 1 from public.revisions r where r.author_id = profiles.id or r.reviewed_by = profiles.id)
@@ -441,7 +450,7 @@ begin
   end if;
 
   select current_revision_id into current_id
-    from public.passages where id = p_passage for update;
+    from public.passages where id = p_passage and not retired for update;
   if not found then raise exception 'no_passage'; end if;
   if current_id is distinct from p_base then raise exception 'conflict'; end if;
 
@@ -463,7 +472,7 @@ declare
 begin
   select * into target from public.passages
     where work_slug = p_work and ref = p_ref for update;
-  if not found or target.current_revision_id is not null then return false; end if;
+  if not found or target.retired or target.current_revision_id is not null then return false; end if;
   insert into public.revisions (passage_id, body, notes, is_ai, ai_model)
   values (target.id, p_body, coalesce(p_notes, ''), true, p_model)
   returning id into new_id;
@@ -732,7 +741,7 @@ begin
   if (select count(*) from public.comments where author_id = uid and created_at > now() - interval '10 minutes') >= 20 then
     raise exception 'rate_limited';
   end if;
-  if not exists (select 1 from public.passages where id = p_passage) then raise exception 'no_passage'; end if;
+  if not exists (select 1 from public.passages where id = p_passage and not retired) then raise exception 'no_passage'; end if;
   insert into public.comments (passage_id, author_id, body, kind, source)
   values (p_passage, uid, p_body, p_kind, coalesce(btrim(p_source), '')) returning id into new_id;
   return new_id;
@@ -826,7 +835,7 @@ begin
   for item in
     select p.id, p.work_slug, p.ref, p.seq, p.current_revision_id
       from public.passages p
-      where p.id in (select r.passage_id from public.revisions r where r.author_id = p_user)
+      where not p.retired and p.id in (select r.passage_id from public.revisions r where r.author_id = p_user)
       order by p.id
       for update
   loop
@@ -895,6 +904,114 @@ begin
   returning id into new_id;
   update public.passages set current_revision_id = new_id where id = proposal.passage_id;
   return new_id;
+end $$;
+
+-- 줄 고치기 기록. 검토자와 관리자만 list_line_edits로 읽는다. 저장소 백업에는 넣지 않는다.
+create table if not exists public.line_edits (
+  id bigint generated always as identity primary key,
+  passage_id bigint not null references public.passages (id) on delete cascade,  -- 남은 앞 줄
+  action text not null check (action in ('split', 'merge')),
+  other_ref text not null,  -- 새로 생겼거나 합쳐 없앤 줄의 번호
+  actor_id uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.line_edits enable row level security;
+revoke all on public.line_edits from anon, authenticated;
+grant all on public.line_edits to service_role;
+
+-- 이 작품에서 최근에 나누고 합친 기록.
+create or replace function public.list_line_edits(p_work text)
+returns table (ref text, action text, other_ref text, name text, at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.can('review') then raise exception 'reviewer_required'; end if;
+  return query
+    select p.ref, e.action, e.other_ref, coalesce(a.display_name, '이름 없음'), e.created_at
+      from public.line_edits e join public.passages p on p.id = e.passage_id
+      left join public.profiles a on a.id = e.actor_id
+     where p.work_slug = p_work order by e.id desc limit 20;
+end $$;
+
+-- 줄 나누기: p_head는 앞 줄에 남길 앞부분. 번역·댓글·책갈피는 앞 줄에 남고, 검토 표시는 푼다.
+-- 새 줄의 번호는 "원래번호+1". 돌려주는 값은 새 번호.
+create or replace function public.split_line(p_passage bigint, p_head text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  target public.passages%rowtype;
+  head text := regexp_replace(coalesce(p_head, ''), '\s+$', '');
+  tail text;
+  new_ref text;
+  n int := 1;
+begin
+  if not public.can('review') then raise exception 'reviewer_required'; end if;
+  -- 같은 작품의 나누기·합치기를 줄 세운다.
+  perform 1 from public.works where slug = (select work_slug from public.passages where id = p_passage) for update;
+  select * into target from public.passages where id = p_passage and not retired for update;
+  if not found then raise exception 'no_passage'; end if;
+  tail := regexp_replace(substr(target.text, length(head) + 1), '^\s+', '');
+  if head = '' or tail = '' or not starts_with(target.text, head) then raise exception 'bad_split'; end if;
+  loop
+    new_ref := target.ref || '+' || n;
+    exit when not exists (select 1 from public.passages where work_slug = target.work_slug and ref = new_ref);
+    n := n + 1;
+  end loop;
+  update public.passages set seq = seq + 1 where work_slug = target.work_slug and not retired and seq > target.seq;
+  insert into public.passages (work_slug, ref, seq, text) values (target.work_slug, new_ref, target.seq + 1, tail);
+  update public.passages set text = head where id = target.id;
+  update public.revisions set reviewed_by = null, reviewed_at = null where id = target.current_revision_id;
+  update public.works set lines_edited = true where slug = target.work_slug;
+  insert into public.line_edits (passage_id, action, other_ref, actor_id) values (target.id, 'split', new_ref, auth.uid());
+  return new_ref;
+end $$;
+
+-- 다음 줄과 합치기. 두 번역은 이어 붙인 새 판이 되고(검토 전), 댓글·책갈피·신고는 앞 줄로 옮긴다.
+-- 뒤 줄의 이력은 숨긴 줄에 그대로 남아 기여자 수와 백업에 들어간다.
+create or replace function public.merge_line(p_passage bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  target public.passages%rowtype;
+  other public.passages%rowtype;
+  a public.revisions%rowtype;
+  b public.revisions%rowtype;
+  ai boolean;
+  new_id bigint;
+begin
+  if not (public.can('review') and public.can('edit')) then raise exception 'reviewer_required'; end if;
+  perform 1 from public.works where slug = (select work_slug from public.passages where id = p_passage) for update;
+  select * into target from public.passages where id = p_passage and not retired for update;
+  if not found then raise exception 'no_passage'; end if;
+  select * into other from public.passages
+    where work_slug = target.work_slug and not retired and seq > target.seq order by seq limit 1 for update;
+  if not found then raise exception 'no_next'; end if;
+  if other.speaker <> '' then raise exception 'other_speaker'; end if;
+  select * into a from public.revisions where id = target.current_revision_id;
+  select * into b from public.revisions where id = other.current_revision_id;
+  if b.id is not null then
+    ai := b.is_ai and coalesce(a.is_ai, true);
+    insert into public.revisions (passage_id, parent_id, body, notes, comment, author_id, is_ai, ai_model)
+    values (target.id, a.id, concat_ws(' ', a.body, b.body),
+            coalesce(concat_ws(E'\n', nullif(a.notes, ''), nullif(b.notes, '')), ''), '줄 합치기',
+            case when ai then null else uid end, ai, case when ai then b.ai_model end)
+    returning id into new_id;
+  else
+    update public.revisions set reviewed_by = null, reviewed_at = null where id = a.id;
+  end if;
+  update public.comments set passage_id = target.id where passage_id = other.id;
+  update public.reports set passage_id = target.id where passage_id = other.id;
+  insert into public.bookmarks (user_id, passage_id, memo)
+    select user_id, target.id, memo from public.bookmarks where passage_id = other.id on conflict do nothing;
+  delete from public.bookmarks where passage_id = other.id;
+  update public.sections set ref = target.ref where work_slug = target.work_slug and ref = other.ref
+     and not exists (select 1 from public.sections where work_slug = target.work_slug and ref = target.ref);
+  delete from public.sections where work_slug = target.work_slug and ref = other.ref;
+  update public.passages set text = target.text || ' ' || other.text,
+         current_revision_id = coalesce(new_id, current_revision_id) where id = target.id;
+  update public.passages set retired = true, current_revision_id = null, seq = 0 where id = other.id;
+  update public.passages set seq = seq - 1 where work_slug = target.work_slug and not retired and seq > other.seq;
+  update public.works set lines_edited = true where slug = target.work_slug;
+  update public.line_edits set passage_id = target.id where passage_id = other.id;
+  insert into public.line_edits (passage_id, action, other_ref, actor_id) values (target.id, 'merge', other.ref, uid);
 end $$;
 
 -- 판 하나를 숨기거나 다시 보인다. 되돌리기로 생긴 똑같은 판들도 함께 처리한다.
@@ -1304,6 +1421,12 @@ revoke execute on function public.add_comment(bigint, text, text, text) from pub
 grant execute on function public.add_comment(bigint, text, text, text) to authenticated;
 revoke execute on function public.adopt_proposal(bigint, bigint) from public, anon;
 grant execute on function public.adopt_proposal(bigint, bigint) to authenticated;
+revoke execute on function public.list_line_edits(text) from public, anon;
+grant execute on function public.list_line_edits(text) to authenticated;
+revoke execute on function public.split_line(bigint, text) from public, anon;
+grant execute on function public.split_line(bigint, text) to authenticated;
+revoke execute on function public.merge_line(bigint) from public, anon;
+grant execute on function public.merge_line(bigint) to authenticated;
 revoke execute on function public.report_line(bigint, text) from public, anon;
 grant execute on function public.report_line(bigint, text) to authenticated;
 revoke execute on function public.list_reports() from public, anon;

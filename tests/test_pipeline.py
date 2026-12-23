@@ -247,6 +247,33 @@ class TranslateTest(unittest.TestCase):
         self.assertFalse(translate.drops_reason("grc", source, "원리이기 때문이다."))
         self.assertFalse(translate.drops_reason("grc", "ἀγαθόν.", "좋다."))
 
+    def test_retries_only_lines_that_drop_the_reason(self):
+        import translate
+
+        def answer(*rows):
+            content = json.dumps({"translations": [{"ref": r, "text": t, "notes": ""} for r, t in rows]})
+            return {"model": "gpt-x", "choices": [{"finish_reason": "stop", "message": {"content": content}}]}
+
+        work = {"author": "A", "title": "T", "lang": "grc"}
+        batch = [{"ref": "1", "text": "ἀγαθόν."}, {"ref": "2", "text": "ἔστι γὰρ ἀρχή."}]
+        first = answer(("1", "좋다."), ("2", "원리다."))
+        for second, expected in ((answer(("2", "원리이기 때문이다.")), "원리이기 때문이다."),
+                                 (answer(("2", "원리다.")), "원리다."), (OSError(), "원리다.")):
+            with patch.object(translate, "MODEL", "gpt-x"), patch.dict("os.environ", {"OPENAI_API_KEY": "k"}), \
+                    patch.object(translate.openai_api, "post", side_effect=[first, second]) as post:
+                drafts = translate.translate_batch(None, work, batch, "")
+            self.assertEqual(post.call_count, 2)
+            self.assertEqual(drafts["2"]["text"], expected)
+            self.assertIn("자동 검사", drafts["2"]["notes"])
+            self.assertEqual(drafts["1"], {"text": "좋다.", "notes": "", "model": "gpt-x"})
+
+    def test_sends_speaker_for_every_line_of_a_turn(self):
+        import translate
+
+        rows = [{"ref": "1", "text": "a", "speaker": "A"}, {"ref": "2", "text": "b"}, {"ref": "3", "text": "c", "speaker": "B"}]
+        self.assertEqual([translate.request_line(p).get("speaker") for p in translate.with_speakers(rows)], ["A", "A", "B"])
+        self.assertNotIn("speaker", translate.request_line(translate.with_speakers([{"ref": "1", "text": "a"}])[0]))
+
     def test_accepts_complete_answer(self):
         self.assertEqual(self.run_batch("end_turn", ["1"])["1"]["text"], "번역")
 

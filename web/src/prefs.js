@@ -5,6 +5,7 @@ import { h } from "./dom.js";
 // [저장하는 값, 화면에 보이는 이름]. 첫 항목이 아니라 DEFAULT가 기본값이다.
 const CHOICES = {
   font: { title: "글꼴", default: "serif", options: [["serif", "세리프 (EB Garamond · KoPub 바탕)"], ["sans", "산세리프 (KoPub 돋움)"]] },
+  size: { title: "글자 크기", default: "normal", options: [["small", "작게"], ["normal", "보통"], ["large", "크게"], ["xlarge", "아주 크게"]] },
   leading: { title: "줄 간격", default: "normal", options: [["tight", "좁게"], ["normal", "보통"], ["loose", "넓게"], ["wide", "아주 넓게"]] },
 };
 

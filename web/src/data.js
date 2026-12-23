@@ -49,7 +49,7 @@ export async function loadWork(slug, page) {
 
 // 작품의 모든 줄. textOnly면 번역 없이 원문만(바로가기·검색용).
 export async function allRows(slug, { textOnly = false } = {}) {
-  if (!db || textOnly) {
+  if (!db || (textOnly && !(await editedWorks()).has(slug))) {
     const safe = encodeURIComponent(slug);
     const work = await cached(`data/${safe}.json`);
     if (textOnly) return { work, rows: work.passages };
@@ -67,21 +67,41 @@ export async function allRows(slug, { textOnly = false } = {}) {
   }
 }
 
-export async function searchTranslations(query) {
+// 사이트에서 줄을 나누거나 합친 작품. 그런 작품은 저장소의 원문 파일이 낡았으므로 DB에서 읽는다.
+let edited = null;
+function editedWorks() {
+  edited ??= db.from("works").select("slug").eq("lines_edited", true)
+    .then(({ data }) => new Set((data ?? []).map((w) => w.slug)));  // 열이 없는 옛 DB면 빈 목록
+  return edited;
+}
+const lineRpc = async (name, args) => {
+  const data = await rpc(name, args);
+  edited = null;
+  return data;
+};
+export const splitLine = (passage, head) => lineRpc("split_line", { p_passage: passage, p_head: head });
+export const mergeLine = (passage) => lineRpc("merge_line", { p_passage: passage });
+export const lineEdits = (slug) => rpc("list_line_edits", { p_work: slug });
+
+// slugs: 찾을 작품. 없으면 전체. limit: 가져올 최대 줄 수.
+export async function searchTranslations(query, slugs = null, limit = 100) {
   if (!db) {
     const found = [];
     for (const work of await listWorks()) {
+      if (slugs && !slugs.includes(work.slug)) continue;
       const drafts = await json(`data/drafts/${encodeURIComponent(work.slug)}.json`, {});
       for (const [ref, d] of Object.entries(drafts)) {
         if (d.text.includes(query)) found.push({ slug: work.slug, ref, text: d.text });
       }
     }
-    return found.slice(0, 100);
+    return found.slice(0, limit);
   }
   const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`; // LIKE의 특수 문자는 글자 그대로 찾는다
-  const { data } = check(await db.from("passages")
+  let request = db.from("passages")
     .select("work_slug,ref,rev:revisions!passages_current_fk!inner(body)")
-    .ilike("rev.body", pattern).order("work_slug").order("seq").limit(100));
+    .ilike("rev.body", pattern);
+  if (slugs) request = request.in("work_slug", slugs);
+  const { data } = check(await request.order("work_slug").order("seq").limit(limit));
   return data.map((r) => ({ slug: r.work_slug, ref: r.ref, text: r.rev.body }));
 }
 
@@ -160,7 +180,7 @@ export async function history(passageId) {
 
 export async function recent() {
   return check(await db.from("revisions")
-    .select(`${REV},passage:passages!revisions_passage_id_fkey(ref,seq,work:works(slug,title_ko))`)
+    .select(`${REV},passage:passages!revisions_passage_id_fkey!inner(ref,seq,work:works(slug,title_ko))`)
     .eq("is_ai", false).order("id", { ascending: false }).limit(50)).data;
 }
 
