@@ -18,6 +18,7 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from bekker import mark_bekker
 from common import ROOT, read_json, save_work
 from meter import write_meter
 
@@ -40,16 +41,29 @@ def raw_url(source):
     return f"https://raw.githubusercontent.com/{source['repo']}/master/data/{group}/{work}/{urn_id}.xml"
 
 
+def is_skipped(el):
+    """본문이 아닌 요소. 단, 스캔 오류로 본문을 감싼 <note>(종류 표시가 없고 쪽·행 경계가 든 것)는 본문이다."""
+    tag = el.tag.replace(TEI, "")
+    if tag == "note" and not el.get("type") and not el.get("place"):
+        return not any(child.tag in (f"{TEI}lb", f"{TEI}pb") for child in el)
+    return tag in SKIP
+
+
 def text_of(element):
     """요소의 본문만 모은다. 편집 기호는 [ ] < > … 로 남긴다."""
     out = []
 
     def walk(el, parent=""):
         tag = el.tag.replace(TEI, "")
+        # 여백 주석에서 읽은 Bekker 번호 (bekker.py)
+        if el.get("bekker-page"):
+            out.append(f"\x01P{el.get('bekker-page')}\x02")
+        if el.get("bekker-line"):
+            out.append(f"\x01L{el.get('bekker-line')}\x02")
         if tag == "speaker" or (tag == "label" and parent in ("said", "sp")):
             name = " ".join("".join(el.itertext()).split())
             out.append(f" \x01S{name}\x02 " if name else " ")
-        elif tag not in SKIP:
+        elif not is_skipped(el):
             if tag == "milestone" and el.get("resp") == "Stephanus" and el.get("n"):
                 out.append(f"\x01{el.get('n')}\x02")
             if tag == "milestone" and (el.get("resp") or "").lower() == "bekker" and el.get("n"):
@@ -107,9 +121,14 @@ def parse_tei(xml_bytes, lang):
     # Stephanus·Bekker 번호가 있으면 문장이 장(div) 경계를 넘으므로, 글을 모아 두었다가 한꺼번에 나눈다.
     paged = next((m.get("resp").title() for m in body.iter(f"{TEI}milestone")
                   if (m.get("resp") or "").title() in PAGINATIONS), None)
+    opening = None      # 여백 주석은 첫 문장 중간에 놓일 수 있어, 글 첫머리의 단을 따로 기억한다
+    if paged is None and mark_bekker(body):
+        paged = "Bekker"
+        opening = next(el.get("bekker-page") for el in body.iter() if el.get("bekker-page"))
     pending = []        # 아직 나누지 않은 산문
     section = [None]    # 지금까지 지나온 마지막 번호 (17a, 1094a5)
     page = [None]       # Bekker의 지금 쪽·단 (1094a)
+    section[0] = page[0] = opening
 
     def name_of(mark):
         if paged != "Bekker":
@@ -211,7 +230,7 @@ def parse_tei(xml_bytes, lang):
                 if text:
                     passages.append((".".join(path + [label]), text, speaker))
                     speaker = ""
-            elif tag not in SKIP:
+            elif not is_skipped(el):
                 # 권·단편 번호는 줄 번호 앞에 붙인다. 합창·대화 같은 극의 구획은 번호가 아니다.
                 if tag == "div" and el.get("type") == "textpart" and el.get("n") \
                         and (el.get("subtype") or "").lower() not in DRAMA_PARTS:

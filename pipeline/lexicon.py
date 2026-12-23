@@ -9,6 +9,8 @@
     <grc|lat>/<번호>.json 사전 항목을 256조각으로 나눈 것 (dictionary.py)
     conc/<grc|lat>.json  표제어 -> 그 낱말이 나오는 줄 [[작품, ref]] (용례 검색)
 """
+import gzip
+import json
 import os
 import re
 import shutil
@@ -38,6 +40,19 @@ WORDS = {
     "mp": "middle/passive", "1st": "1st person", "2nd": "2nd person", "3rd": "3rd person",
     "indeclform": "indeclinable", "conj": "conjunction",
 }
+
+
+def write_lex(path, obj):
+    """낱말 분석 파일은 압축해 둔다(<경로>.gz). 전집을 그대로 두면 GitHub Pages 용량(1GB)을 넘는다."""
+    packed = Path(f"{path}.gz")
+    packed.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
+    packed.write_bytes(gzip.compress(data, 9, mtime=0))
+
+
+def read_lex(path):
+    packed = Path(f"{path}.gz")
+    return json.loads(gzip.decompress(packed.read_bytes())) if packed.exists() else None
 
 
 def expand(features):
@@ -128,16 +143,17 @@ def write_context(slug, lang, table, link, uses):
         row.append(item)
         if item and item.get("lemma"):
             uses.setdefault(item["lemma"], {})[(slug, ref)] = True  # 순서를 지키는 집합
-    write_json(LEX / "context" / f"{slug}.json", out)
+    write_lex(LEX / "context" / f"{slug}.json", out)
     print(f"  {slug}: 단어 {len(words)}개 중 " + ", ".join(f"{k} {v}" for k, v in counts.items()))
 
 
 def main():
     if not (CACHE / "morpheus" / "bin" / "cruncher").exists():
         sys.exit("먼저 pipeline/setup_lexicon.sh 를 실행하세요.")
-    # 전집까지 분석하면 배포 용량(GitHub Pages 1GB)을 넘으므로 "lex": false인 작품은 건너뛴다.
-    skipped = {s["slug"] for s in read_json(ROOT / "sources.json", []) if s.get("lex") is False}
-    works = [w for w in read_json(DATA / "index.json", []) if w["slug"] not in skipped]
+    works = read_json(DATA / "index.json", [])
+    only = os.environ.get("LYKEION_LEX_SLUGS", "").split()  # 시험할 때 작품을 골라 만든다
+    if only:
+        works = [w for w in works if w["slug"] in only]
     shutil.rmtree(LEX, ignore_errors=True)
     for lang in ("grc", "lat"):
         selected = [w for w in works if w["lang"] == lang]
@@ -194,7 +210,7 @@ def main():
             results[word] = items
 
         for slug, forms in words.items():
-            write_json(LEX / "forms" / f"{slug}.json", {w: results[w] for w in forms})
+            write_lex(LEX / "forms" / f"{slug}.json", {w: results[w] for w in forms})
 
         corpus = []
         for pattern, kind in CORPUS[lang]:
@@ -207,10 +223,10 @@ def main():
         for slug in words:
             write_context(slug, lang, table, link, uses)
         # 흔한 낱말(관사 등)은 앞의 100곳만 싣고 전체 수를 적는다.
-        write_json(LEX / "conc" / f"{lang}.json",
+        write_lex(LEX / "conc" / f"{lang}.json",
                    {lemma: {"total": len(rows), "rows": list(rows)[:100]} for lemma, rows in uses.items()})
         for number, entries in shards.items():
-            write_json(LEX / lang / f"{number}.json", entries)
+            write_lex(LEX / lang / f"{number}.json", entries)
         parsed = sum(1 for w in unique if results[w])
         linked = sum(1 for w in unique if any(a["entries"] for a in results[w]))
         print(f"{lang}: 단어 형태 {len(unique)}개, 분석 {parsed}개, 사전 연결 {linked}개, "

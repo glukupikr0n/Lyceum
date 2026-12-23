@@ -993,7 +993,7 @@
   "title_ko": "동물의 부분들에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg030/tlg0086.tlg030.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 2064
+  "count": 2191
  },
  {
   "slug": "marvellous-things-heard",
@@ -1065,7 +1065,7 @@
   "title_ko": "숨에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg043/tlg0086.tlg043.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 266
+  "count": 264
  },
  {
   "slug": "poetics",
@@ -1089,7 +1089,7 @@
   "title_ko": "동물의 걸음에 관하여",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg015/tlg0086.tlg015.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 330
+  "count": 329
  },
  {
   "slug": "sophistical-refutations",
@@ -1356,16 +1356,16 @@
   "count": 57
  },
  {
-  "slug": "prior-analytics",
+  "slug": "analytics",
   "urn": "urn:cts:greekLit:tlg0086.tlg001.1st1K-grc2",
   "lang": "grc",
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
-  "title": "Ἀναλυτικὰ πρότερα",
-  "title_ko": "분석론 전서",
+  "title": "Ἀναλυτικὰ πρότερα καὶ ὕστερα",
+  "title_ko": "분석론 전서·후서",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg001/tlg0086.tlg001.1st1K-grc2.xml",
   "license": "CC BY-SA 4.0",
-  "count": 3708
+  "count": 3704
  },
  {
   "slug": "aristotle-letters",
@@ -1413,7 +1413,7 @@
   "title_ko": "대도덕학",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg022/tlg0086.tlg022.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
-  "count": 1636
+  "count": 1620
  },
  {
   "slug": "iliad",

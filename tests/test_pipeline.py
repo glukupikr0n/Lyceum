@@ -94,6 +94,27 @@ class IngestTest(unittest.TestCase):
         self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
                          [("10", "πρῶτον."), ("10.1", "δεύτερον."), ("10~2", "τρίτον.")])
 
+    def test_text_wrapped_in_a_stray_note_is_kept_but_footnotes_are_not(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
+               '<p>πρῶτον. <note><lb n="5"/>δεύτερον.</note><note type="footnote"><lb/>σχόλιον.</note></p>'
+               '</div></div></body></text></TEI>').encode()
+        self.assertEqual([p["text"] for p in parse_tei(xml, "grc")], ["πρῶτον.", "δεύτερον."])
+
+    def test_bekker_columns_from_margin_notes_survive_ocr_slips(self):
+        note = lambda text: f'<note type="marginal">{text}</note>'
+        lines = "".join(f'<lb n="{n}"/>α. ' for n in (5, 10, 15, 20, 25, 30))
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1"><p>'
+               + "ἀρχὴ "  # 첫 주석 앞의 말도 첫 단에 속한다
+               + "".join(note(mark) + lines for mark in ("184a", "184b", "185a", "158b"))  # 158b는 185b의 오독
+               + note("186a") + lines + lines + note("187a") + lines                      # 186b 주석이 빠짐
+               + '</p></div></div></body></text></TEI>').encode()
+        columns = []
+        for p in parse_tei(xml, "grc"):
+            column = p["ref"].split("#")[0].rstrip("0123456789")
+            if column not in columns:
+                columns.append(column)
+        self.assertEqual(columns, ["184a", "184b", "185a", "185b", "186a", "186b", "187a"])
+
     def test_paragraph_milestone_without_space_still_ends_the_sentence(self):
         xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
                '<p>ποιεῖ;<milestone unit="para"/>οἱ νόμοι.<milestone unit="para"/>πῶς;</p></div></div></body></text></TEI>').encode()

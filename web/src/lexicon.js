@@ -172,7 +172,7 @@ async function lookup(work, word, ref, index) {
     content.replaceChildren(...[
       found && inContext(work, found),
       others,
-      !found && !analyses.length && h("p", {}, forms ? "분석 결과가 없습니다." : "이 작품은 아직 낱말 분석을 제공하지 않습니다."),
+      !found && !analyses.length && h("p", {}, forms ? "분석 결과가 없습니다." : "낱말 분석 자료가 없습니다."),
       links(work, word, [...lemmas]),
     ].flat(Infinity).filter(Boolean));
   } catch (error) {
