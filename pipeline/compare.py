@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -16,6 +17,7 @@ from common import DATA, read_json
 from translate import SCHEMA, SYSTEM, glossary_for
 
 BATCH = 25
+WAITS = (20, 60, 120)  # 일시 오류(과부하·속도 제한) 뒤 다시 시도하기까지의 초
 SHAPE = '\n\n답은 {"translations": [{"ref": "...", "text": "...", "notes": "..."}]} 꼴의 JSON 하나로만 씁니다.'
 DEFAULTS = {"claude": "claude-haiku-5-5", "openai": "gpt-6-luna", "gemini": "gemini-3.5-flash-lite"}
 KEYS = {"claude": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
@@ -23,11 +25,15 @@ KEYS = {"claude": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GE
 
 def post(url, headers, body):
     request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
-    try:
-        with urllib.request.urlopen(request, timeout=600) as response:
-            return json.loads(response.read())
-    except urllib.error.HTTPError as error:
-        raise RuntimeError(f"HTTP {error.code}") from None
+    for wait in (*WAITS, None):
+        try:
+            with urllib.request.urlopen(request, timeout=600) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            if wait is None or error.code not in (429, 500, 502, 503, 504):
+                raise RuntimeError(f"HTTP {error.code}") from None
+            print(f"HTTP {error.code}, {wait}초 뒤 다시 시도합니다.", flush=True)
+            time.sleep(wait)
 
 
 def ask_claude(model, content):

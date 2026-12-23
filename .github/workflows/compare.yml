@@ -41,6 +41,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - if: always()
         run: test -f compare.md && head -c 900000 compare.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: 결과를 로그에도 남긴다
+        if: always()
+        run: test -f compare.md && cat compare.md || true
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

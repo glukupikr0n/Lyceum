@@ -1,5 +1,7 @@
 """python -m unittest discover tests"""
 import json
+import urllib.error
+import io
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -176,6 +178,20 @@ class CompareTest(unittest.TestCase):
         out = compare.report(work, passages, results)
         self.assertIn("| 1 | α \\| β | 가 | — |", out)
         self.assertIn("HTTP 401", out)
+
+
+class CompareRetryTest(unittest.TestCase):
+    def test_retries_overload_but_not_billing_errors(self):
+        def error(code):
+            return urllib.error.HTTPError("u", code, "m", {}, None)
+
+        with patch.object(compare.time, "sleep"):
+            with patch.object(compare.urllib.request, "urlopen", side_effect=[error(503), io.BytesIO(b"{}")]):
+                self.assertEqual(compare.post("https://example.invalid", {}, {}), {})
+            with patch.object(compare.urllib.request, "urlopen", side_effect=[error(402)]) as opened:
+                with self.assertRaisesRegex(RuntimeError, "HTTP 402"):
+                    compare.post("https://example.invalid", {}, {})
+                self.assertEqual(opened.call_count, 1)
 
 
 class SyncTest(unittest.TestCase):
