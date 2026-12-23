@@ -17,6 +17,7 @@ import { glossaryView } from "./glossary.js";
 import { closeLexicon } from "./lexicon.js";
 import { reviewView } from "./review.js";
 import { searchView } from "./search.js";
+import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
 import { canEdit, state } from "./state.js";
 import { recentView, workView, worksView } from "./views.js";
@@ -85,6 +86,7 @@ function applyStatus({ role, admin, blocked }) {
 if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
 window.addEventListener("hashchange", () => { closeLexicon(); render(); });
 setupTheme(document.querySelector("#theme"));
+setupPrefs(document.querySelector("#prefs-button"));
 window.addEventListener("beforeunload", (event) => { if (state.dirty > 0) event.preventDefault(); });
 
 if (db) {

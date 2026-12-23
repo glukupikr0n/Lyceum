@@ -193,12 +193,14 @@ tests/run_schema_test.sh               # 로컬 PostgreSQL 필요 (버릴 수 �
 
 KoPub의 웹 사용 승인과 웹폰트를 끄는 방법은 [docs/KOPUB.md](docs/KOPUB.md).
 
-라틴 문자·그리스어는 **EB Garamond**(OFL), 한국어는 **KoPubWorld 바탕**입니다. 둘 다 사이트에서 직접 내려줍니다.
+화면 위의 **"글꼴·줄 간격"**에서 고릅니다. 모두 사이트에서 직접 내려줍니다.
+
+- **세리프(기본):** 라틴 문자·그리스어는 EB Garamond(OFL), 한국어는 KoPubWorld 바탕
+- **산세리프:** KoPubWorld 돋움. 돋움에 없는 고대 그리스어 숨표·억양 글자 때문에 그리스어만 Noto Sans(OFL)
 
 > KoPubWorld 파일에 든 약관은 무료 사용·삽입·재배포를 허용하지만, 한국출판인회의의
 > [안내 페이지](https://www.kopus.org/biz-electronic-font2/)는 서버에 올려 웹서비스에 쓰려면 별도 승인이 필요하다고 합니다.
-> 공개 서비스 전에 승인을 받으세요. 웹 글꼴을 빼려면 `web/src/style.css`의 `url(...)` 두 곳을 지웁니다
-> (그러면 글꼴이 설치된 기기에서만 적용됩니다).
+> 공개 서비스 전에 승인을 받으세요. KoPub 웹 글꼴을 끄는 방법은 `docs/KOPUB.md`에 있습니다.
 
 ## 저작권
 

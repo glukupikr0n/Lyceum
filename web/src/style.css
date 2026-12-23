@@ -9,6 +9,23 @@
   src:local("KoPubWorld Batang Medium"), local("KoPubWorldBatangMedium"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Batang-Medium.woff2") format("woff2"); }
 @font-face { font-family:"KoPubWorld Batang"; font-weight:700; font-display:swap;
   src:local("KoPubWorld Batang Bold"), local("KoPubWorldBatangBold"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Batang-Bold.woff2") format("woff2"); }
+@font-face { font-family:"KoPubWorld Dotum"; font-weight:400; font-display:swap;
+  src:local("KoPubWorld Dotum Medium"), local("KoPubWorldDotumMedium"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Dotum-Medium.woff2") format("woff2"); }
+@font-face { font-family:"KoPubWorld Dotum"; font-weight:700; font-display:swap;
+  src:local("KoPubWorld Dotum Bold"), local("KoPubWorldDotumBold"), url("../node_modules/font-kopubworld/fonts/KoPubWorld-Dotum-Bold.woff2") format("woff2"); }
+/* KoPub 돋움에는 숨표·억양이 붙은 고대 그리스어 글자가 없다. 섞이지 않게 그리스어(와 ʼ)만 Noto Sans로 쓴다. */
+@font-face { font-family:"Lyceum Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+0370-03FF;
+  src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lyceum Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+1F00-1FFF;
+  src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lyceum Greek Sans"; font-weight:400; font-display:swap; unicode-range:U+02BC;
+  src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lyceum Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+0370-03FF;
+  src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lyceum Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+1F00-1FFF;
+  src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Lyceum Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
+  src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2"); }
 :root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
 /* 어둡게: 기기 설정을 따르거나(자동), 버튼으로 고른다. */
 @media (prefers-color-scheme: dark) {
@@ -16,7 +33,12 @@
 }
 :root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
 * { box-sizing: border-box; }
-body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 var(--serif); }
+/* 보기 설정(prefs.js). 세리프가 기본값이다. */
+:root[data-font="sans"] { --serif:"Lyceum Greek Sans","KoPubWorld Dotum",sans-serif; }
+:root[data-leading="tight"] { --leading:1.5; }
+:root[data-leading="loose"] { --leading:2.05; }
+:root[data-leading="wide"] { --leading:2.4; }
+body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(--bg); color:var(--fg); font:16px/var(--leading, 1.75) var(--serif); }
 a { color:var(--accent); }
 header { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding:.8rem 1.2rem; border-bottom:1px solid var(--line); }
 header nav { display:flex; gap:1rem; flex:1; }
@@ -151,3 +173,11 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
 form.add { display:grid; gap:.4rem; max-width:34rem; margin:.6rem 0; }
 form.add button { justify-self:start; }
 details { margin:.6rem 0; }
+
+/* 보기 설정 팝업 */
+#prefs { border:1px solid var(--line); border-radius:.5rem; padding:1rem 1.2rem; background:var(--card); color:var(--fg); max-width:min(22rem, 92vw); }
+#prefs::backdrop { background:rgb(0 0 0 / .35); }
+#prefs fieldset { border:0; margin:0 0 .8rem; padding:0; }
+#prefs legend { font-weight:700; margin-bottom:.2rem; }
+#prefs label { display:flex; gap:.5rem; align-items:center; }
+#prefs input { width:auto; display:inline; margin:0; }
