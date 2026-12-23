@@ -18,7 +18,7 @@ import { inboxView, refreshInbox } from "./inbox.js";
 import { homeView } from "./home.js";
 import { termsView } from "./terms.js";
 import { readingView } from "./bibliography.js";
-import { badges, db, ensureProfile, myStatus } from "./data.js";
+import { badges, db, ensureProfile, listWorks, myStatus } from "./data.js";
 import { h } from "./dom.js";
 import { printView } from "./export.js";
 import { glossaryView } from "./glossary.js";
@@ -92,7 +92,14 @@ async function render() {
       else window.scrollTo(0, 0);
     }
   } catch (error) {
-    if (mine === ticket) app.replaceChildren(h("p", { class: "error" }, `오류: ${error.message}`));
+    const [, name, slug] = location.hash.split("/");
+    // 없는 작품의 주소면 파일 이름이 섞인 오류 대신 안내를 보인다.
+    const missing = WORK_PAGES.includes(name) && slug
+      && await listWorks().then((works) => !works.some((w) => w.slug === decodeURIComponent(slug))).catch(() => false);
+    if (mine !== ticket) return;
+    app.replaceChildren(...(missing
+      ? [h("h1", {}, "없는 작품입니다"), h("p", {}, "주소가 바뀌었거나 잘못 적혔습니다. ", h("a", { href: "#/" }, "작품 목록 보기"))]
+      : [h("p", { class: "error" }, `오류: ${error.message}`)]));
   }
 }
 

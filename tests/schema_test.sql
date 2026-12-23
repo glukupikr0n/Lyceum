@@ -673,7 +673,10 @@ do $$ begin
          = '1a#1:alpha beta gamma:1,1a#3:delta:2', 'retired lines are hidden';
   assert (select r.body from passages p join revisions r on r.id = p.current_revision_id where p.work_slug='ln' and p.ref='1a#1') = '하나 둘';
   assert (select total from work_progress where slug='ln') = 2;
+  assert (select string_agg(action || ':' || ref || ':' || other_ref, ',') from list_line_edits('ln'))
+         = 'merge:1a#1:1a#1+1,merge:1a#1:1a#2,split:1a#1:1a#1+1';
 end $$;
+select pg_temp.must_fail('select * from line_edits', 'permission denied');
 select pg_temp.must_fail($q$select merge_line((select id from passages where work_slug='ln' and ref='1a#3'))$q$, 'no_next');
 reset role;
 set local role service_role;

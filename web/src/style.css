@@ -190,6 +190,7 @@ button[aria-pressed="true"] { background:var(--line); font-weight:700; }
 .side .ref { text-decoration:none; }
 .side .ref.sentence { font-size:.72rem; opacity:.7; padding-left:.3rem; }
 .talk { font-size:.72rem; padding:0 .4rem; }
+.side:not(.open) .talk:not(.has, .more, [aria-expanded="true"]) { display:none; }
 @media (hover:hover) { article .talk:not(.has) { opacity:0; } article:hover .talk, article:focus-within .talk { opacity:1; } }  /* 본문 줄에서만 숨긴다 */
 .comments { grid-column:var(--sub, 2 / -1); }
 .comments { border-left:3px solid var(--line); padding-left:.8rem; }
@@ -280,17 +281,15 @@ main section > label { display:block; margin-bottom:.6rem; }
 
 /* ---------- 휴대전화 (폭 48rem 이하) ---------- */
 @media (max-width:48rem) {
-  /* 상단: 첫 줄은 이름과 단추, 둘째 줄은 옆으로 미는 메뉴. */
+  /* 상단: 첫 줄은 이름과 단추, 둘째 줄은 메뉴(좁으면 두 줄). */
   header { position:relative; gap:.3rem; padding:.4rem .75rem 0; }
   /* 메뉴는 단추가 아니라 상단 전체를 기준으로 오른쪽에 펼쳐, 화면 밖으로 나가지 않게 한다. */
   header details.dropdown { position:static; }
   header .dropdown > div { right:.75rem; top:100%; min-width:11rem; }
   header button, header .dropdown summary { padding:.2rem .45rem; }
   .brand { margin-right:auto; font-size:1.2rem; }
-  header nav { order:10; flex:0 0 100%; min-width:0; gap:0; overflow-x:auto; scrollbar-width:none; }
-  header nav::-webkit-scrollbar { display:none; }
-  header nav a { flex:none; white-space:nowrap; padding:.45rem .55rem; text-decoration:none; font-size:.95rem; }
-  header nav a:first-child { padding-left:0; }
+  header nav { order:10; flex:0 0 100%; min-width:0; flex-wrap:wrap; justify-content:space-between; gap:0; overflow:visible; }
+  header nav a { flex:none; white-space:nowrap; padding:.45rem .15rem; text-decoration:none; font-size:.9rem; }
   #user-name { display:inline-block; max-width:6em; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
   #banner { padding:.35rem .75rem; font-size:.82rem; line-height:1.5; }
   main, footer { padding:.75rem; }

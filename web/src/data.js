@@ -81,6 +81,7 @@ const lineRpc = async (name, args) => {
 };
 export const splitLine = (passage, head) => lineRpc("split_line", { p_passage: passage, p_head: head });
 export const mergeLine = (passage) => lineRpc("merge_line", { p_passage: passage });
+export const lineEdits = (slug) => rpc("list_line_edits", { p_work: slug });
 
 // slugs: 찾을 작품. 없으면 전체. limit: 가져올 최대 줄 수.
 export async function searchTranslations(query, slugs = null, limit = 100) {

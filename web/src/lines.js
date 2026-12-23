@@ -1,10 +1,23 @@
 // 검토자용 줄 고치기: 한 줄을 두 줄로 나누거나 다음 줄과 합친다. 권한은 DB의 split_line·merge_line이 검사한다.
-import { db, mergeLine, splitLine } from "./data.js";
-import { h } from "./dom.js";
+import { db, lineEdits, mergeLine, splitLine } from "./data.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
-import { canEdit, canReview, state } from "./state.js";
+import { canEdit, canReview, state, when } from "./state.js";
 
-export function lineButton(passage, article, isLast) {
+const ACTIONS = { split: "나눔", merge: "합침" };
+
+// 누가 언제 나누고 합쳤는지. 되돌릴 때 찾아보라고 편집 상자 아래에 둔다.
+function editLog(slug) {
+  const box = h("div", { class: "notes" });
+  lineEdits(slug).then((rows) => {
+    if (!rows?.length) return;
+    box.replaceChildren(h("p", {}, "이 작품의 최근 줄 고치기"), h("ul", {}, rows.map((r) => h("li", {},
+      h("a", { href: rowLink(slug, r.ref) }, refLabel(r.ref)), ` ${ACTIONS[r.action]} (${r.other_ref}) · ${r.name} · ${when(r.at)}`))));
+  }).catch((error) => console.warn(error.message));
+  return box;
+}
+
+export function lineButton(slug, passage, article, isLast) {
   if (!db || !state.user || !canReview() || !canEdit()) return null;
   const button = h("button", { type: "button", class: "talk", "aria-expanded": "false" }, "줄 고치기");
   let box = null;
@@ -45,7 +58,8 @@ export function lineButton(passage, article, isLast) {
           onclick: () => {
             if (confirm("다음 줄과 합칠까요? 두 번역은 이어 붙이고 검토 표시는 풀립니다.")) run(() => mergeLine(passage.id));
           },
-        }, "다음 줄과 합치기"));
+        }, "다음 줄과 합치기"),
+        editLog(slug));
       article.append(box);
     }
     button.setAttribute("aria-expanded", String(box !== null));

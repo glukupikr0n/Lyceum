@@ -906,6 +906,32 @@ begin
   return new_id;
 end $$;
 
+-- 줄 고치기 기록. 검토자와 관리자만 list_line_edits로 읽는다. 저장소 백업에는 넣지 않는다.
+create table if not exists public.line_edits (
+  id bigint generated always as identity primary key,
+  passage_id bigint not null references public.passages (id) on delete cascade,  -- 남은 앞 줄
+  action text not null check (action in ('split', 'merge')),
+  other_ref text not null,  -- 새로 생겼거나 합쳐 없앤 줄의 번호
+  actor_id uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.line_edits enable row level security;
+revoke all on public.line_edits from anon, authenticated;
+grant all on public.line_edits to service_role;
+
+-- 이 작품에서 최근에 나누고 합친 기록.
+create or replace function public.list_line_edits(p_work text)
+returns table (ref text, action text, other_ref text, name text, at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.can('review') then raise exception 'reviewer_required'; end if;
+  return query
+    select p.ref, e.action, e.other_ref, coalesce(a.display_name, '이름 없음'), e.created_at
+      from public.line_edits e join public.passages p on p.id = e.passage_id
+      left join public.profiles a on a.id = e.actor_id
+     where p.work_slug = p_work order by e.id desc limit 20;
+end $$;
+
 -- 줄 나누기: p_head는 앞 줄에 남길 앞부분. 번역·댓글·책갈피는 앞 줄에 남고, 검토 표시는 푼다.
 -- 새 줄의 번호는 "원래번호+1". 돌려주는 값은 새 번호.
 create or replace function public.split_line(p_passage bigint, p_head text) returns text
@@ -934,6 +960,7 @@ begin
   update public.passages set text = head where id = target.id;
   update public.revisions set reviewed_by = null, reviewed_at = null where id = target.current_revision_id;
   update public.works set lines_edited = true where slug = target.work_slug;
+  insert into public.line_edits (passage_id, action, other_ref, actor_id) values (target.id, 'split', new_ref, auth.uid());
   return new_ref;
 end $$;
 
@@ -983,6 +1010,8 @@ begin
   update public.passages set retired = true, current_revision_id = null, seq = 0 where id = other.id;
   update public.passages set seq = seq - 1 where work_slug = target.work_slug and not retired and seq > other.seq;
   update public.works set lines_edited = true where slug = target.work_slug;
+  update public.line_edits set passage_id = target.id where passage_id = other.id;
+  insert into public.line_edits (passage_id, action, other_ref, actor_id) values (target.id, 'merge', other.ref, uid);
 end $$;
 
 -- 판 하나를 숨기거나 다시 보인다. 되돌리기로 생긴 똑같은 판들도 함께 처리한다.
@@ -1392,6 +1421,8 @@ revoke execute on function public.add_comment(bigint, text, text, text) from pub
 grant execute on function public.add_comment(bigint, text, text, text) to authenticated;
 revoke execute on function public.adopt_proposal(bigint, bigint) from public, anon;
 grant execute on function public.adopt_proposal(bigint, bigint) to authenticated;
+revoke execute on function public.list_line_edits(text) from public, anon;
+grant execute on function public.list_line_edits(text) to authenticated;
 revoke execute on function public.split_line(bigint, text) from public, anon;
 grant execute on function public.split_line(bigint, text) to authenticated;
 revoke execute on function public.merge_line(bigint) from public, anon;
