@@ -162,6 +162,8 @@ async function rpc(name, args) {
 }
 export const myStatus = () => rpc("my_status");
 export const setAdmin = (id, admin) => rpc("set_admin", { p_user: id, p_admin: admin });
+export const listPermissions = () => rpc("list_permissions");
+export const setPermission = (role, perm, on) => rpc("set_permission", { p_role: role, p_perm: perm, p_on: on });
 export const getPromotion = () => rpc("get_promotion");
 export const savePromotion = (after) => rpc("save_promotion", { p_after: after });
 export const saveWorkAbout = (slug, about) => rpc("save_work_about", { p_work: slug, p_about: about });

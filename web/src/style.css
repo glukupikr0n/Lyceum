@@ -26,13 +26,13 @@
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff2") format("woff2"); }
 @font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2"); }
-:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
+:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --mark:#2e6b30; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
 /* 위 기본값이 세피아. 라이트와 다크는 오른쪽 위 버튼(theme.js). 스크립트 전에는 기기 설정을 따른다. */
 :root[data-theme="light"] { --bg:#fff; --fg:#1b1b1b; --muted:#5f6368; --line:#e1e3e6; --accent:#7a2e1d; --card:#f7f8f9; color-scheme:light; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="sepia"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
+  :root:not([data-theme="light"]):not([data-theme="sepia"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --mark:#8fce8f; --card:#201d19; color-scheme:dark; }
 }
-:root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
+:root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --mark:#8fce8f; --card:#201d19; color-scheme:dark; }
 * { box-sizing: border-box; }
 /* 보기 설정(prefs.js). 세리프가 기본값이다. */
 :root[data-font="sans"] { --serif:"Lykeion Greek Sans","KoPubWorld Dotum",sans-serif; }
@@ -185,6 +185,12 @@ button[aria-pressed="true"] { background:var(--line); font-weight:700; }
 .meter rt { font-size:.75em; color:var(--accent); }
 .meter .foot { opacity:.55; padding:0 .15rem; }
 article.target { background:var(--card); box-shadow:inset 3px 0 0 var(--accent); }
+/* 이어서 읽기 등으로 찾아온 줄의 번호 */
+article.target .ref { color:var(--mark); font-weight:700; opacity:1; }
+table.perms { border-collapse:collapse; }
+table.perms th, table.perms td { border-top:1px solid var(--line); padding:.3rem .8rem; text-align:center; }
+table.perms tbody th { text-align:left; font-weight:400; }
+table.perms input { width:auto; display:inline; margin:0; }
 .bulk-row { display:grid; grid-template-columns:4.5rem 1fr 1fr; gap:1rem; border-top:1px solid var(--line); padding:.3rem 0; align-items:start; }
 .bulk-row textarea { margin:0; }
 .glossary-form { display:flex; flex-wrap:wrap; gap:.5rem; align-items:start; }
@@ -209,7 +215,7 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
   table.print tr { break-inside:avoid; }
 }
 
-/* 이어 읽기, 주석·번역안, 알림 */
+/* 문단 단위 보기, 주석·번역안, 알림 */
 .flow { max-width:42rem; margin:0 auto; }
 .flow h2 { font-size:.95rem; color:var(--muted); margin:1.6rem 0 .2rem; }
 .flow p { margin:.2rem 0; }

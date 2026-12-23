@@ -2,7 +2,7 @@
 import { db, reportLine } from "./data.js";
 import { h, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
-import { canEdit, state, who } from "./state.js";
+import { can, state, who } from "./state.js";
 
 // 인용문: 저자·작품·번호, 원문, 번역(누구의 것인지), 주소.
 export function citation(work, p) {
@@ -29,7 +29,7 @@ export function citeButton(work, p) {
 }
 
 export function reportButton(p) {
-  if (!db || !state.user || !canEdit()) return null;
+  if (!db || !state.user || !can("report")) return null;
   return h("button", {
     type: "button", class: "talk",
     onclick: async () => {

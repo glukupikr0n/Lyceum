@@ -2,7 +2,7 @@
 import { addComment, adoptProposal, db, hideComment, listComments } from "./data.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
-import { canEdit, canReview, state, when } from "./state.js";
+import { can, canEdit, canReview, state, when } from "./state.js";
 
 export const KINDS = { talk: "토론", grammar: "문법 주석", history: "역사 주석", philosophy: "철학 주석", proposal: "번역안" };
 const ORDER = ["grammar", "history", "philosophy", "proposal", "talk"];
@@ -28,7 +28,7 @@ export function talkButton(passage, article) {
     return h("li", {},
       h("div", { class: "meta" }, h("span", { class: "kind" }, KINDS[c.kind]),
         h("strong", {}, c.author?.display_name ?? c.author_name ?? "이름 없음"), h("time", {}, when(c.created_at)),
-        c.kind === "proposal" && state.user && canReview()
+        c.kind === "proposal" && state.user && canReview() && canEdit()
           && h("button", { type: "button", onclick: () => { if (confirm("이 번역안을 현재 번역으로 채택할까요?")) act(() => adoptProposal(c.id, passage.current_revision_id), state.render); } }, "채택"),
         mine && h("button", { type: "button", onclick: () => { if (confirm("이 글을 지울까요?")) act(() => hideComment(c.id)); } }, "삭제")),
       h("p", { class: "body" }, c.body),
@@ -55,7 +55,7 @@ export function talkButton(passage, article) {
       box.replaceChildren(
         h("ul", { class: "recent" }, comments.map(item)),
         comments.length === 0 ? h("p", { class: "empty" }, "아직 주석이나 댓글이 없습니다.") : "",
-        state.user && canEdit() ? form() : h("p", { class: "notes" }, "승인된 사용자만 쓸 수 있습니다."));
+        state.user && can("comment") ? form() : h("p", { class: "notes" }, "댓글 권한이 있는 사용자만 쓸 수 있습니다."));
     } catch (error) {
       alert(explain(error, "불러오지 못했습니다"));
     }

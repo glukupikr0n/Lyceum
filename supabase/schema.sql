@@ -360,15 +360,16 @@ grant all on public.work_info to service_role;
 drop policy if exists public_read on public.work_info;
 create policy public_read on public.work_info for select using (true);
 
--- 작품별 기여자. 이름은 이력에 이미 공개돼 있다. AI 초벌과 숨긴 판은 세지 않는다.
-create or replace view public.work_contributors with (security_invoker = true) as
+-- 작품별 기여자. 이름은 이력에 이미 공개돼 있다. AI 초벌, 숨긴 판, 차단한 사람의 수정은 세지 않는다.
+-- 차단 여부(비공개)를 봐야 해서 만든 사람의 권한으로 읽는다. 내보내는 열은 작품, 이름, 줄 수뿐이다.
+create or replace view public.work_contributors with (security_invoker = false) as
   select p.work_slug as slug,
          coalesce(a.display_name, r.author_name, '이름 없음') as name,
          count(distinct r.passage_id) as lines
     from public.revisions r
     join public.passages p on p.id = r.passage_id
     left join public.profiles a on a.id = r.author_id
-   where not r.is_ai and r.hidden_at is null
+   where not r.is_ai and r.hidden_at is null and a.is_blocked is not true
    group by p.work_slug, r.author_id, coalesce(a.display_name, r.author_name, '이름 없음');
 revoke all on public.work_contributors from anon, authenticated;
 grant select on public.work_contributors to anon, authenticated, service_role;
@@ -423,7 +424,7 @@ begin
     raise exception 'blocked';
   end if;
   -- 승인제: 관리자가 편집자 이상으로 승인한 사람만 저장할 수 있다.
-  if not exists (select 1 from public.profiles where id = uid and (is_admin or role in ('editor', 'reviewer'))) then
+  if not public.can('edit') then
     raise exception 'not_approved';
   end if;
   if coalesce(btrim(p_body), '') = '' then raise exception 'empty'; end if;
@@ -494,11 +495,59 @@ language sql stable security definer set search_path = '' as $$
      and reviewed_at is not null and reviewed_by is distinct from p_user
 $$;
 
+-- 역할별 권한. 관리자는 언제나 모두 할 수 있고, 승인 대기는 읽기만 한다.
+-- 회원 관리, 차단·롤백, 작품 관리, 화면 배치는 관리자 전용이며 여기서 열 수 없다.
+create table if not exists public.role_permissions (
+  role text not null check (role in ('editor', 'reviewer')),
+  perm text not null check (perm in ('edit', 'comment', 'report', 'resource', 'review', 'glossary', 'sections')),
+  primary key (role, perm)
+);
+alter table public.role_permissions enable row level security;
+revoke all on public.role_permissions from anon, authenticated;
+grant all on public.role_permissions to service_role;
+-- 기본값은 처음 한 번만 넣는다. 다시 실행해도 관리자가 끈 권한이 켜지지 않는다.
+alter table public.settings add column if not exists perms_seeded boolean not null default false;
+insert into public.role_permissions (role, perm)
+select d.role, d.perm from (values
+    ('editor', 'edit'), ('editor', 'comment'), ('editor', 'report'), ('editor', 'resource'),
+    ('reviewer', 'edit'), ('reviewer', 'comment'), ('reviewer', 'report'), ('reviewer', 'resource'),
+    ('reviewer', 'review'), ('reviewer', 'glossary'), ('reviewer', 'sections')) as d(role, perm)
+ where not (select perms_seeded from public.settings)
+on conflict do nothing;
+update public.settings set perms_seeded = true where id and not perms_seeded;
+
+create or replace function public.can(p_perm text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles p
+    where p.id = auth.uid() and not p.is_blocked
+      and (p.is_admin or exists (select 1 from public.role_permissions r where r.role = p.role and r.perm = p_perm)))
+$$;
+
+create or replace function public.list_permissions() returns table (role text, perm text)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  return query select r.role, r.perm from public.role_permissions r;
+end $$;
+
+create or replace function public.set_permission(p_role text, p_perm text, p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if p_on then
+    insert into public.role_permissions (role, perm) values (p_role, p_perm) on conflict do nothing;  -- 값은 check가 검사한다
+  else
+    delete from public.role_permissions where role = p_role and perm = p_perm;
+  end if;
+end $$;
+
 create or replace function public.my_status() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked,
                                              'name', display_name, 'since', created_at,
                                              'passed', public.passed_lines(id),
+                                             'perms', (select coalesce(jsonb_agg(r.perm), '[]') from public.role_permissions r
+                                                        where r.role = profiles.role),
                                              'need', (select promote_after from public.settings))
                    from public.profiles where id = auth.uid()),
                   jsonb_build_object('role', 'pending', 'admin', false, 'blocked', false))
@@ -617,8 +666,7 @@ declare
   uid uuid := auth.uid();
   author uuid;
 begin
-  if not exists (select 1 from public.profiles
-                 where id = uid and not is_blocked and (is_admin or role = 'reviewer')) then
+  if not public.can('review') then
     raise exception 'reviewer_required';
   end if;
   -- 단락을 잠가, 검토하는 사이에 다른 수정이 끼어들지 못하게 한다.
@@ -647,7 +695,7 @@ begin
   perform public.ensure_profile();
   perform 1 from public.profiles where id = uid for update;
   if not exists (select 1 from public.profiles where id = uid and not is_blocked) then raise exception 'blocked'; end if;
-  if not exists (select 1 from public.profiles where id = uid and (is_admin or role in ('editor', 'reviewer'))) then
+  if not public.can('comment') then
     raise exception 'not_approved';
   end if;
   if coalesce(btrim(p_body), '') = '' then raise exception 'empty'; end if;
@@ -690,8 +738,7 @@ create or replace function public.save_glossary(
 ) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not exists (select 1 from public.profiles
-                 where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer')) then
+  if not public.can('glossary') then
     raise exception 'reviewer_required';
   end if;
   insert into public.glossary (lang, term, korean, note, avoid, updated_by)
@@ -704,8 +751,7 @@ end $$;
 create or replace function public.delete_glossary(p_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not exists (select 1 from public.profiles
-                 where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer')) then
+  if not public.can('glossary') then
     raise exception 'reviewer_required';
   end if;
   delete from public.glossary where id = p_id;
@@ -807,9 +853,9 @@ declare
   new_id bigint;
   adopter text;
 begin
-  select display_name into adopter from public.profiles
-   where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer');
-  if not found then raise exception 'reviewer_required'; end if;
+  -- 채택은 번역을 바꾸는 일이라 검토와 수정 권한이 모두 있어야 한다.
+  if not (public.can('review') and public.can('edit')) then raise exception 'reviewer_required'; end if;
+  select display_name into adopter from public.profiles where id = auth.uid();
   select c.* into proposal from public.comments c join public.profiles a on a.id = c.author_id
    where c.id = p_id and c.kind = 'proposal' and c.hidden_at is null and not a.is_blocked;
   if not found then raise exception 'no_proposal'; end if;
@@ -865,8 +911,7 @@ language plpgsql security definer set search_path = '' as $$
 declare uid uuid := auth.uid();
 begin
   perform 1 from public.profiles where id = uid for update;
-  if not exists (select 1 from public.profiles
-                 where id = uid and not is_blocked and (is_admin or role in ('editor', 'reviewer'))) then
+  if not public.can('report') then
     raise exception 'not_approved';
   end if;
   if coalesce(btrim(p_reason), '') = '' then raise exception 'empty'; end if;
@@ -1008,8 +1053,7 @@ end $$;
 create or replace function public.save_section(p_work text, p_ref text, p_title text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not exists (select 1 from public.profiles
-                 where id = auth.uid() and not is_blocked and (is_admin or role = 'reviewer')) then
+  if not public.can('sections') then
     raise exception 'reviewer_required';
   end if;
   if coalesce(btrim(p_title), '') = '' then
@@ -1067,7 +1111,7 @@ begin
     'pending', case when me.is_admin then (select count(*) from public.profiles
                  where role = 'pending' and not is_admin and not is_blocked) else 0 end,
     'reports', case when me.is_admin then (select count(*) from public.reports where resolved_at is null) else 0 end,
-    'review', case when me.is_admin or me.role = 'reviewer' then (select count(*) from public.passages p
+    'review', case when public.can('review') then (select count(*) from public.passages p
                  join public.revisions r on r.id = p.current_revision_id
                  where not r.is_ai and r.reviewed_at is null) else 0 end);
 end $$;
@@ -1113,7 +1157,7 @@ begin
   -- 같은 사람의 요청을 줄 세워 횟수 제한이 동시 요청에 뚫리지 않게 한다.
   perform 1 from public.profiles where id = uid for update;
   if exists (select 1 from public.profiles where id = uid and is_blocked) then raise exception 'blocked'; end if;
-  if not exists (select 1 from public.profiles where id = uid and (is_admin or role in ('editor', 'reviewer'))) then
+  if not public.can('resource') then
     raise exception 'not_approved';
   end if;
   return uid;
@@ -1198,6 +1242,11 @@ revoke execute on function public.save_work_cover(text, text) from public, anon;
 grant execute on function public.save_work_cover(text, text) to authenticated;
 revoke execute on function public.passed_lines(uuid) from public, anon, authenticated;
 revoke execute on function public.auto_promote(uuid) from public, anon, authenticated;
+revoke execute on function public.can(text) from public, anon, authenticated;
+revoke execute on function public.list_permissions() from public, anon;
+grant execute on function public.list_permissions() to authenticated;
+revoke execute on function public.set_permission(text, text, boolean) from public, anon;
+grant execute on function public.set_permission(text, text, boolean) to authenticated;
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 revoke execute on function public.my_status() from public, anon;

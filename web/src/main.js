@@ -2,7 +2,7 @@
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·운율 | bulk.js 여러 줄 편집 | comments.js 토론
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
-//   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
+//   flow.js 문단 단위 보기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
 //   layout.js 화면 배치     | layout-editor.js 배치 편집 | menu.js 상단 드롭다운
 //   work.js 작품 개요·표지 | sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
@@ -29,7 +29,7 @@ import { reviewView } from "./review.js";
 import { searchView } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
-import { canEdit, state } from "./state.js";
+import { defaultPerms, state } from "./state.js";
 import { overviewView } from "./work.js";
 import { recentView, workView } from "./views.js";
 
@@ -127,8 +127,8 @@ function banner(text) {
   element.textContent = text ?? "";
 }
 
-function applyStatus({ role, admin, blocked, name = null, since = null, passed = 0, need = 0 }) {
-  Object.assign(state, { role, admin, blocked, name, since, passed, need });
+function applyStatus({ role, admin, blocked, name = null, since = null, passed = 0, need = 0, perms = defaultPerms(role) }) {
+  Object.assign(state, { role, admin, blocked, name, since, passed, need, perms });
   showAdminMenu(admin);
 }
 
@@ -165,7 +165,7 @@ if (db) {
         applyStatus(status);
         renderAuth();
         banner(status.blocked ? "이 계정은 수정이 제한되어 있습니다."
-          : !canEdit() ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
+          : status.role === "pending" && !status.admin ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
         if (state.dirty === 0) render();
         await refreshInbox();
         await refreshBadges();

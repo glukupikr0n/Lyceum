@@ -2,11 +2,11 @@
 import { db, deleteGlossary, listGlossary, saveGlossary } from "./data.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
-import { canReview, state } from "./state.js";
+import { can, state } from "./state.js";
 
 export async function glossaryView() {
   const terms = await listGlossary();
-  const editable = Boolean(db && state.user && canReview());
+  const editable = Boolean(db && state.user && can("glossary"));
   const lang = h("select", { "aria-label": "언어" }, h("option", { value: "grc" }, "그리스어"), h("option", { value: "lat" }, "라틴어"));
   const term = h("input", { placeholder: "원어", required: true, maxlength: 80, "aria-label": "원어" });
   const korean = h("input", { placeholder: "한국어 표기", required: true, maxlength: 80, "aria-label": "한국어 표기" });

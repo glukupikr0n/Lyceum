@@ -7,7 +7,7 @@ import {
 } from "./data.js";
 import { h } from "./dom.js";
 import { explain } from "./messages.js";
-import { canEdit, state, when } from "./state.js";
+import { can, state, when } from "./state.js";
 
 export const STORES = [
   ["교보문고", "https://search.kyobobook.co.kr/search?keyword="],
@@ -66,7 +66,7 @@ function item(r, reload) {
           state.user && (state.admin || c.author_id === state.user.id)
             && h("button", { type: "button", onclick: () => { if (confirm("이 댓글을 지울까요?")) act(() => hideResourceComment(c.id), show); } }, "삭제")),
         h("p", { class: "body" }, c.body)))),
-      state.user && canEdit()
+      state.user && can("resource")
         ? h("form", { onsubmit: (event) => { event.preventDefault(); act(() => addResourceComment(r.id, input.value), show); } },
           input, h("button", { type: "submit" }, "남기기"))
         : h("p", { class: "notes" }, "승인된 사용자만 쓸 수 있습니다."));
@@ -126,7 +126,7 @@ export async function readingView(slug) {
   async function load() {
     const stored = db ? await listResources(slug) : [];
     const rows = stored.length > 0 ? stored : fromFile(list ?? { translations: [], further: [] });
-    const editor = db && state.user && canEdit();
+    const editor = db && state.user && can("resource");
     const ul = (items) => h("ul", { class: "recent" }, items.map((r) => item(r, load)));
     const further = rows.filter((r) => r.kind === "further");
     body.replaceChildren(

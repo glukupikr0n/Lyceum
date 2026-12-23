@@ -1,8 +1,8 @@
 // DB 함수가 돌려주는 오류 이름(supabase/schema.sql의 raise exception) -> 화면 문구.
 const MESSAGES = {
   login_required: "로그인이 필요합니다.",
-  not_approved: "관리자의 승인을 받은 뒤에 수정할 수 있습니다.",
-  reviewer_required: "검토자만 할 수 있습니다.",
+  not_approved: "이 작업을 할 권한이 없습니다. 승인 전이라면 관리자의 승인이 필요합니다.",
+  reviewer_required: "이 작업을 할 권한이 없습니다.",
   not_yours: "지울 수 없는 글입니다.",
   duplicate: "이미 목록에 있는 항목입니다(숨긴 항목일 수 있습니다).",
   no_work: "DB에 없는 작품입니다.",
