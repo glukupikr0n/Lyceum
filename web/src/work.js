@@ -101,7 +101,7 @@ export async function overviewView(slug) {
         db && state.admin && aboutEditor(work, about),
         h("div", { class: "toolbar" },
           link(`#/w/${id}`, "본문 읽기"),
-          place?.slug === slug && link(rowLink(slug, place.ref), `이어 읽기 ${refLabel(place.ref)}`),
+          place?.slug === slug && link(rowLink(slug, place.ref), `이어서 읽기 ${refLabel(place.ref)}`),
           link(`#/read/${id}`, "문단 단위로 읽기"),
           link(`#/reading/${id}`, "국역본·읽을거리")))),
     row && h("section", {}, h("h2", {}, "진행"),

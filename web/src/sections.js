@@ -3,7 +3,7 @@ import { db, listSections, saveSection } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { explain } from "./messages.js";
 import { findRow } from "./reading.js";
-import { canReview, state } from "./state.js";
+import { can, state } from "./state.js";
 
 // 본문 순서대로 [{ref, title, seq}]. 원문에 없는 줄을 가리키는 항목은 뺀다.
 export async function orderedSections(slug, rows) {
@@ -13,7 +13,7 @@ export async function orderedSections(slug, rows) {
 }
 
 export function tocBox(slug, rows, sections) {
-  const editable = Boolean(db && state.user && canReview());
+  const editable = Boolean(db && state.user && can("sections"));
   if (sections.length === 0 && !editable) return null;
   const save = async (ref, title) => {
     try {

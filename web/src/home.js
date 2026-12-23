@@ -1,4 +1,4 @@
-// 첫 화면: 이어 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
+// 첫 화면: 이어서 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
 import { covers, db, listWorks, progress } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
@@ -38,13 +38,13 @@ export async function homeView() {
   const of = new Map(done.map((p) => [p.slug, p]));
   const share = (w) => percent(of.get(w.slug)?.translated, of.get(w.slug)?.total);
 
-  // 이어 읽기: 읽던 자리. 번역할 곳: 읽던 작품, 진행 중인 작품, 아무 작품 순으로 첫 빈 줄.
+  // 이어서 읽기: 읽던 자리. 번역할 곳: 읽던 작품, 진행 중인 작품, 아무 작품 순으로 첫 빈 줄.
   const place = readPlace();
   const reading = place && works.find((w) => w.slug === place.slug);
   const empty = (w) => w && of.get(w.slug)?.first_empty;
   const todo = [reading, ...works.filter((w) => of.get(w.slug)?.translated), ...works].find(empty);
   const quick = [
-    reading && h("span", {}, "이어 읽기: ", h("a", { href: rowLink(place.slug, place.ref) }, `${reading.title_ko} ${refLabel(place.ref)}`)),
+    reading && h("span", {}, "이어서 읽기: ", h("a", { href: rowLink(place.slug, place.ref) }, `${reading.title_ko} ${refLabel(place.ref)}`)),
     todo && (!db || canEdit()) && h("span", {}, "번역할 곳: ", h("a", { href: rowLink(todo.slug, empty(todo)) }, `${todo.title_ko} ${refLabel(empty(todo))}`)),
   ].filter(Boolean);
 

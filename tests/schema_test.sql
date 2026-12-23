@@ -270,6 +270,62 @@ end $$;
 select pg_temp.must_fail('select * from settings', 'permission denied');
 rollback;
 
+-- 역할별 권한
+begin;
+update profiles set role = 'editor', is_admin = false, is_blocked = false;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail('select set_permission(''editor'', ''review'', true)', 'admin_required');
+select pg_temp.must_fail('select * from list_permissions()', 'admin_required');
+select pg_temp.must_fail('select can(''edit'')', 'permission denied');
+select pg_temp.must_fail('select save_glossary(''lat'', ''a'', ''b'', '''')', 'reviewer_required');
+reset role;
+update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select set_permission('editor', 'glossary', true);
+select set_permission('editor', 'comment', false);
+select pg_temp.must_fail('select set_permission(''pending'', ''edit'', true)', 'check');
+select pg_temp.must_fail('select set_permission(''editor'', ''admin'', true)', 'check');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select save_glossary('lat', 'a', 'b', '');
+select pg_temp.must_fail('select add_comment(1, ''x'', ''note'', '''')', 'not_approved');
+do $$ begin assert my_status() -> 'perms' ? 'glossary' and not my_status() -> 'perms' ? 'comment'; end $$;
+reset role;
+-- 차단한 사람은 기여자 목록에서 빠진다.
+update revisions set is_ai = false, author_id = '00000000-0000-0000-0000-00000000000b' where id = (select max(id) from revisions);
+update profiles set is_blocked = true where id = '00000000-0000-0000-0000-00000000000b';
+set local role anon;
+do $$ begin assert not exists (select 1 from work_contributors where name = '을'); end $$;
+rollback;
+
+-- 탈퇴
+begin;
+update profiles set role = 'editor', is_admin = (id = '00000000-0000-0000-0000-00000000000a'), is_blocked = false;
+update revisions set is_ai = false, author_id = '00000000-0000-0000-0000-00000000000b', author_name = '을' where id = (select max(id) from revisions);
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select delete_account()', 'last_admin');
+reset role;
+update profiles set is_blocked = true where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail('select delete_account()', 'blocked');
+reset role;
+update profiles set is_blocked = false where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
+select delete_account();
+select pg_temp.must_fail('select ensure_profile()', 'google_required');
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000b');
+  assert (select display_name = '탈퇴한 사용자' and role = 'pending' from profiles where id = '00000000-0000-0000-0000-00000000000b');
+  assert (select author_name is null from revisions where id = (select max(id) from revisions));
+end $$;
+set local role anon;
+select pg_temp.must_fail('select delete_account()', 'permission denied');
+rollback;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace

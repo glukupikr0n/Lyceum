@@ -26,13 +26,13 @@
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff2") format("woff2"); }
 @font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2"); }
-:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
+:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --mark:#2e6b30; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
 /* 위 기본값이 세피아. 라이트와 다크는 오른쪽 위 버튼(theme.js). 스크립트 전에는 기기 설정을 따른다. */
 :root[data-theme="light"] { --bg:#fff; --fg:#1b1b1b; --muted:#5f6368; --line:#e1e3e6; --accent:#7a2e1d; --card:#f7f8f9; color-scheme:light; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="sepia"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
+  :root:not([data-theme="light"]):not([data-theme="sepia"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --mark:#8fce8f; --card:#201d19; color-scheme:dark; }
 }
-:root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
+:root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --mark:#8fce8f; --card:#201d19; color-scheme:dark; }
 * { box-sizing: border-box; }
 /* 보기 설정(prefs.js). 세리프가 기본값이다. */
 :root[data-font="sans"] { --serif:"Lykeion Greek Sans","KoPubWorld Dotum",sans-serif; }
@@ -42,7 +42,8 @@
 body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(--bg); color:var(--fg); font:16px/var(--leading, 1.75) var(--serif); }
 a { color:var(--accent); }
 header { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding:.8rem 1.2rem; border-bottom:1px solid var(--line); }
-header nav { display:flex; gap:1rem; flex:1; }
+header nav { display:flex; gap:1rem; flex:1; min-width:0; overflow-x:auto; }
+header nav a { white-space:nowrap; }
 .brand { font-size:1.3rem; font-weight:700; text-decoration:none; font-variant:small-caps; letter-spacing:.05em; }
 #auth { display:flex; gap:.6rem; align-items:center; }
 #auth:empty { display:none; }
@@ -168,6 +169,8 @@ main .links { margin:.3rem 0 0; }
 .toolbar, .jump { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 .toolbar { margin:.5rem 0; }
 .jump input { width:14rem; margin:0; padding:.2rem .5rem; }
+.jump.search input { flex:1; width:auto; max-width:32rem; min-width:0; }
+.toast { position:fixed; left:50%; bottom:1.5rem; transform:translateX(-50%); z-index:50; margin:0; padding:.4rem 1rem; background:var(--fg); color:var(--bg); border-radius:2rem; font-size:.85rem; white-space:nowrap; }
 /* 도구 줄과 펼친 메뉴의 링크는 옆의 단추와 같은 모양으로 둔다. 글 속의 링크만 밑줄 링크다. */
 .toolbar > a { display:inline-flex; align-items:center; font-size:.82rem; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:.3rem; padding:.2rem .7rem; text-decoration:none; }
 .dropdown > div > a { color:var(--fg); }
@@ -185,6 +188,12 @@ button[aria-pressed="true"] { background:var(--line); font-weight:700; }
 .meter rt { font-size:.75em; color:var(--accent); }
 .meter .foot { opacity:.55; padding:0 .15rem; }
 article.target { background:var(--card); box-shadow:inset 3px 0 0 var(--accent); }
+/* 이어서 읽기 등으로 찾아온 줄의 번호 */
+article.target .ref { color:var(--mark); font-weight:700; opacity:1; }
+table.perms { border-collapse:collapse; }
+table.perms th, table.perms td { border-top:1px solid var(--line); padding:.3rem .8rem; text-align:center; }
+table.perms tbody th { text-align:left; font-weight:400; }
+table.perms input { width:auto; display:inline; margin:0; }
 .bulk-row { display:grid; grid-template-columns:4.5rem 1fr 1fr; gap:1rem; border-top:1px solid var(--line); padding:.3rem 0; align-items:start; }
 .bulk-row textarea { margin:0; }
 .glossary-form { display:flex; flex-wrap:wrap; gap:.5rem; align-items:start; }
@@ -209,7 +218,7 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
   table.print tr { break-inside:avoid; }
 }
 
-/* 이어 읽기, 주석·번역안, 알림 */
+/* 문단 단위 보기, 주석·번역안, 알림 */
 .flow { max-width:42rem; margin:0 auto; }
 .flow h2 { font-size:.95rem; color:var(--muted); margin:1.6rem 0 .2rem; }
 .flow p { margin:.2rem 0; }

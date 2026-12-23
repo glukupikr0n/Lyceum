@@ -4,6 +4,14 @@ export const refLabel = (ref) => ref.replace(/#1$/, "").replace("#", "·");
 // 작품의 한 줄로 가는 주소.
 export const rowLink = (slug, ref) => `#/w/${encodeURIComponent(slug)}/at/${encodeURIComponent(ref)}`;
 
+// 잠깐 보였다 사라지는 알림. 화면을 다시 그려도 남도록 본문 밖에 붙인다.
+export function toast(text) {
+  document.querySelector(".toast")?.remove();
+  const element = h("p", { class: "toast", role: "status" }, text);
+  document.body.append(element);
+  setTimeout(() => element.remove(), 2000);
+}
+
 // 화면 요소를 만드는 유일한 도구: h(태그, 속성, ...자식).
 // 문자열 자식은 글자로만 들어간다. 스크립트 주입을 막기 위해 innerHTML은 어디에서도 쓰지 않는다.
 export function h(tag, props = {}, ...children) {

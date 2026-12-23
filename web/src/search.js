@@ -26,7 +26,7 @@ export async function searchView(query) {
   const input = h("input", { placeholder: "그리스어·라틴어(악센트 없이 가능) 또는 한국어", "aria-label": "검색어", maxlength: 100 });
   input.value = query;
   const form = h("form", {
-    class: "jump",
+    class: "jump search",
     onsubmit: (event) => {
       event.preventDefault();
       location.hash = `#/search/${encodeURIComponent(input.value.trim())}`;

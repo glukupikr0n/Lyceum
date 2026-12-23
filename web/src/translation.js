@@ -40,7 +40,8 @@ export function translationView(passage, refresh) {
         rev?.reviewed_at && h("span", {}, `검토: ${rev.reviewer?.display_name ?? rev.reviewer_name ?? "이름 없음"}`),
         // 로그인 전에는 로그인으로 안내하고, 승인 전 계정에는 버튼을 숨긴다.
         db && (!state.user || canEdit()) &&
-          h("button", { onclick: () => (state.user ? edit() : login()) }, rev ? "수정" : "번역하기"),
+          h("button", { onclick: () => (state.user ? edit()
+            : confirm("번역하려면 Google로 로그인한 뒤 관리자의 승인을 받아야 합니다. 로그인할까요?") && login()) }, rev ? "수정" : "번역하기"),
         db && rev && reviewButton(rev),
         db && h("button", { onclick: showHistory }, "이력")),
     );

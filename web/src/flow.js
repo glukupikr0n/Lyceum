@@ -1,4 +1,4 @@
-// 이어 읽기: 번역문을 절(17a …)이나 장 단위의 문단으로 이어 보여 준다. 고치는 화면이 아니다.
+// 문단 단위 보기: 번역문을 절(17a …)이나 장 단위의 문단으로 이어 보여 준다. 고치는 화면이 아니다.
 import { allRows } from "./data.js";
 import { h, rowLink } from "./dom.js";
 import { orderedSections } from "./sections.js";
