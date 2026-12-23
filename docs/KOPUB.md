@@ -10,7 +10,7 @@
 위 안내 페이지의 연락처로 문의합니다. 정해진 신청 양식은 확인하지 못했습니다. 문의 글 초안:
 
 > 안녕하십니까. 비영리 고전 번역 웹사이트를 운영하려 합니다.
-> - 사이트: https://glukupikr0n.github.io/Lyceum/
+> - 사이트: https://orthophlox.github.io/Lyceum/
 > - 내용: 그리스어·라틴어 원전의 한국어 번역을 함께 다듬는 공개 사이트 (광고·유료 서비스 없음)
 > - 사용 서체: KoPubWorld 바탕체·돋움체 Medium, Bold (WOFF2, 수정·서브셋 없이 그대로)
 > - 사용 방식: 사이트 서버에 글꼴 파일을 두고 CSS @font-face로 불러옵니다.
