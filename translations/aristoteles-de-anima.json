@@ -1,0 +1,639 @@
+{
+ "slug": "aristoteles-de-anima",
+ "title": "Περὶ ψυχῆς",
+ "license": "CC BY-SA 4.0",
+ "passages": [
+  {
+   "ref": "402a#1",
+   "current": 14,
+   "revisions": [
+    {
+     "id": 14,
+     "parent_id": null,
+     "body": "아름답고 귀중한 것들에 관한 앎은 어떤 앎이 다른 앎보다 정확성에서, 또는 더 훌륭하고 놀라운 것들을 다룬다는 점에서 더 뛰어나다고 우리는 생각한다. 이 두 가지 이유에서 혼에 관한 탐구를 마땅히 가장 중요한 탐구들 가운데 두어야 할 것이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:13.600693+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a#2",
+   "current": 15,
+   "revisions": [
+    {
+     "id": 15,
+     "parent_id": null,
+     "body": "혼에 관한 앎은 진리 전반에 크게 기여하며, 특히 자연에 관한 앎에 크게 기여한다고 여겨진다.",
+     "notes": "‘자연’(φύσις).",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:13.854533+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a5#1",
+   "current": 16,
+   "revisions": [
+    {
+     "id": 16,
+     "parent_id": null,
+     "body": "혼은 동물들의 어떤 원리와도 같다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:14.059145+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a5#2",
+   "current": 17,
+   "revisions": [
+    {
+     "id": 17,
+     "parent_id": null,
+     "body": "우리는 혼의 본성과 실체를 고찰하고 알려고 하며, 이어서 혼과 관련해 일어나는 일들도 알아보려 한다.",
+     "notes": "‘실체’(οὐσία).",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:14.780637+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a5#3",
+   "current": 18,
+   "revisions": [
+    {
+     "id": 18,
+     "parent_id": null,
+     "body": "그 가운데 어떤 것들은 혼에 고유한 겪음으로 여겨지고, 어떤 것들은 혼 때문에 동물들에게도 있다고 여겨진다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:14.975969+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a5#4",
+   "current": 19,
+   "revisions": [
+    {
+     "id": 19,
+     "parent_id": null,
+     "body": "그러나 어떤 방식으로 보아도 혼에 관해 확실한 판단을 얻기는 가장 어려운 일들 가운데 하나다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:15.670007+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a10#1",
+   "current": 20,
+   "revisions": [
+    {
+     "id": 20,
+     "parent_id": null,
+     "body": "이 탐구의 문제가 다른 많은 탐구와도 공통된 것, 곧 실체와 ‘무엇인가’에 관한 것이므로, 실체를 알고자 하는 모든 대상에 하나의 방법을 적용할 수 있으리라고 누군가는 생각할 수도 있다. 마치 부수적으로 귀속되는 고유한 속성들을 증명하는 데에도 하나의 방법이 있는 것처럼 말이다. 그렇다면 마땅히 이 방법을 찾아야 할 것이다.",
+     "notes": "‘무엇인가’는 τί ἐστι를 옮긴 말이다.",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:16.360809+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a15#1",
+   "current": 21,
+   "revisions": [
+    {
+     "id": 21,
+     "parent_id": null,
+     "body": "그러나 ‘무엇인가’를 탐구하는 데 하나의 공통된 방법이 없다면, 이 문제를 다루는 일은 더욱 어려워진다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:16.57177+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a15#2",
+   "current": 22,
+   "revisions": [
+    {
+     "id": 22,
+     "parent_id": null,
+     "body": "각각의 경우에 어떤 방법을 써야 하는지 알아내야 하기 때문이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:16.785017+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a15#3",
+   "current": 23,
+   "revisions": [
+    {
+     "id": 23,
+     "parent_id": null,
+     "body": "그것이 증명인지, 분할인지, 아니면 다른 어떤 방법인지 분명해진다 해도, 무엇을 바탕으로 탐구해야 하는지를 두고 여전히 많은 난점과 오류가 생긴다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:16.975878+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a20#1",
+   "current": 24,
+   "revisions": [
+    {
+     "id": 24,
+     "parent_id": null,
+     "body": "수와 평면의 원리들이 서로 다르듯, 원리들도 대상에 따라 서로 다르기 때문이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:17.192106+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a20#2",
+   "current": 25,
+   "revisions": [
+    {
+     "id": 25,
+     "parent_id": null,
+     "body": "우선 혼이 어떤 범주에 속하는지, 또 무엇인지를 구분해야 할 것이다. 곧 이것이 개별자이자 실체인지, 아니면 질이나 양인지, 또는 구분된 다른 범주들 가운데 하나인지 살펴야 한다. 더 나아가 가능태로 있는 것들에 속하는지, 아니면 오히려 어떤 현실태인지를 살펴야 한다.",
+     "notes": "‘가능태’(δύναμις), ‘현실태’(ἐντελέχεια).",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:17.405988+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402a25#1",
+   "current": 26,
+   "revisions": [
+    {
+     "id": 26,
+     "parent_id": null,
+     "body": "이 차이는 결코 작지 않기 때문이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:17.613441+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b#1",
+   "current": 27,
+   "revisions": [
+    {
+     "id": 27,
+     "parent_id": null,
+     "body": "또 혼이 나뉠 수 있는지 나뉠 수 없는지, 모든 혼이 같은 형상인지 아닌지도 살펴야 한다. 같은 형상이 아니라면 종에서 다른지 속에서 다른지도 살펴야 한다.",
+     "notes": "원문의 ‘ἄποσα φυχὴ’는 문맥에 따라 ‘ἅπασα ψυχή’(모든 혼)로 고쳐 읽어 옮겼다.",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:17.81782+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b#2",
+   "current": 28,
+   "revisions": [
+    {
+     "id": 28,
+     "parent_id": null,
+     "body": "지금 혼에 관해 말하고 탐구하는 이들은 인간의 혼만 살펴보는 듯하다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:18.019694+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b5#1",
+   "current": 29,
+   "revisions": [
+    {
+     "id": 29,
+     "parent_id": null,
+     "body": "혼의 정의가 동물의 정의처럼 하나인지, 아니면 말·개·인간·신의 경우처럼 각각 다른지 놓치지 않도록 주의해야 한다. 보편적인 동물은 아무것도 아니거나, 아니면 개별자들보다 나중에 오는 것이기 때문이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:18.730414+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b5#2",
+   "current": 30,
+   "revisions": [
+    {
+     "id": 30,
+     "parent_id": null,
+     "body": "다른 어떤 공통된 것이 술어로 쓰이는 경우에도 마찬가지다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:18.929579+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b5#3",
+   "current": 31,
+   "revisions": [
+    {
+     "id": 31,
+     "parent_id": null,
+     "body": "또 혼이 여럿이 아니라 부분들로 이루어져 있다면, 먼저 혼 전체를 탐구해야 하는지 아니면 그 부분들을 탐구해야 하는지도 문제다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:19.137717+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b10#1",
+   "current": 32,
+   "revisions": [
+    {
+     "id": 32,
+     "parent_id": null,
+     "body": "이 부분들 가운데 어떤 것들이 본성상 서로 다른지 구분하는 일도 어렵다. 또한 부분들을 먼저 탐구해야 하는지, 아니면 그 기능들을 먼저 탐구해야 하는지도 어렵다. 이를테면 생각하기를 지성보다 먼저 탐구해야 하는지, 감각하기를 감각 능력보다 먼저 탐구해야 하는지 하는 문제다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:19.346312+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b10#2",
+   "current": 33,
+   "revisions": [
+    {
+     "id": 33,
+     "parent_id": null,
+     "body": "다른 경우들도 마찬가지다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:19.545404+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b10#3",
+   "current": 34,
+   "revisions": [
+    {
+     "id": 34,
+     "parent_id": null,
+     "body": "기능들을 먼저 탐구해야 한다면, 다시 누군가는 난점을 제기할 것이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:19.740443+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b15#1",
+   "current": 35,
+   "revisions": [
+    {
+     "id": 35,
+     "parent_id": null,
+     "body": "감각 능력보다 감각 대상을, 지성보다 지성 대상을 먼저 탐구해야 하는지 하는 문제다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:19.968374+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b15#2",
+   "current": 36,
+   "revisions": [
+    {
+     "id": 36,
+     "parent_id": null,
+     "body": "‘무엇인가’를 아는 일은 실체들에 부수되는 속성들의 원인을 고찰하는 데 유용할 뿐 아니라, 그 반대도 마찬가지인 듯하다. 부수되는 속성들도 ‘무엇인가’를 아는 데 크게 기여하기 때문이다. 이를테면 수학에서 곧은 것과 굽은 것, 또는 선과 평면이 무엇인지 아는 것은 삼각형의 각들이 몇 개의 직각과 같은지 알아보는 데 유용하다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:20.603301+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b20#1",
+   "current": 37,
+   "revisions": [
+    {
+     "id": 37,
+     "parent_id": null,
+     "body": "부수되는 속성들에 관해, 나타나는 바에 따라 모두 또는 대부분을 설명할 수 있게 되면, 그때 실체에 관해서도 가장 잘 말할 수 있을 것이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:20.808824+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "402b20#2",
+   "current": 38,
+   "revisions": [
+    {
+     "id": 38,
+     "parent_id": null,
+     "body": "모든 증명의 출발점은 ‘무엇인가’이기 때문이다. 그러므로 정의들이 부수되는 속성들을 알게 해 주지 못하고, 그 속성들을 추측하기조차 쉽지 않다면, 그런 정의들은 모두 변증술적으로 공허하게 제시되었다는 점이 분명하다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:21.009498+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "403a#1",
+   "current": 39,
+   "revisions": [
+    {
+     "id": 39,
+     "parent_id": null,
+     "body": "혼의 겪음들도 난점을 안고 있다. 그것들이 모두 혼을 지닌 존재와 혼에 공통된 것인지, 아니면 혼 자체에 고유한 것도 있는지 하는 문제다.",
+     "notes": "‘혼을 지닌 존재’는 τοῦ ἔχοντος를 옮긴 말이다.",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:21.207695+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "403a#2",
+   "current": 40,
+   "revisions": [
+    {
+     "id": 40,
+     "parent_id": null,
+     "body": "이 점을 알아내는 일은 반드시 필요하지만 쉽지는 않다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:21.410744+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "403a#3",
+   "current": 41,
+   "revisions": [
+    {
+     "id": 41,
+     "parent_id": null,
+     "body": "분노하기, 용기를 내기, 욕망하기, 일반적으로 감각하기처럼, 대부분의 경우 혼은 몸 없이 겪거나 행하는 일이 전혀 없어 보인다. 그 가운데 혼에 가장 고유한 것은 생각하기인 듯하다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:21.615151+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "403a5#1",
+   "current": 42,
+   "revisions": [
+    {
+     "id": 42,
+     "parent_id": null,
+     "body": "그러나 생각하기도 어떤 표상 작용이거나 표상 작용 없이는 일어나지 않는다면, 이것 역시 몸 없이 있을 수 없을 것이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:22.345195+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  },
+  {
+   "ref": "403a5#2",
+   "current": 43,
+   "revisions": [
+    {
+     "id": 43,
+     "parent_id": null,
+     "body": "그러므로 혼의 기능이나 겪음 가운데 혼에 고유한 것이 있다면, 혼은 분리될 수도 있을 것이다.",
+     "notes": "",
+     "comment": "",
+     "author_id": null,
+     "is_ai": true,
+     "ai_model": "gpt-6-luna",
+     "restored_from": null,
+     "created_at": "2026-12-23T08:25:22.559035+00:00",
+     "reviewed_at": null,
+     "author": null,
+     "reviewer": null
+    }
+   ]
+  }
+ ],
+ "resources": [],
+ "sections": []
+}
