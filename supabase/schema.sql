@@ -20,6 +20,9 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- 탈퇴: Authentication에서 계정(이메일 포함)을 지워도 번역 이력은 남아야 하므로 auth.users를 참조하지 않는다.
+alter table public.profiles drop constraint if exists profiles_id_fkey;
+
 create table if not exists public.works (
   slug text primary key,
   urn text not null,
@@ -119,6 +122,40 @@ create table if not exists public.reports (
 );
 create index if not exists reports_reporter on public.reports (reporter_id, created_at);
 
+-- 국역본과 읽을거리. added_by가 null이면 저장소(data/reading/)에서 온 기본 항목. 지우면 숨긴다.
+create table if not exists public.resources (
+  id bigint generated always as identity primary key,
+  work_slug text not null references public.works (slug) on delete cascade,
+  kind text not null check (kind in ('translation', 'further')),
+  grp text not null default '' check (grp in ('', '주석서', '고전적 연구', '최근 연구', '기타')),
+  title text not null check (length(title) between 1 and 500),
+  author text not null default '' check (length(author) <= 200),
+  publisher text not null default '' check (length(publisher) <= 200),
+  year text not null default '' check (year ~ '^([0-9]{4})?$'),
+  isbn text not null default '' check (isbn ~ '^((97[89])?[0-9]{9}[0-9X])?$'),
+  note text not null default '' check (length(note) <= 500),
+  -- https 주소만. javascript: 같은 주소가 화면의 링크가 되지 않게 한다.
+  url text not null default '' check (url = '' or (url ~ '^https://[^[:space:]]+$' and length(url) <= 500)),
+  added_by uuid references public.profiles (id),
+  created_at timestamptz not null default now(),
+  hidden_at timestamptz,
+  hidden_by uuid references public.profiles (id),
+  unique (work_slug, kind, title, author, year)
+);
+create index if not exists resources_adder on public.resources (added_by, created_at);
+
+create table if not exists public.resource_comments (
+  id bigint generated always as identity primary key,
+  resource_id bigint not null references public.resources (id) on delete cascade,
+  author_id uuid not null references public.profiles (id),
+  body text not null check (length(body) between 1 and 2000),
+  created_at timestamptz not null default now(),
+  hidden_at timestamptz,
+  hidden_by uuid references public.profiles (id)
+);
+create index if not exists resource_comments_resource on public.resource_comments (resource_id, id);
+create index if not exists resource_comments_author on public.resource_comments (author_id, created_at);
+
 -- 구글로 로그인한 계정만 프로필(=수정 권한)을 얻는다. 화면이 아니라 DB에서 강제한다.
 -- 이름은 사용자가 바꿀 수 있는 user_metadata가 아니라 구글이 준 identity_data에서 가져온다.
 drop trigger if exists on_auth_user_created on auth.users;
@@ -147,6 +184,15 @@ alter table public.glossary enable row level security;
 alter table public.reports enable row level security;
 revoke all on public.reports from anon, authenticated;
 grant all on public.reports to service_role;
+alter table public.resources enable row level security;
+alter table public.resource_comments enable row level security;
+revoke all on public.resources, public.resource_comments from anon, authenticated;
+grant select on public.resources, public.resource_comments to anon, authenticated;
+grant all on public.resources, public.resource_comments to service_role;
+drop policy if exists public_read on public.resources;
+create policy public_read on public.resources for select using (hidden_at is null);
+drop policy if exists public_read on public.resource_comments;
+create policy public_read on public.resource_comments for select using (hidden_at is null);
 
 revoke all on public.profiles, public.works, public.passages, public.revisions from anon, authenticated;
 grant select on public.works, public.passages, public.revisions to anon, authenticated;
@@ -188,7 +234,9 @@ end $$;
 drop policy if exists public_read on public.profiles;
 create policy public_read on public.profiles for select using (
   exists (select 1 from public.revisions r where r.author_id = profiles.id or r.reviewed_by = profiles.id)
-  or exists (select 1 from public.comments c where c.author_id = profiles.id));
+  or exists (select 1 from public.comments c where c.author_id = profiles.id)
+  or exists (select 1 from public.resources s where s.added_by = profiles.id)
+  or exists (select 1 from public.resource_comments rc where rc.author_id = profiles.id));
 
 -- 사용자 수정. p_base는 편집을 시작할 때 보던 판. 그 사이 남이 고쳤으면 거절한다.
 create or replace function public.save_translation(
@@ -403,6 +451,7 @@ declare
   cleared int := 0;
   review jsonb := '[]';
   talk int;
+  added int;
   terms jsonb;
 begin
   if not public.is_admin() then raise exception 'admin_required'; end if;
@@ -410,10 +459,14 @@ begin
     raise exception 'cannot_rollback_admin';
   end if;
   if not exists (select 1 from public.profiles where id = p_user) then raise exception 'no_user'; end if;
-  select count(*) into talk from public.comments where author_id = p_user and hidden_at is null;
+  select (select count(*) from public.comments where author_id = p_user and hidden_at is null)
+       + (select count(*) from public.resource_comments where author_id = p_user and hidden_at is null) into talk;
+  select count(*) into added from public.resources where added_by = p_user and hidden_at is null;
   select coalesce(jsonb_agg(term order by term), '[]') into terms from public.glossary where updated_by = p_user;
   if not p_dry_run then
     update public.comments set hidden_at = now(), hidden_by = auth.uid() where author_id = p_user and hidden_at is null;
+    update public.resource_comments set hidden_at = now(), hidden_by = auth.uid() where author_id = p_user and hidden_at is null;
+    update public.resources set hidden_at = now(), hidden_by = auth.uid() where added_by = p_user and hidden_at is null;
     update public.profiles set is_blocked = true, role = 'pending' where id = p_user;
     update public.revisions set reviewed_by = null, reviewed_at = null where reviewed_by = p_user;
   end if;
@@ -464,7 +517,7 @@ begin
     end if;
   end loop;
   return jsonb_build_object('restored', restored, 'cleared', cleared, 'review', review,
-                            'comments', talk, 'glossary', terms);
+                            'comments', talk, 'resources', added, 'glossary', terms);
 end $$;
 
 -- 번역안 채택: 검토자·관리자. 새 판의 작성자는 번역안을 낸 사람이다(차단하면 함께 롤백된다).
@@ -549,10 +602,21 @@ language sql stable security invoker set search_path = '' as $$
     select 'adopted', r.passage_id, r.author_id, left(r.body, 200), r.created_at
       from public.revisions r where r.author_id = auth.uid() and r.comment like '번역안 채택 (%'
   )
-  select e.kind, p.work_slug, p.ref, a.display_name, e.body, e.at
-    from events e join public.passages p on p.id = e.passage_id
-    join public.profiles a on a.id = e.author_id
-   order by e.at desc limit 100
+  select * from (
+    select e.kind, p.work_slug, p.ref, a.display_name, e.body, e.at
+      from events e join public.passages p on p.id = e.passage_id
+      join public.profiles a on a.id = e.author_id
+    union all
+    -- 내가 추가했거나 댓글을 단 읽을거리에 남이 단 댓글. 줄이 없으므로 ref는 비운다.
+    select 'resource', s.work_slug, '', a.display_name, left(rc.body, 200), rc.created_at
+      from public.resource_comments rc
+      join public.resources s on s.id = rc.resource_id
+      join public.profiles a on a.id = rc.author_id
+     where rc.author_id <> auth.uid() and rc.hidden_at is null and s.hidden_at is null
+       and (s.added_by = auth.uid() or exists (select 1 from public.resource_comments m
+             where m.resource_id = s.id and m.author_id = auth.uid()))
+  ) as feed(kind, work_slug, ref, actor, body, at)
+  order by feed.at desc limit 100
 $$;
 
 -- 백업 복원 (pipeline/restore.py, service_role 전용). 번역이 없는 줄에만 넣는다.
@@ -573,6 +637,84 @@ begin
   returning id into new_id;
   update public.passages set current_revision_id = new_id where id = target.id;
   return true;
+end $$;
+
+-- 읽을거리 추가와 댓글: 승인된 사람만. 횟수 제한은 각각 10분에 10건, 20건.
+create or replace function public.require_editor() returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  -- 같은 사람의 요청을 줄 세워 횟수 제한이 동시 요청에 뚫리지 않게 한다.
+  perform 1 from public.profiles where id = uid for update;
+  if exists (select 1 from public.profiles where id = uid and is_blocked) then raise exception 'blocked'; end if;
+  if not exists (select 1 from public.profiles where id = uid and (is_admin or role in ('editor', 'reviewer'))) then
+    raise exception 'not_approved';
+  end if;
+  return uid;
+end $$;
+
+create or replace function public.add_resource(
+  p_work text, p_kind text, p_grp text, p_title text, p_author text, p_publisher text,
+  p_year text, p_isbn text, p_note text, p_url text
+) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := public.require_editor();
+  new_id bigint;
+begin
+  if coalesce(btrim(p_title), '') = '' then raise exception 'empty'; end if;
+  if (select count(*) from public.resources where added_by = uid and created_at > now() - interval '10 minutes') >= 10 then
+    raise exception 'rate_limited';
+  end if;
+  if not exists (select 1 from public.works where slug = p_work) then raise exception 'no_work'; end if;
+  insert into public.resources (work_slug, kind, grp, title, author, publisher, year, isbn, note, url, added_by)
+  values (p_work, p_kind,
+          case when p_kind = 'further' then coalesce(nullif(p_grp, ''), '기타') else '' end,
+          btrim(p_title), coalesce(btrim(p_author), ''), coalesce(btrim(p_publisher), ''), coalesce(btrim(p_year), ''),
+          upper(regexp_replace(coalesce(p_isbn, ''), '[- ]', '', 'g')), coalesce(btrim(p_note), ''),
+          coalesce(btrim(p_url), ''), uid)
+  returning id into new_id;
+  return new_id;
+exception when unique_violation then raise exception 'duplicate';
+end $$;
+
+create or replace function public.add_resource_comment(p_resource bigint, p_body text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := public.require_editor();
+  new_id bigint;
+begin
+  if coalesce(btrim(p_body), '') = '' then raise exception 'empty'; end if;
+  if length(p_body) > 2000 then raise exception 'too_long'; end if;
+  if (select count(*) from public.resource_comments where author_id = uid and created_at > now() - interval '10 minutes') >= 20 then
+    raise exception 'rate_limited';
+  end if;
+  if not exists (select 1 from public.resources where id = p_resource and hidden_at is null) then raise exception 'no_resource'; end if;
+  insert into public.resource_comments (resource_id, author_id, body) values (p_resource, uid, p_body) returning id into new_id;
+  return new_id;
+end $$;
+
+-- 숨기기: 올린 사람 또는 관리자. 기본 항목(added_by null)은 관리자만.
+create or replace function public.hide_resource(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.resources set hidden_at = now(), hidden_by = auth.uid()
+   where id = p_id and hidden_at is null
+     and (public.is_admin() or (added_by = auth.uid()
+          and exists (select 1 from public.profiles where id = auth.uid() and not is_blocked)));
+  if not found then raise exception 'not_yours'; end if;
+end $$;
+
+create or replace function public.hide_resource_comment(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.resource_comments set hidden_at = now(), hidden_by = auth.uid()
+   where id = p_id and hidden_at is null
+     and (public.is_admin() or (author_id = auth.uid()
+          and exists (select 1 from public.profiles where id = auth.uid() and not is_blocked)));
+  if not found then raise exception 'not_yours'; end if;
 end $$;
 
 -- ---------- 실행 권한: 함수마다 누가 부를 수 있는지 여기에 모두 적는다 ----------
@@ -608,6 +750,16 @@ revoke execute on function public.resolve_report(bigint) from public, anon;
 grant execute on function public.resolve_report(bigint) to authenticated;
 revoke execute on function public.my_activity() from public, anon;
 grant execute on function public.my_activity() to authenticated;
+-- require_editor는 다른 함수 안에서만 쓴다.
+revoke execute on function public.require_editor() from public, anon, authenticated;
+revoke execute on function public.add_resource(text, text, text, text, text, text, text, text, text, text) from public, anon;
+grant execute on function public.add_resource(text, text, text, text, text, text, text, text, text, text) to authenticated;
+revoke execute on function public.add_resource_comment(bigint, text) from public, anon;
+grant execute on function public.add_resource_comment(bigint, text) to authenticated;
+revoke execute on function public.hide_resource(bigint) from public, anon;
+grant execute on function public.hide_resource(bigint) to authenticated;
+revoke execute on function public.hide_resource_comment(bigint) from public, anon;
+grant execute on function public.hide_resource_comment(bigint) to authenticated;
 revoke execute on function public.restore_line(text, text, text, text, boolean, text) from public, anon, authenticated;
 grant execute on function public.restore_line(text, text, text, text, boolean, text) to service_role;
 revoke execute on function public.hide_comment(bigint) from public, anon;

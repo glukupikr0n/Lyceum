@@ -101,7 +101,7 @@ button[aria-pressed="true"] { background:var(--line); font-weight:700; }
 .side { display:flex; flex-direction:column; align-items:flex-start; gap:.1rem; }
 .side .ref { text-decoration:none; }
 .talk { font-size:.72rem; padding:0 .4rem; }
-@media (hover:hover) { .talk:not(.has) { opacity:0; } article:hover .talk, article:focus-within .talk { opacity:1; } }
+@media (hover:hover) { article .talk:not(.has) { opacity:0; } article:hover .talk, article:focus-within .talk { opacity:1; } }  /* 본문 줄에서만 숨긴다 */
 .comments, .english { grid-column:2 / -1; }
 .comments { border-left:3px solid var(--line); padding-left:.8rem; }
 .english { display:none; margin:0; color:var(--muted); font-size:.9rem; border-left:3px solid var(--line); padding-left:.8rem; }
@@ -146,3 +146,8 @@ table.list td, table.print td { border-top:1px solid var(--line); padding:.3rem 
 .comments select { margin-bottom:.4rem; }
 .count { font-size:.75rem; margin-left:.2rem; }
 [hidden] { display:none !important; }  /* input의 display:block이 hidden을 덮지 않게 */
+
+/* 읽을거리 추가 양식 */
+form.add { display:grid; gap:.4rem; max-width:34rem; margin:.6rem 0; }
+form.add button { justify-self:start; }
+details { margin:.6rem 0; }

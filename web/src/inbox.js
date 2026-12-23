@@ -28,7 +28,9 @@ export async function inboxView() {
     events.length === 0 && h("p", {}, "아직 알림이 없습니다. 고치거나 글을 남긴 줄에 다른 사람이 손대면 여기에 보입니다."),
     h("ul", { class: "recent" }, events.map((e) => h("li", {},
       h("div", { class: "meta" }, fresh.has(e) && h("strong", {}, "새 알림"),
-        h("a", { href: rowLink(e.work_slug, e.ref) }, e.ref),
-        h("span", {}, e.kind === "adopted" ? "내 번역안이 채택됐습니다" : `${e.actor}님의 ${e.kind === "revision" ? "수정" : KINDS[e.kind]}`), h("time", {}, when(e.at))),
+        e.kind === "resource"
+          ? h("a", { href: `#/reading/${encodeURIComponent(e.work_slug)}` }, "읽을거리")
+          : h("a", { href: rowLink(e.work_slug, e.ref) }, e.ref),
+        h("span", {}, e.kind === "adopted" ? "내 번역안이 채택됐습니다" : `${e.actor}님의 ${e.kind === "revision" ? "수정" : e.kind === "resource" ? "댓글" : KINDS[e.kind]}`), h("time", {}, when(e.at))),
       h("p", { class: "body" }, e.body))))];
 }

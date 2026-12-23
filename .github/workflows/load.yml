@@ -1,0 +1,23 @@
+# 원문(과 저장소의 초벌·표기집·읽을거리)을 DB에 올린다. AI를 부르지 않아 API 비용이 없다.
+# 사람이 고친 번역은 건드리지 않으므로 여러 번 실행해도 된다.
+name: Load texts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: data
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - run: python pipeline/sync.py push
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

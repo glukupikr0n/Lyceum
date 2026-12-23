@@ -48,6 +48,17 @@ def select_all(table, **params):
             return rows
 
 
+def resource_rows(slug):
+    """data/reading/<작품>.json의 기본 항목을 resources 테이블의 행으로 바꾼다."""
+    listing = read_json(DATA / "reading" / f"{slug}.json", {})
+    blank = {"work_slug": slug, "grp": "", "author": "", "publisher": "", "year": "", "isbn": "", "note": "", "url": ""}
+    rows = [{**blank, "kind": "translation", "title": t["title"], "author": t["translator"], "publisher": t["publisher"],
+             "year": t["year"], "isbn": t["isbn"], "note": t["note"]} for t in listing.get("translations", [])]
+    rows += [{**blank, "kind": "further", "grp": f["group"], "title": f["cite"], "note": f["note"], "url": f["url"]}
+             for f in listing.get("further", [])]
+    return rows
+
+
 def push(drafts=True):
     for entry in read_json(DATA / "index.json", []):
         work = read_json(DATA / f"{entry['slug']}.json")
@@ -58,6 +69,11 @@ def push(drafts=True):
         for i in range(0, len(passages), PAGE):
             rows = [{"work_slug": work["slug"], **p} for p in passages[i : i + PAGE]]
             api("POST", "passages", rows, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
+        # 숨긴 항목이 되살아나지 않도록, 없는 것만 넣는다.
+        books = resource_rows(work["slug"])
+        if books:
+            api("POST", "resources", books, "resolution=ignore-duplicates,return=minimal",
+                on_conflict="work_slug,kind,title,author,year")
         added = 0
         for ref, draft in (read_json(DRAFTS / f"{work['slug']}.json", {}) if drafts else {}).items():
             added += bool(api("POST", "rpc/add_ai_draft", {
@@ -101,7 +117,11 @@ def export():
                 if p["id"] in comments:
                     row["comments"] = comments[p["id"]]
                 rows.append(row)
-        write_json(ROOT / "translations" / f"{work['slug']}.json", {**work, "passages": rows})
+        books = select_all(
+            "resources", work_slug=f"eq.{work['slug']}", hidden_at="is.null", order="id",
+            select="kind,grp,title,author,publisher,year,isbn,note,url,"
+                   "adder:profiles!resources_added_by_fkey(display_name),talk:resource_comments(body,created_at)")
+        write_json(ROOT / "translations" / f"{work['slug']}.json", {**work, "passages": rows, "resources": books})
         print(f"{work['slug']}: 수정 이력 {len(history)}건 저장")
     terms = select_all("glossary", select="lang,term,korean,note", order="lang,term")
     if terms:  # 비어 있는 DB가 저장소의 표기집을 지우지 않게 한다

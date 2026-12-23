@@ -44,6 +44,9 @@ def chunks(xml_bytes, unit):
                 start(element.get("n"))
         if unit == "line" and element.tag == f"{TEI}milestone" and element.get("unit") == "line":
             start(".".join(path + [element.get("n")]))
+        # 문단 표시 자리에는 원본에 공백이 없을 수 있다 ("truth.First").
+        if element.tag == f"{TEI}milestone" and element.get("unit") == "para" and out:
+            out[-1][1].append(" ")
         if element.text and out:
             out[-1][1].append(element.text)
         for child in element:

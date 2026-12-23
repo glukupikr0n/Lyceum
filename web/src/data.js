@@ -122,6 +122,22 @@ export const wordContext = (slug) => cached(`data/lex/context/${encodeURICompone
 export const dictionaryShard = (lang, number) => cached(`data/lex/${lang}/${Number(number)}.json`);
 export const concordance = (lang) => cached(`data/lex/conc/${encodeURIComponent(lang)}.json`);
 export const readingList = (slug) => cached(`data/reading/${encodeURIComponent(slug)}.json`);
+
+// DB의 국역본·읽을거리 (숨긴 것은 RLS가 거른다).
+export async function listResources(slug) {
+  return check(await db.from("resources")
+    .select("id,kind,grp,title,author,publisher,year,isbn,note,url,added_by,adder:profiles!resources_added_by_fkey(display_name),talk:resource_comments(count)")
+    .eq("work_slug", slug).order("id")).data;
+}
+export async function listResourceComments(resource) {
+  return check(await db.from("resource_comments")
+    .select("id,author_id,body,created_at,author:profiles!resource_comments_author_id_fkey(display_name)")
+    .eq("resource_id", resource).order("id")).data;
+}
+export const addResource = (args) => rpc("add_resource", args);
+export const addResourceComment = (resource, body) => rpc("add_resource_comment", { p_resource: resource, p_body: body });
+export const hideResource = (id) => rpc("hide_resource", { p_id: id });
+export const hideResourceComment = (id) => rpc("hide_resource_comment", { p_id: id });
 export const englishRows = (slug) => cached(`data/english/${encodeURIComponent(slug)}.json`);
 export const meterRows = (slug) => cached(`data/meter/${encodeURIComponent(slug)}.json`);
 
