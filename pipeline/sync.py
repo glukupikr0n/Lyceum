@@ -1,6 +1,6 @@
 """저장소 <-> Supabase.
 
-    python pipeline/sync.py push     # 원문과 AI 초벌을 DB에 올린다 (사람의 수정은 건드리지 않음)
+    python pipeline/sync.py push     # 원문과 AI 초벌을 DB에 올린다 (사람이 고치거나 검토한 번역은 건드리지 않음)
     python pipeline/sync.py export   # 번역과 전체 수정 이력을 translations/ 에 저장한다
 필요: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 주의: service_role 키는 DB의 모든 권한을 가진다. 코드·로그·채팅에 남기지 않는다.
@@ -123,7 +123,7 @@ def push(drafts=True):
             added += bool(api("POST", "rpc/add_ai_draft", {
                 "p_work": work["slug"], "p_ref": ref, "p_body": draft["text"],
                 "p_notes": draft.get("notes", ""), "p_model": draft.get("model", "")}))
-        print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새 초벌 {added}개")
+        print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새로 넣거나 바꾼 초벌 {added}개")
     terms = [{"note": "", "avoid": "", **t} for t in read_json(DATA / "glossary.json", [])]
     if terms:
         # 사이트에서 이미 고친 표기는 덮어쓰지 않는다.
