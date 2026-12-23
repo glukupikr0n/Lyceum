@@ -85,11 +85,13 @@ export async function searchTranslations(query) {
   return data.map((r) => ({ slug: r.work_slug, ref: r.ref, text: r.rev.body }));
 }
 
+// 작품별 진행: [{slug, total, translated, edited, reviewed, last_at, first_empty}] (검토 화면, 첫 화면)
 export async function progress() {
   if (db) return check(await db.from("work_progress").select("*")).data;
   return Promise.all((await listWorks()).map(async (w) => {
-    const drafts = await json(`data/drafts/${encodeURIComponent(w.slug)}.json`, {});
-    return { slug: w.slug, total: w.count, translated: Object.keys(drafts).length, edited: 0, reviewed: 0 };
+    const { rows } = await allRows(w.slug);
+    return { slug: w.slug, total: rows.length, translated: rows.filter((r) => r.rev).length, edited: 0, reviewed: 0,
+      last_at: null, first_empty: rows.find((r) => !r.rev)?.ref ?? null };
   }));
 }
 

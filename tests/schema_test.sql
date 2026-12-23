@@ -246,6 +246,7 @@ do $$ begin
   assert (select count(*) from comments) = 1;
   assert (select count(*) from glossary) = 1;
   assert (select total >= translated and translated >= edited from work_progress where slug = 'w');
+  perform last_at, first_empty from work_progress where slug = 'w';
 end $$;
 select pg_temp.must_fail('select add_comment(1, ''x'')', 'permission denied');
 reset role;

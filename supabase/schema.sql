@@ -293,7 +293,9 @@ create or replace view public.work_progress with (security_invoker = true) as
          count(*) as total,
          count(r.id) as translated,
          count(*) filter (where not r.is_ai) as edited,
-         count(r.reviewed_at) as reviewed
+         count(r.reviewed_at) as reviewed,
+         max(r.created_at) filter (where not r.is_ai) as last_at,
+         (array_agg(p.ref order by p.seq) filter (where r.id is null))[1] as first_empty
     from public.passages p left join public.revisions r on r.id = p.current_revision_id
    group by p.work_slug;
 revoke all on public.work_progress from anon, authenticated;

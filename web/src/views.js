@@ -2,29 +2,15 @@
 import { citeButton, reportButton } from "./actions.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
-import { allRows, db, PAGE_SIZE, listMarks, listWorks, loadWork, recent } from "./data.js";
+import { allRows, db, PAGE_SIZE, listMarks, loadWork, recent } from "./data.js";
 import { h, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
-import { canMark, resumeLink, starButton } from "./marks.js";
+import { canMark, starButton } from "./marks.js";
 import { orderedSections, tocBox } from "./sections.js";
 import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
 import { state, statusOf, when, who } from "./state.js";
 import { translationView } from "./translation.js";
-
-export async function worksView() {
-  const works = await listWorks();
-  const group = (lang, label) => {
-    const items = works.filter((w) => w.lang === lang);
-    return items.length > 0 && h("section", {}, h("h2", {}, label), h("ul", { class: "works" }, items.map((w) =>
-      h("li", {}, h("a", { href: `#/w/${encodeURIComponent(w.slug)}` },
-        h("strong", {}, w.title_ko), h("span", {}, `${w.author_ko} · `), h("i", { lang: w.lang }, w.title))))));
-  };
-  return [h("h1", {}, layout.title),
-    h("p", { class: "lead" }, layout.lead),
-    resumeLink(works),
-    group("grc", "Ἑλληνικά — 그리스어"), group("lat", "Latina — 라틴어")];
-}
 
 // at: 바로 갈 줄의 ref (고유 링크). 있으면 page 대신 그 줄이 있는 쪽을 연다.
 // ← → 키로 앞뒤 쪽. 글을 쓰거나 고르는 중, 단어 분석 창이 열려 있을 때는 아니다.

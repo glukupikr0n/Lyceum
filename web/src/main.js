@@ -1,5 +1,5 @@
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
-//   views.js 목록·본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
+//   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·영역·운율 | bulk.js 여러 줄 편집 | comments.js 토론
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
 //   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
@@ -13,6 +13,7 @@ import { mineView } from "./mine.js";
 import { renderAuth } from "./auth.js";
 import { flowView } from "./flow.js";
 import { inboxView, refreshInbox } from "./inbox.js";
+import { homeView } from "./home.js";
 import { termsView } from "./terms.js";
 import { readingView } from "./bibliography.js";
 import { badges, db, ensureProfile, myStatus } from "./data.js";
@@ -27,7 +28,7 @@ import { searchView } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
 import { canEdit, state } from "./state.js";
-import { recentView, workView, worksView } from "./views.js";
+import { recentView, workView } from "./views.js";
 
 // 다른 사이트가 이 화면을 액자(iframe)에 넣고 버튼을 누르게 속이는 공격을 막는다.
 // (GitHub Pages는 X-Frame-Options 헤더를 설정할 수 없다.)
@@ -58,7 +59,7 @@ function route() {
   if (name === "marks") return marksView();
   if (name === "mine") return mineView();
   if (name === "check") return checkView();
-  return name === "admin" ? adminView() : worksView();
+  return name === "admin" ? adminView() : homeView();
 }
 
 let ticket = 0;

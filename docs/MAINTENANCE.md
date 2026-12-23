@@ -18,6 +18,8 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 하고 싶은 일 | 볼 파일 |
 |---|---|
 | 저장 전 글 보관, Ctrl+Enter | `web/src/drafts.js` (화면 이탈 확인은 `main.js`) |
+| 첫 화면(찾기, 저자 묶음, 진행 막대) | `web/src/home.js`, DB 뷰 `work_progress` |
+| 화면색 토글 | `web/src/theme.js`, `style.css` 윗부분 |
 | 작품 추가 | `sources.json` |
 | 줄 나누기 (운문 한 행, 산문 한 문장) | `pipeline/ingest.py`의 `parse_tei`, `SENTENCE_END` |
 | 영역 대조 | `pipeline/english.py`, `sources.json`의 `english*` |

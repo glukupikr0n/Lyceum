@@ -27,9 +27,10 @@
 @font-face { font-family:"Lyceum Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2"); }
 :root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
-/* 어둡게: 기기 설정을 따르거나(자동), 버튼으로 고른다. */
+/* 위 기본값이 세피아. 라이트와 다크는 오른쪽 위 버튼(theme.js). 스크립트 전에는 기기 설정을 따른다. */
+:root[data-theme="light"] { --bg:#fff; --fg:#1b1b1b; --muted:#5f6368; --line:#e1e3e6; --accent:#7a2e1d; --card:#f7f8f9; color-scheme:light; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
+  :root:not([data-theme="light"]):not([data-theme="sepia"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
 }
 :root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --card:#201d19; color-scheme:dark; }
 * { box-sizing: border-box; }
@@ -49,10 +50,32 @@ main, footer { max-width:70rem; margin:0 auto; padding:1.2rem; }
 footer { color:var(--muted); font-size:.85rem; }
 h1 { margin:.5rem 0; }
 .lead { color:var(--muted); }
-.works, .recent { list-style:none; padding:0; }
-.works li, .recent li { border-bottom:1px solid var(--line); padding:.7rem 0; }
-.works a { display:block; text-decoration:none; color:inherit; }
-.works strong { display:block; color:var(--accent); }
+.recent { list-style:none; padding:0; }
+.recent li { border-bottom:1px solid var(--line); padding:.7rem 0; }
+/* 붙어 있는 단추 묶음 (화면색, 언어). 눌린 것은 강조색. */
+.seg { display:flex; }
+.seg button { border-radius:0; margin-left:-1px; white-space:nowrap; }
+.seg button:first-child { border-radius:.3rem 0 0 .3rem; margin-left:0; }
+.seg button:last-child { border-radius:0 .3rem .3rem 0; }
+.seg button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+/* 첫 화면 (home.js) */
+.quick { display:flex; flex-wrap:wrap; gap:.3rem 1.5rem; padding:.6rem 1rem; border:1px solid var(--line); background:var(--card); border-radius:.4rem; }
+.find { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.find input { flex:1 1 14rem; width:auto; margin:0; }
+.find select { width:auto; margin:0; }
+.count-line, .folds { text-align:right; color:var(--muted); }
+.author { border-bottom:1px solid var(--line); padding:.5rem 0; }
+.author summary { cursor:pointer; font-size:1.15rem; }
+.author summary i { color:var(--muted); }
+.author summary small { float:right; color:var(--muted); font-size:.8rem; }
+.shelf { list-style:none; padding:0; margin:.2rem 0 0; }
+.shelf li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.2rem 1rem; padding:.35rem 0 .35rem 1.3rem; }
+.shelf i, .shelf small { color:var(--muted); }
+.prog { display:flex; gap:.7rem; align-items:center; min-width:19rem; }
+.prog small { color:var(--muted); white-space:nowrap; }
+.bar { display:flex; width:9rem; height:.45rem; background:var(--line); border-radius:1rem; overflow:hidden; }
+.bar .rv { background:var(--accent); }
+.bar .tr { background:var(--accent); opacity:.45; }
 /* 본문: 한 줄에 [번호 | 원문 | 번역]. */
 article { display:grid; grid-template-columns:var(--cols, 4.5rem 1fr 1fr); gap:1rem; padding:.35rem 0; border-top:1px solid var(--line); align-items:baseline; }
 .ref { color:var(--muted); font-size:.85rem; }

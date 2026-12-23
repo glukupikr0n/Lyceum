@@ -18,11 +18,11 @@ window.addEventListener("scroll", () => {
   }, 300);
 }, { passive: true });
 
-export function resumeLink(works) {
+// 읽던 자리 {slug, ref}. 없으면 null.
+export function readPlace() {
   try {
     const { slug, ref } = JSON.parse(localStorage.getItem(PLACE));
-    const work = works.find((w) => w.slug === slug);
-    return work && typeof ref === "string" && h("p", { class: "resume" }, h("a", { href: rowLink(slug, ref) }, `이어 읽기: ${work.title_ko} ${ref}`));
+    return typeof slug === "string" && typeof ref === "string" ? { slug, ref } : null;
   } catch {
     return null; // 저장한 것이 없거나 깨진 값
   }

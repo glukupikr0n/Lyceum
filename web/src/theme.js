@@ -1,18 +1,26 @@
-// 밝게/어둡게 전환. "자동"은 기기 설정을 따른다. 선택은 이 브라우저에만 저장한다.
-const NEXT = { auto: "light", light: "dark", dark: "auto" };
-const LABEL = { auto: "화면: 자동", light: "화면: 밝게", dark: "화면: 어둡게" };
+// 화면색: 라이트 / 다크 / 세피아. 고른 적이 없으면 기기가 어두울 때 다크, 아니면 세피아.
+// 선택은 이 브라우저에만 저장한다. 색은 style.css의 data-theme 규칙에 있다.
+import { h } from "./dom.js";
 
-export function setupTheme(button) {
-  let theme = localStorage.getItem("lyceum.theme");
-  if (!(theme in NEXT)) theme = "auto";
-  const apply = () => {
-    document.documentElement.dataset.theme = theme;
-    button.textContent = LABEL[theme];
+const THEMES = { light: "라이트", dark: "다크", sepia: "세피아" };
+
+export function setupTheme(container) {
+  const system = () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "sepia");
+  const chosen = () => {
+    const saved = localStorage.getItem("lyceum.theme");
+    return Object.hasOwn(THEMES, saved) ? saved : null;
   };
-  button.addEventListener("click", () => {
-    theme = NEXT[theme];
-    localStorage.setItem("lyceum.theme", theme);
-    apply();
+  const buttons = Object.entries(THEMES).map(([id, name]) => {
+    const button = h("button", { type: "button", onclick: () => { localStorage.setItem("lyceum.theme", id); apply(); } }, name);
+    button.dataset.id = id;
+    return button;
   });
+  function apply() {
+    const theme = chosen() ?? system();
+    document.documentElement.dataset.theme = theme;
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.id === theme));
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+  container.replaceChildren(...buttons);
   apply();
 }
