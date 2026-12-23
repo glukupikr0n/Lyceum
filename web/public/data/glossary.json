@@ -1,128 +1,149 @@
 [
  {
   "lang": "grc",
-  "term": "Ζεύς",
-  "korean": "제우스",
-  "note": "속격 Διός."
- },
- {
-  "lang": "grc",
-  "term": "Πηλεύς",
-  "korean": "펠레우스",
-  "note": "아킬레우스의 아버지."
- },
- {
-  "lang": "grc",
-  "term": "Σωκράτης",
-  "korean": "소크라테스",
-  "note": ""
- },
- {
-  "lang": "grc",
   "term": "Ἀγαμέμνων",
   "korean": "아가멤논",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "grc",
   "term": "Ἀθηναῖοι",
   "korean": "아테나이인들",
-  "note": "'아테네'가 아니라 '아테나이'."
- },
- {
-  "lang": "grc",
-  "term": "Ἀπόλλων",
-  "korean": "아폴론",
-  "note": ""
- },
- {
-  "lang": "grc",
-  "term": "Ἀτρεΐδης",
-  "korean": "아트레우스의 아들",
-  "note": "부칭. 아가멤논 또는 메넬라오스."
- },
- {
-  "lang": "grc",
-  "term": "Ἀχαιοί",
-  "korean": "아카이아인들",
-  "note": "호메로스에서 그리스인을 가리킨다."
- },
- {
-  "lang": "grc",
-  "term": "Ἀχιλλεύς",
-  "korean": "아킬레우스",
-  "note": "Ἀχιλεύς로도 쓴다."
+  "note": "'아테네'가 아니라 '아테나이'.",
+  "avoid": ""
  },
  {
   "lang": "grc",
   "term": "Ἅιδης",
   "korean": "하데스",
-  "note": ""
+  "note": "",
+  "avoid": ""
+ },
+ {
+  "lang": "grc",
+  "term": "Ἀπόλλων",
+  "korean": "아폴론",
+  "note": "",
+  "avoid": ""
+ },
+ {
+  "lang": "grc",
+  "term": "Ἀτρεΐδης",
+  "korean": "아트레우스의 아들",
+  "note": "부칭. 아가멤논 또는 메넬라오스.",
+  "avoid": ""
+ },
+ {
+  "lang": "grc",
+  "term": "Ἀχαιοί",
+  "korean": "아카이아인들",
+  "note": "호메로스에서 그리스인을 가리킨다.",
+  "avoid": ""
+ },
+ {
+  "lang": "grc",
+  "term": "Ἀχιλλεύς",
+  "korean": "아킬레우스",
+  "note": "Ἀχιλεύς로도 쓴다.",
+  "avoid": ""
  },
  {
   "lang": "grc",
   "term": "Ἕκτωρ",
   "korean": "헥토르",
-  "note": ""
+  "note": "",
+  "avoid": ""
+ },
+ {
+  "lang": "grc",
+  "term": "Ζεύς",
+  "korean": "제우스",
+  "note": "속격 Διός.",
+  "avoid": ""
+ },
+ {
+  "lang": "grc",
+  "term": "Πηλεύς",
+  "korean": "펠레우스",
+  "note": "아킬레우스의 아버지.",
+  "avoid": ""
+ },
+ {
+  "lang": "grc",
+  "term": "Σωκράτης",
+  "korean": "소크라테스",
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Aeneas",
   "korean": "아이네아스",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Aquitani",
   "korean": "아퀴타니인",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Belgae",
   "korean": "벨가이인",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Gallia",
   "korean": "갈리아",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Germani",
   "korean": "게르마니인",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Helvetii",
   "korean": "헬베티이인",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Iuno",
   "korean": "유노",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Latium",
   "korean": "라티움",
-  "note": ""
+  "note": "",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Rhenus",
   "korean": "레누스강",
-  "note": "오늘날의 라인강."
+  "note": "오늘날의 라인강.",
+  "avoid": ""
  },
  {
   "lang": "lat",
   "term": "Troia",
   "korean": "트로이아",
-  "note": ""
+  "note": "",
+  "avoid": ""
  }
 ]
