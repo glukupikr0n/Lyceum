@@ -142,8 +142,7 @@ setupMenus();
 if (db) setupAuth();
 if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
 window.addEventListener("hashchange", navigate);
-setupTheme(document.querySelector("#theme"));
-setupPrefs(document.querySelector("#prefs-button"));
+setupPrefs(document.querySelector("#prefs-button"), setupTheme());
 window.addEventListener("beforeunload", (event) => { if (state.dirty > 0) event.preventDefault(); });
 
 if (db) {

@@ -121,13 +121,21 @@ export function toolbar({ work, passages, list, meter }) {
   const tools = {
     jump: () => jumpForm(slug),
     next: () => (!db || canEdit()) && h("button", { type: "button", onclick: () => nextEmpty(slug).catch((error) => alert(`찾지 못했습니다: ${error.message}`)) }, "다음 빈 줄"),
-    read: () => h("a", { href: `#/read/${encodeURIComponent(slug)}` }, "이어 읽기"),
     meter: () => meter && toggle("meter", "운율", list),
     bulk: () => state.user && canEdit() && h("button", { type: "button", onclick: () => bulkEditor(list, passages, work) }, "여러 줄 편집"),
     reading: () => h("a", { href: `#/reading/${encodeURIComponent(slug)}` }, "국역본·읽을거리"),
-    print: () => h("a", { href: `#/print/${encodeURIComponent(slug)}` }, "인쇄·PDF"),
+    print: () => h("a", { href: `#/print/${encodeURIComponent(slug)}` }, "PDF (인쇄)"),
     epub: () => epub,
   };
   // 숨긴 버튼은 만들지 않으므로, 숨긴 토글(운율)은 꺼진 상태가 된다.
-  return h("div", { class: "toolbar" }, visible("tools").map((id) => tools[id]()));
+  // 첫 줄은 이동과 다음 빈 줄, 둘째 줄은 나머지. 인쇄와 EPUB은 "인쇄" 단추 하나에 모은다.
+  const build = (ids) => ids.map((id) => tools[id]()).filter(Boolean);
+  const shown = visible("tools");
+  const first = (id) => id === "jump" || id === "next";
+  const exported = (id) => id === "print" || id === "epub";
+  const files = build(shown.filter(exported));
+  return h("div", {},
+    h("div", { class: "toolbar" }, build(shown.filter(first))),
+    h("div", { class: "toolbar" }, build(shown.filter((id) => !first(id) && !exported(id))),
+      files.length > 0 && h("details", { class: "dropdown" }, h("summary", {}, "인쇄"), h("div", {}, files))));
 }

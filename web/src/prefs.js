@@ -1,4 +1,4 @@
-// 보기 설정 팝업: 글꼴(세리프·산세리프)과 줄 간격. 선택은 이 브라우저에만 저장한다.
+// 읽기 설정 팝업: 보기 방식(줄 단위·이어 읽기), 글꼴, 줄 간격, 화면색. 선택은 이 브라우저에만 저장한다.
 // 실제 모양은 style.css의 data-font, data-leading 규칙이 정한다.
 import { h } from "./dom.js";
 
@@ -14,7 +14,19 @@ const read = (name) => {
 };
 const apply = (name, value) => { document.documentElement.dataset[name] = value; };
 
-export function setupPrefs(button) {
+// 지금 보는 작품의 보기 방식 고르기. 작품 화면이 아니면 비워 둔다.
+function viewChoice(dialog) {
+  const [, mode, slug] = location.hash.match(/^#\/(w|read)\/([^/]+)/) ?? [];
+  if (!slug) return [];
+  const pick = (target, label) => h("button", {
+    type: "button", "aria-pressed": String(mode === target),
+    onclick: () => { dialog.close(); if (mode !== target) location.hash = `#/${target}/${slug}`; },
+  }, label);
+  return [h("legend", {}, "보기 방식"), h("div", { class: "seg" }, pick("w", "줄 단위"), pick("read", "이어 읽기"))];
+}
+
+// extra: 다른 모듈이 만든 고르기 칸(화면색).
+export function setupPrefs(button, ...extra) {
   const groups = Object.entries(CHOICES).map(([name, choice]) => {
     const current = read(name);
     apply(name, current);
@@ -24,10 +36,16 @@ export function setupPrefs(button) {
         onchange: () => { localStorage.setItem(`lyceum.${name}`, value); apply(name, value); },
       }), label)));
   });
-  const dialog = h("dialog", { id: "prefs", "aria-label": "보기 설정" },
-    h("form", { method: "dialog" }, groups, h("button", { type: "submit" }, "닫기")));
+  const view = h("fieldset", {});
+  const dialog = h("dialog", { id: "prefs", "aria-label": "읽기 설정" },
+    h("form", { method: "dialog" }, view, groups, extra, h("button", { type: "submit" }, "닫기")));
   // 팝업 바깥(어두운 배경)을 누르면 닫는다.
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
   document.body.append(dialog);
-  button.addEventListener("click", () => dialog.showModal());
+  button.addEventListener("click", () => {
+    const choices = viewChoice(dialog);
+    view.replaceChildren(...choices);
+    view.hidden = choices.length === 0;
+    dialog.showModal();
+  });
 }
