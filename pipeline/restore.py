@@ -3,7 +3,7 @@
     1. 새 Supabase 프로젝트에서 supabase/schema.sql 을 실행한다.
     2. SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python pipeline/restore.py
 
-되살리는 것: 원문, 수정 이력 전체와 검토 표시, 댓글, 읽을거리와 그 댓글, 목차, 표기집, 화면 배치.
+되살리는 것: 원문, 수정 이력 전체와 검토 표시, 댓글, 읽을거리와 그 댓글, 목차, 작품 설명과 표지, 표기집, 화면 배치.
 되살리지 못하는 것: 로그인 계정(글에는 이름이 남고, 관리자가 "관리" 화면에서 새 계정에 연결한다),
 책갈피(개인 정보라 백업하지 않는다), 신고, 처리한 작품 요청.
 이력이 이미 있는 줄은 건드리지 않으므로 여러 번 실행해도 된다.
@@ -47,6 +47,9 @@ def restore():
                 "p_work": work["slug"], "p_ref": row["ref"], "p_revisions": row["revisions"],
                 "p_current": current_of(row), "p_comments": row.get("comments", [])}))
         restore_resources(work["slug"], work.get("resources", []))
+        if work.get("info"):  # 작품 설명과 표지
+            api("POST", "work_info", [{"slug": work["slug"], **work["info"]}], "resolution=merge-duplicates,return=minimal",
+                on_conflict="slug")
         sections = [{"work_slug": work["slug"], **s} for s in work.get("sections", [])]
         if sections:  # push()가 저장소의 기본 제목을 먼저 넣었으므로 백업의 제목으로 덮어쓴다
             api("POST", "sections", sections, "resolution=merge-duplicates,return=minimal", on_conflict="work_slug,ref")

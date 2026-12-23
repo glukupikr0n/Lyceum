@@ -72,6 +72,6 @@ export async function layoutView() {
     h("section", {}, h("h2", {}, "너비와 문구"), h("label", {}, "원문 : 번역 ", width), texts),
     h("div", { class: "meta" },
       h("button", { type: "button", onclick: () => save(normalize(draft)) }, "저장"),
-      h("button", { type: "button", onclick: () => confirm("기본 배치로 되돌릴까요?") && save({}) }, "기본값으로")),
+      h("button", { type: "button", onclick: () => confirm("기본 배치로 되돌릴까요?") && save({ contact: layout.contact }) }, "기본값으로")),
     message];
 }

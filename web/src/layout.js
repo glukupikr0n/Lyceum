@@ -16,6 +16,7 @@ export const ITEMS = {
 // 원문 : 번역 너비. auto는 화면 크기에 맞춘 기본값(style.css).
 export const WIDTHS = { auto: "자동", "1:1": "1 : 1", "2:3": "2 : 3", "1:2": "1 : 2", "3:2": "3 : 2", "2:1": "2 : 1" };
 export const TEXTS = {
+  contact: { label: "연락용 이메일 (사이트 아래에 누구에게나 보입니다)", max: 100, default: "" },
   title: { label: "첫 화면 제목", max: 60, default: "원전을 함께 옮깁니다" },
   lead: { label: "첫 화면 안내문", max: 300, default: "AI가 만든 초벌 번역을 누구나 읽고, 로그인하면 고칠 수 있습니다. 모든 수정은 이름과 함께 남습니다." },
 };
@@ -35,6 +36,8 @@ export function normalize(saved) {
   for (const [key, text] of Object.entries(TEXTS)) {
     out[key] = typeof source[key] === "string" && source[key].trim() ? source[key].trim().slice(0, text.max) : text.default;
   }
+  // mailto: 주소에 다른 것이 끼어들지 못하게 평범한 이메일 모양만 받는다.
+  if (!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(out.contact)) out.contact = "";
   return out;
 }
 
@@ -52,6 +55,11 @@ export function applyLayout(saved) {
     link.hidden = layout.menu.hidden.includes(id);
     nav.append(link);
   }
+  const contact = document.querySelector("#contact");
+  contact.hidden = !layout.contact;
+  const mail = contact.querySelector("a");
+  mail.textContent = layout.contact;
+  mail.href = `mailto:${layout.contact}`;
   const style = document.documentElement.style;
   const order = layout.columns.order;
   const custom = layout.width !== "auto" || order.join() !== Object.keys(ITEMS.columns).join();

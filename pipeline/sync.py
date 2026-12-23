@@ -147,8 +147,10 @@ def export():
             for talk in book["talk"]:
                 keep_author(talk)
         sections = select_all("sections", select="ref,title", work_slug=f"eq.{work['slug']}", order="id")
+        info = select_all("work_info", select="about,cover", slug=f"eq.{work['slug']}", order="slug")
         write_json(ROOT / "translations" / f"{work['slug']}.json",
-                   {**work, "passages": rows, "resources": books, "sections": sections})
+                   {**work, "passages": rows, "resources": books, "sections": sections,
+                    **({"info": info[0]} if info else {})})
         print(f"{work['slug']}: 수정 이력 {len(history)}건 저장")
     terms = select_all("glossary", select="lang,term,korean,note,avoid", order="lang,term")
     if terms:  # 비어 있는 DB가 저장소의 표기집을 지우지 않게 한다

@@ -61,6 +61,7 @@ export async function workView(slug, page, at) {
     toolbar({ work, passages, list, meter }),
     tocBox(slug, rows, sections),
     pager(),
+    h("p", { class: "notes no-print" }, "원문의 낱말을 누르면 문법 분석과 사전이 나옵니다."),
     list,
     pager(),
   ];

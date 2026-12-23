@@ -574,6 +574,33 @@ begin
 end $$;
 
 -- 관리자용 회원 목록. 이메일은 승인할 사람을 알아보기 위한 것으로, 관리자에게만 보인다.
+-- 탈퇴. 로그인 계정(이메일 포함)을 지우고 이름을 바꾼다. 번역과 댓글은 CC BY-SA 4.0에 따라 남는다.
+-- 차단된 계정은 새 계정으로 빠져나가지 못하게 관리자에게 요청하도록 한다.
+create or replace function public.delete_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  me public.profiles%rowtype;
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  perform pg_advisory_xact_lock(hashtext('lykeion.delete_account'));
+  select * into me from public.profiles where id = uid;
+  if me.is_blocked then raise exception 'blocked'; end if;
+  if me.is_admin and not exists (select 1 from public.profiles where is_admin and not is_blocked and id <> uid) then
+    raise exception 'last_admin';
+  end if;
+  update public.profiles set display_name = '탈퇴한 사용자', role = 'pending', is_admin = false, auto_promote = false where id = uid;
+  delete from public.bookmarks where user_id = uid;
+  -- 이력에 따로 적어 둔 옛 이름도 지운다.
+  update public.revisions set author_name = null where author_id = uid;
+  update public.revisions set reviewer_name = null where reviewed_by = uid;
+  update public.revisions set comment = '번역안 채택' where comment = left('번역안 채택 (' || me.display_name || ')', 500);
+  update public.comments set author_name = null where author_id = uid;
+  update public.resources set added_name = null where added_by = uid;
+  update public.resource_comments set author_name = null where author_id = uid;
+  delete from auth.users where id = uid;
+end $$;
+
 -- 돌려주는 열이 늘어 다시 만든다.
 drop function if exists public.list_members();
 create or replace function public.list_members()
@@ -1247,6 +1274,8 @@ revoke execute on function public.list_permissions() from public, anon;
 grant execute on function public.list_permissions() to authenticated;
 revoke execute on function public.set_permission(text, text, boolean) from public, anon;
 grant execute on function public.set_permission(text, text, boolean) to authenticated;
+revoke execute on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 revoke execute on function public.my_status() from public, anon;

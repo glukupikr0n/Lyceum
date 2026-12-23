@@ -299,6 +299,33 @@ set local role anon;
 do $$ begin assert not exists (select 1 from work_contributors where name = '을'); end $$;
 rollback;
 
+-- 탈퇴
+begin;
+update profiles set role = 'editor', is_admin = (id = '00000000-0000-0000-0000-00000000000a'), is_blocked = false;
+update revisions set is_ai = false, author_id = '00000000-0000-0000-0000-00000000000b', author_name = '을' where id = (select max(id) from revisions);
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select delete_account()', 'last_admin');
+reset role;
+update profiles set is_blocked = true where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail('select delete_account()', 'blocked');
+reset role;
+update profiles set is_blocked = false where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
+select delete_account();
+select pg_temp.must_fail('select ensure_profile()', 'google_required');
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000b');
+  assert (select display_name = '탈퇴한 사용자' and role = 'pending' from profiles where id = '00000000-0000-0000-0000-00000000000b');
+  assert (select author_name is null from revisions where id = (select max(id) from revisions));
+end $$;
+set local role anon;
+select pg_temp.must_fail('select delete_account()', 'permission denied');
+rollback;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
