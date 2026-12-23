@@ -54,9 +54,8 @@ export async function workView(slug, page, at) {
   }));
   return [
     h("h1", {}, work.title_ko),
-    h("p", { class: "lead" }, `${work.author_ko} · `, h("i", { lang: work.lang }, `${work.author}, ${work.title}`), " · ",
-      /^https?:\/\//.test(work.source_url) ? h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본") : "",
-      ` · ${work.license}`),
+    h("p", { class: "lead" }, `${work.author_ko} · `, h("i", { lang: work.lang }, `${work.author}, ${work.title}`), 
+      /^https?:\/\//.test(work.source_url) ? [" (", h("a", { href: work.source_url, rel: "noopener", target: "_blank" }, "원본"), ")"] : ""),
     at && !target && h("p", { class: "error" }, `${at} 줄을 찾지 못했습니다.`),
     toolbar({ work, passages, list, meter }),
     tocBox(slug, rows, sections),
