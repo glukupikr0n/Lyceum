@@ -16,6 +16,7 @@ ref는 DB의 열쇠이므로, 이미 DB에 올린 작품의 자르는 규칙은 
 import bisect
 import re
 import sys
+import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -25,14 +26,64 @@ from common import ROOT, read_json, save_work
 from meter import write_meter
 
 TEI = "{http://www.tei-c.org/ns/1.0}"
-# 문장 끝: 구두점(뒤에 닫는 따옴표·괄호가 올 수 있다) 다음의 공백.
+# 문장 끝: 구두점(뒤에 닫는 따옴표·괄호가 올 수 있다) 다음의 공백. 그리스어는 원본에 공백이 빠진 곳에서도 끊는다.
 # 그리스어의 ;는 물음표다. 윗점(· U+0387, 흔히 U+00B7로 입력)에서도 끊는다. 라틴어의 ;은 문장 끝이 아니다.
-SENTENCE_END = {"grc": re.compile(r"(?:[.!;\u037e\u0387\u00b7])[\]\)>”’\"']*(?=\s)"),
+SENTENCE_END = {"grc": re.compile(r"(?<=\S)(?:[.!;\u037e\u0387\u00b7])[\]\)>”’\"']*(?=\s|[\u0370-\u03ff\u1f00-\u1fff])"),
                 "lat": re.compile(r"(?:[.?!])[\]\)>”’\"']*(?=\s)")}
 # 라틴어에서 마침표가 붙어도 문장이 끝나지 않는 줄임말 (한 글자 대문자 외).
 ABBREVIATIONS = {"Cn", "Ti", "Ser", "Sex", "Sp", "App", "Mam", "Kal", "Id", "Non", "Ian", "Febr", "Mart", "Apr",
                  "Mai", "Iun", "Iul", "Aug", "Sept", "Oct", "Nov", "Dec"}
 SKIP = {"note", "head", "bibl", "figDesc"}
+# 줄 끝에서 끊긴 낱말("δύ- ναμις"). 뒤의 것들은 온전한 낱말이라 붙이지 않는다.
+BROKEN = re.compile(r"([\u0370-\u03ff\u1f00-\u1fff]+)[-‐] (?=[α-ωἀ-ῷ])")
+WHOLE_WORDS = {"ὧν", "ἂν", "ληπτέον", "μιάλιστα"}
+# 그리스어 원본의 입력 오류 가운데 규칙으로 바로잡을 수 있는 것.
+GREEK = r"\u0370-\u0373\u0386\u0388-\u03ff\u1f00-\u1fff"  # 윗점(U+0387)·물음표(U+037E)는 뺀다
+# 모양이 같은 라틴 글자로 잘못 입력한 것
+LOOKALIKE = str.maketrans("ABEHIKMNOPTXYZoiv", "ΑΒΕΗΙΚΜΝΟΡΤΧΥΖοιν")
+FIXES = [
+    (re.compile(r"[\x80-\x9f]"), ""),                                   # 깨진 제어 문자
+    (re.compile(r'"3(?!\d)'), '"'),                                      # 따옴표에 붙은 3
+    (re.compile(rf"(?<=[{GREEK}])ΜΕΝ\b"), "μεν"),                        # 어미가 대문자가 됨 ("σκοποῦΜΕΝ")
+    (re.compile(rf"(?<![^\s\[<(])\d+ ?[ab] (?=[{GREEK}])"), ""),          # 본문에 섞인 쪽 표시 ("319 b")
+    (re.compile(rf"(?<![^\s\[<(])\d+\.? (?=[{GREEK}'])"), ""),             # 장 번호·각주 번호
+    (re.compile(rf"(?<=[{GREEK}])\d+|(?<![^\s\[<(])\d+(?=[{GREEK}])"), ""),
+    (re.compile(rf"ς(?=[{GREEK}]{{2}})"), "ς "),                          # 빠진 띄어쓰기
+]
+
+
+def fix_greek(text):
+    if not re.search(rf"[{GREEK}]", text):
+        return text
+
+    def lookalike(match):
+        word = match.group()
+        latin = re.findall("[A-Za-z]", word)
+        greek = re.search(rf"[{GREEK}]", word)
+        return word.translate(LOOKALIKE) if greek and latin and all(ord(c) in LOOKALIKE for c in latin) else word
+
+    text = re.sub(r"\S+", lookalike, text)
+    for pattern, replacement in FIXES:
+        text = pattern.sub(replacement, text)
+    # 낱말 뒤에 대문자가 바로 붙은 것 ("τὸΑΔ"). 한 글자 뒤는 모음 축약("κἈ")이라 둔다.
+    return re.sub(rf"(?<=[{GREEK}]{{2}})(?=[{GREEK}])",
+                  lambda m: " " if m.string[m.start()].isupper() and m.string[m.start() - 1].islower() else "", text)
+
+
+# 원본 파일에 태그 없이 본문 사이에 섞인 비평 장치(라틴어 편집 주). 적힌 글자 그대로 지운다.
+APPARATUS = {
+    "on-the-heavens": [
+        "δὴ] δὲ ex uno codice Βekker. 273b 5. ὁμοειδὲς cum Simpl. Torstrik, ὁμοιοειδὲς Bekker.",
+        "εἰ δʼ ἡ ταχυτής om. Bekker errore typogr. 276 b 6. βιαζομένου] βιασαμένου al. 9. τῶν λεγομένων] ὧν λέγομεν al.",
+        "b 16. δὲ] δὴ Alex. apud Simpl. 22. τούτων] τῶν ἄλλων Alex. apud Simpl. 26. καὶ] καὶ τὸ al.",
+    ],
+    "generation-and-corruption": [
+        "οὐκ om. Bekker errore typogr.",
+        "τῆς τε ἁπλῆς καὶ τῆς τινὸς, πῶς ἐστὶ Bonitz. τῇς ἁπλῆς καὶ τίνος ἐστὶ καὶ πῶς ἐστὶ duo codd. "
+        "τῆς ἁπλῆς τῆς τινὸς καὶ ἀπλῶς ἐστι unus cod. τῆς ἁπλῆς, τίνος καὶ πῶς ἐστὶ Βekker.",
+        "ὅτι 33 ἑκάτερα cod. E et Philop., ἑκάτερον cum ceteris Bekker. 331a 10. ἀλλοίωσις] ἡ ἀλλοίωσις al.",
+    ],
+}
 # 쪽 번호 경계 표시. text_of가 본문 속에 \x01…\x02 로 남긴다: Stephanus는 17a, Bekker는 쪽 P1094a와 행 L5.
 PAGINATIONS = ("Stephanus", "Bekker")
 DRAMA_PARTS = {"episode", "choral", "strophe", "antistrophe", "epode", "anapests", "kommos", "dialogue", "lyric", "lyrics", "prologue", "parodos", "stasimon", "exodos"}
@@ -43,9 +94,29 @@ def raw_url(source):
     return f"https://raw.githubusercontent.com/{source['repo']}/master/data/{group}/{work}/{urn_id}.xml"
 
 
+def strip_apparatus(xml_bytes, slug):
+    """APPARATUS의 글을 원본에서 지운다. 못 찾으면 원본이 바뀐 것이므로 멈춘다.
+    사이에 끼어 있는 여백 주석(Bekker 번호)은 남긴다. 악센트 부호의 두 가지 부호값(oxia·tonos)은 같게 본다.
+    """
+    text = xml_bytes.decode()
+    between = r'(?:\s|<note[^>]*type="marginal"[^>]*>[^<]*</note>)+'
+    for note in APPARATUS.get(slug, []):
+        same = "".join(unicodedata.normalize("NFC", c) for c in text)  # 글자 수는 그대로다
+        pattern = between.join(re.escape(unicodedata.normalize("NFC", word)) for word in note.split())
+        spans = [m.span() for m in re.finditer(pattern, same)]
+        if len(spans) != 1:
+            raise ValueError(f"{slug}: 지울 편집 주를 찾지 못했습니다: {note[:30]}")
+        begin, end = spans[0]
+        kept = "".join(re.findall(r"<note[^>]*>[^<]*</note>", text[begin:end]))
+        text = f"{text[:begin]} {kept} {text[end:]}"
+    return text.encode()
+
+
 def is_skipped(el):
     """본문이 아닌 요소. 단, 스캔 오류로 본문을 감싼 <note>(종류 표시가 없고 쪽·행 경계가 든 것)는 본문이다."""
     tag = el.tag.replace(TEI, "")
+    if el.get("n") == "reference":  # 단편의 출전 표기 ("Cf. Bekk. An. ...")
+        return True
     if tag == "note" and not el.get("type") and not el.get("place"):
         return not any(child.tag in (f"{TEI}lb", f"{TEI}pb") for child in el)
     return tag in SKIP
@@ -85,6 +156,8 @@ def text_of(element):
                     out[:] = [joined, "\0"]  # \0: 뒤따르는 공백 제거 표시
                 else:
                     out.append(" ")
+            if tag == "l":  # 산문에 인용한 시구의 행이 붙어 버리지 않게 한다
+                out.append(" ")
             opening, closing = {"del": ("[", "]"), "add": ("<", ">")}.get(tag, ("", ""))
             out.append(opening + (el.text or ""))
             for child in el:
@@ -94,21 +167,30 @@ def text_of(element):
 
     walk(element)
     text = re.sub("\0\\s*", "", "".join(out))
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", text).strip()
+    text = BROKEN.sub(lambda m: m.group(0) if m.group(1) in WHOLE_WORDS else m.group(1), text)
+    return fix_greek(text)
 
 
 def split_sentences(text, lang):
     """산문을 문장으로 나눈다. 글자는 빠뜨리지 않는다."""
-    sentences, start = [], 0
+    ends, start = [], 0
     for match in SENTENCE_END[lang].finditer(text):
         if lang == "lat" and text[match.start()] == ".":
             word = re.search(r"([^\W\d_]*)$", text[: match.start()]).group(1)
             if word in ABBREVIATIONS or (len(word) == 1 and word.isupper()) or word in ("a", "d"):
                 continue
-        sentences.append(text[start : match.end()].strip())
-        start = match.end()
-    sentences.append(text[start:].strip())
-    return [t for t in sentences if t]
+        ends.append(match.end())
+    spans = []
+    for end in [*ends, len(text)]:
+        piece = text[start:end].strip()
+        # 글자 없이 구두점만 남은 조각(".", "—")은 앞 문장에 붙인다.
+        if spans and piece and not re.search(r"[^\W\d_]", piece):
+            spans[-1][1] = end
+        elif piece:
+            spans.append([start, end])
+        start = end
+    return [text[a:b].strip() for a, b in spans]
 
 
 def parse_tei(xml_bytes, lang):
@@ -286,7 +368,8 @@ def apply_bekker(passages, table):
 def ingest(source):
     url = raw_url(source)
     with urllib.request.urlopen(url, timeout=60) as response:
-        passages = [p for p in parse_tei(response.read(), source["lang"]) if wanted(p["ref"], source.get("refs"))]
+        xml = strip_apparatus(response.read(), source["slug"])
+        passages = [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
     if not passages:
         raise ValueError(f"{source['slug']}: 추출된 본문이 없습니다")
     table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
