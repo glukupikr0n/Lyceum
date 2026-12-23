@@ -3,7 +3,7 @@ import { citeButton, reportButton } from "./actions.js";
 import { lineButton } from "./lines.js";
 import { rollbackButton } from "./admin.js";
 import { talkButton } from "./comments.js";
-import { allRows, db, PAGE_SIZE, listMarks, loadWork, recent } from "./data.js";
+import { allRows, db, PAGE_SIZE, listMarks, loadWork, recent, movedRef } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
@@ -32,6 +32,7 @@ function moreButton() {
 export async function workView(slug, page, at) {
   let target = null;
   if (at) {
+    at = await movedRef(slug, at);
     target = findRow((await allRows(slug, { textOnly: true })).rows, at);
     if (target) page = Math.ceil(target.seq / PAGE_SIZE);
   }

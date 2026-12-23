@@ -79,6 +79,14 @@ const lineRpc = async (name, args) => {
   edited = null;
   return data;
 };
+// 합쳐 없앤 줄의 번호면 지금 줄의 번호를, 아니면 받은 번호를 돌려준다.
+export async function movedRef(slug, ref) {
+  if (!db || !(await editedWorks()).has(slug)) return ref;
+  // 주소의 번호는 "19d·2"처럼 적혔을 수 있다.
+  const wanted = ref.trim().replace(/^(\d+[a-e]\d*)[·.](\d+)$/, "$1#$2");
+  const { data } = await db.from("moved_lines").select("merged_into").eq("slug", slug).eq("ref", wanted).maybeSingle();
+  return data?.merged_into ?? ref;  // 보기가 없는 옛 DB면 그대로
+}
 export const splitLine = (passage, head) => lineRpc("split_line", { p_passage: passage, p_head: head });
 export const mergeLine = (passage) => lineRpc("merge_line", { p_passage: passage });
 export const lineEdits = (slug) => rpc("list_line_edits", { p_work: slug });

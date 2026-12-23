@@ -677,6 +677,12 @@ do $$ begin
          = 'merge:1a#1:1a#1+1,merge:1a#1:1a#2,split:1a#1:1a#1+1';
 end $$;
 select pg_temp.must_fail('select * from line_edits', 'permission denied');
+set local role anon;
+do $$ begin
+  assert (select string_agg(ref || '>' || merged_into, ',' order by ref) from moved_lines where slug='ln')
+         = '1a#1+1>1a#1,1a#2>1a#1', 'old refs point at the surviving line';
+end $$;
+set local role authenticated;
 select pg_temp.must_fail($q$select merge_line((select id from passages where work_slug='ln' and ref='1a#3'))$q$, 'no_next');
 reset role;
 set local role service_role;

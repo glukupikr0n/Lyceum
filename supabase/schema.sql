@@ -52,6 +52,8 @@ alter table public.passages add column if not exists speaker text not null defau
 alter table public.passages add column if not exists retired boolean not null default false;
 -- 줄을 손으로 나누거나 합친 작품. 원문 적재(sync.py)가 덮어쓰지 않고, 화면은 저장소 파일 대신 DB를 읽는다.
 alter table public.works add column if not exists lines_edited boolean not null default false;
+-- 합쳐 없앤 줄이 옮겨 간 줄의 번호. 옛 주소를 앞 줄로 보내는 데 쓴다(moved_lines).
+alter table public.passages add column if not exists merged_into text not null default '';
 
 create table if not exists public.revisions (
   id bigint generated always as identity primary key,
@@ -351,6 +353,12 @@ create or replace view public.work_progress with (security_invoker = true) as
    group by p.work_slug;
 revoke all on public.work_progress from anon, authenticated;
 grant select on public.work_progress to anon, authenticated, service_role;
+
+-- 합친 줄의 옛 번호 -> 지금 줄. 숨긴 줄은 읽을 수 없으므로 번호만 따로 보인다.
+create or replace view public.moved_lines with (security_invoker = false) as
+  select work_slug as slug, ref, merged_into from public.passages where retired and merged_into <> '';
+revoke all on public.moved_lines from anon, authenticated;
+grant select on public.moved_lines to anon, authenticated, service_role;
 
 -- 작품 개요와 표지. 표지는 브라우저가 줄여 만든 작은 JPEG를 data: 주소로 담는다.
 -- works를 가리키는 외래키를 두지 않는다. 원문을 비우고 다시 올려도 개요와 표지는 남는다.
@@ -920,6 +928,11 @@ revoke all on public.line_edits from anon, authenticated;
 grant all on public.line_edits to service_role;
 
 -- 이 작품에서 최근에 나누고 합친 기록.
+-- 이 열이 생기기 전에 합친 줄은 기록에서 채운다.
+update public.passages p set merged_into = t.ref
+  from public.line_edits e join public.passages t on t.id = e.passage_id
+ where e.action = 'merge' and t.work_slug = p.work_slug and e.other_ref = p.ref and p.retired and p.merged_into = '';
+
 create or replace function public.list_line_edits(p_work text)
 returns table (ref text, action text, other_ref text, name text, at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
@@ -1007,7 +1020,8 @@ begin
   delete from public.sections where work_slug = target.work_slug and ref = other.ref;
   update public.passages set text = target.text || ' ' || other.text,
          current_revision_id = coalesce(new_id, current_revision_id) where id = target.id;
-  update public.passages set retired = true, current_revision_id = null, seq = 0 where id = other.id;
+  update public.passages set retired = true, current_revision_id = null, seq = 0, merged_into = target.ref where id = other.id;
+  update public.passages set merged_into = target.ref where work_slug = target.work_slug and merged_into = other.ref;
   update public.passages set seq = seq - 1 where work_slug = target.work_slug and not retired and seq > other.seq;
   update public.works set lines_edited = true where slug = target.work_slug;
   update public.line_edits set passage_id = target.id where passage_id = other.id;
