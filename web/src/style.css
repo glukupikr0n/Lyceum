@@ -156,6 +156,9 @@ main .links { margin:.3rem 0 0; }
 .toolbar, .jump { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 .toolbar { margin:.5rem 0; }
 .jump input { width:14rem; margin:0; padding:.2rem .5rem; }
+/* 도구 줄과 펼친 메뉴의 링크는 옆의 단추와 같은 모양으로 둔다. 글 속의 링크만 밑줄 링크다. */
+.toolbar > a { display:inline-flex; align-items:center; font-size:.82rem; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:.3rem; padding:.2rem .7rem; text-decoration:none; }
+.dropdown > div > a { color:var(--fg); }
 select { font:inherit; font-size:.85rem; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:.3rem; padding:.2rem; }
 button[aria-pressed="true"] { background:var(--line); font-weight:700; }
 .side { display:flex; flex-direction:column; align-items:flex-start; gap:.1rem; }
@@ -266,7 +269,6 @@ main section > label { display:block; margin-bottom:.6rem; }
   .lead { font-size:.85rem; line-height:1.55; margin:.2rem 0 .5rem; }
   /* 읽기 도구: 링크도 단추 모양으로 맞춘다. */
   .toolbar { gap:.4rem; margin:.3rem 0; }
-  .toolbar > a { border:1px solid var(--line); border-radius:.3rem; background:var(--card); padding:.2rem .7rem; font-size:.82rem; text-decoration:none; display:inline-flex; align-items:center; }
   .jump input { width:9.5rem; }
   .toc, .pager { margin:.2rem 0; }
   .pager { align-items:center; padding:.3rem 0; }
