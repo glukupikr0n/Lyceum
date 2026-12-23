@@ -21,8 +21,8 @@ from meter import write_meter
 
 TEI = "{http://www.tei-c.org/ns/1.0}"
 # 문장 끝: 구두점(뒤에 닫는 따옴표·괄호가 올 수 있다) 다음의 공백.
-# 그리스어의 ;는 물음표다. 가운뎃점(·)은 문장 끝이 아니다. 라틴어의 ;도 문장 끝이 아니다.
-SENTENCE_END = {"grc": re.compile(r"(?:[.!;\u037e])[\]\)>”’\"']*(?=\s)"),
+# 그리스어의 ;는 물음표다. 윗점(· U+0387, 흔히 U+00B7로 입력)에서도 끊는다. 라틴어의 ;은 문장 끝이 아니다.
+SENTENCE_END = {"grc": re.compile(r"(?:[.!;\u037e\u0387\u00b7])[\]\)>”’\"']*(?=\s)"),
                 "lat": re.compile(r"(?:[.?!])[\]\)>”’\"']*(?=\s)")}
 # 라틴어에서 마침표가 붙어도 문장이 끝나지 않는 줄임말 (한 글자 대문자 외).
 ABBREVIATIONS = {"Cn", "Ti", "Ser", "Sex", "Sp", "App", "Mam", "Kal", "Id", "Non", "Ian", "Febr", "Mart", "Apr",
@@ -85,7 +85,7 @@ def split_sentences(text, lang):
 def parse_tei(xml_bytes, lang):
     """줄 나누기 규칙 (한 줄 = 번역 한 칸):
       운문: 원문의 한 행(<l>)이 한 줄. 문장부호가 있어도 끊지 않고, 문장이 이어져도 합치지 않는다.
-      산문: 한 문장이 한 줄. 마침표·느낌표·물음표(그리스어는 ;)에서만 끊는다.
+      산문: 한 문장이 한 줄. 마침표·느낌표·물음표(그리스어는 ;)와 그리스어 윗점(·)에서만 끊는다.
     """
     body = ET.fromstring(xml_bytes).find(f".//{TEI}body")
     if body is None:

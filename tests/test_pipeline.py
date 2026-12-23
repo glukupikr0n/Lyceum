@@ -31,9 +31,9 @@ class IngestTest(unittest.TestCase):
         self.assertEqual([p["ref"] for p in got], ["1#1", "1#2", "1#3"])
         self.assertEqual(" ".join(p["text"] for p in got), text)
 
-    def test_only_full_stop_exclamation_and_question_end_a_row(self):
+    def test_only_sentence_marks_and_greek_raised_dot_end_a_row(self):
         self.assertEqual(split_sentences("ὦ ἄνδρες, ἀκούετε· τίς; ἐγώ! ναί—οὔ: τέλος.", "grc"),
-                         ["ὦ ἄνδρες, ἀκούετε· τίς;", "ἐγώ!", "ναί—οὔ: τέλος."])
+                         ["ὦ ἄνδρες, ἀκούετε·", "τίς;", "ἐγώ!", "ναί—οὔ: τέλος."])
         self.assertEqual(split_sentences("Veni, vidi; vici: finis. Quid? Io!", "lat"),
                          ["Veni, vidi; vici: finis.", "Quid?", "Io!"])
 
@@ -57,8 +57,9 @@ class IngestTest(unittest.TestCase):
                '<p>ποιεῖ;<milestone unit="para"/>οἱ νόμοι.<milestone unit="para"/>πῶς;</p></div></div></body></text></TEI>').encode()
         self.assertEqual([p["text"] for p in parse_tei(xml, "grc")], ["ποιεῖ;", "οἱ νόμοι.", "πῶς;"])
 
-    def test_greek_question_mark_splits_but_raised_dot_does_not(self):
-        self.assertEqual(split_sentences("τίς εἶ; οὐκ οἶδα· ἐγὼ μέν.", "grc"), ["τίς εἶ;", "οὐκ οἶδα· ἐγὼ μέν."])
+    def test_both_raised_dot_characters_split_greek_only(self):
+        self.assertEqual(split_sentences("οὐκ οἶδα\u00b7 ἐγὼ μέν\u0387 τέλος.", "grc"), ["οὐκ οἶδα\u00b7", "ἐγὼ μέν\u0387", "τέλος."])
+        self.assertEqual(split_sentences("alpha\u00b7 beta.", "lat"), ["alpha\u00b7 beta."])
 
     def test_ref_filter_and_url(self):
         self.assertTrue(wanted("1.2", ["1"]))
