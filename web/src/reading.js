@@ -24,7 +24,8 @@ export function findRow(rows, input) {
   const query = input.trim().replace(/^(\d+[a-e]\d*)[·.](\d+)$/, "$1#$2");
   if (!query) return null;
   const book = rows[0]?.ref.split(".")[0];
-  for (const wanted of [query, `${book}.${query}`]) {
+  // 권 번호를 붙여 다시 찾는 것은 "권.행" 꼴의 작품에서만. 쪽 번호에 붙이면 없는 번호가 첫 줄로 간다.
+  for (const wanted of /^\d+\./.test(rows[0]?.ref) ? [query, `${book}.${query}`] : [query]) {
     const found = rows.find((r) => r.ref === wanted)
       ?? rows.find((r) => r.ref.startsWith(`${wanted}#`) || r.ref.startsWith(`${wanted}.`))
       // 쪽 번호: "17"은 17a부터, Bekker의 "1094a"는 1094a1부터 찾는다.
