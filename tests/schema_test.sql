@@ -27,9 +27,31 @@ insert into passages (work_slug, ref, seq, text) values ('w','1',1,'Gallia est')
 
 set role service_role;
 do $$ begin
-  assert add_ai_draft('w','1','초벌','','m');
-  assert not add_ai_draft('w','1','덮어쓰기','','m'), 'draft must not overwrite';
+  assert add_ai_draft('w','1','옛 초벌','','m');
+  assert not add_ai_draft('w','1','옛 초벌','','m2'), 'same draft must not add a revision';
+  assert add_ai_draft('w','1','초벌','','m'), 'untouched AI draft is replaced';
 end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from revisions) = 2;
+  assert (select r.body = '초벌' and r.parent_id is not null from passages p join revisions r on r.id = p.current_revision_id where p.ref = '1');
+end $$;
+-- 뒤의 검사들이 번호 1의 판 하나에서 시작하도록 되돌린다.
+update revisions set parent_id = null;
+update passages set current_revision_id = (select min(id) from revisions);
+delete from revisions where id <> (select min(id) from revisions);
+update revisions set body = '초벌';
+select setval(pg_get_serial_sequence('revisions', 'id'), 1);
+-- 검토했거나 되돌리기로 고른 AI 판은 바꾸지 않는다.
+update revisions set reviewed_at = now();
+set role service_role;
+do $$ begin assert not add_ai_draft('w','1','덮어쓰기','','m'), 'reviewed draft must stay'; end $$;
+reset role;
+update revisions set reviewed_at = null, restored_from = id;
+set role service_role;
+do $$ begin assert not add_ai_draft('w','1','덮어쓰기','','m'), 'restored draft must stay'; end $$;
+reset role;
+update revisions set restored_from = null;
 reset role;
 
 set role anon;
@@ -59,6 +81,11 @@ select pg_temp.must_fail('select is_admin from profiles', 'permission denied');
 select pg_temp.must_fail('select save_translation(1,''늦은 수정'','''','''',1)', 'conflict');
 select pg_temp.must_fail('select save_translation(1,''  '','''','''',2)', 'empty');
 select pg_temp.must_fail('update revisions set body = ''위조''', 'permission denied');
+reset role;
+set role service_role;
+do $$ begin assert not add_ai_draft('w','1','덮어쓰기','','m'), 'human edit must stay'; end $$;
+reset role;
+set role authenticated;
 select pg_temp.must_fail('delete from revisions', 'permission denied');
 select pg_temp.must_fail('update profiles set is_admin = true', 'permission denied');
 select pg_temp.must_fail('select add_ai_draft(''w'',''1'',''x'','''',''m'')', 'permission denied');

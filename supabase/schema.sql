@@ -469,20 +469,30 @@ begin
   return new_id;
 end $$;
 
--- AI 초벌. 파이프라인(service_role)만 호출하며, 번역이 이미 있으면 건드리지 않는다.
+-- AI 초벌. 파이프라인(service_role)만 호출한다. 번역이 이미 있으면, 현재 판이 아무도 손대거나
+-- 검토하지 않은 AI 초벌이고 내용이 달라진 경우에만 새 초벌로 바꾼다. 예전 판은 이력에 남는다.
 create or replace function public.add_ai_draft(
   p_work text, p_ref text, p_body text, p_notes text, p_model text
 ) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
   target public.passages%rowtype;
+  old public.revisions%rowtype;
   new_id bigint;
 begin
   select * into target from public.passages
     where work_slug = p_work and ref = p_ref for update;
-  if not found or target.retired or target.current_revision_id is not null then return false; end if;
-  insert into public.revisions (passage_id, body, notes, is_ai, ai_model)
-  values (target.id, p_body, coalesce(p_notes, ''), true, p_model)
+  if not found or target.retired then return false; end if;
+  if target.current_revision_id is not null then
+    select * into old from public.revisions where id = target.current_revision_id;
+    -- 사람이 고른 판(되돌리기), 검토한 판, 숨긴 판은 AI가 쓴 글이어도 바꾸지 않는다.
+    if not old.is_ai or old.restored_from is not null or old.reviewed_at is not null or old.hidden_at is not null
+       or (old.body = p_body and old.notes = coalesce(p_notes, '')) then
+      return false;
+    end if;
+  end if;
+  insert into public.revisions (passage_id, parent_id, body, notes, is_ai, ai_model)
+  values (target.id, old.id, p_body, coalesce(p_notes, ''), true, p_model)
   returning id into new_id;
   update public.passages set current_revision_id = new_id where id = target.id;
   return true;
