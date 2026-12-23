@@ -52,7 +52,7 @@ export async function homeView() {
   const todo = [reading, ...works.filter((w) => of.get(w.slug)?.translated), ...works].find(empty);
   const quick = [
     reading && h("span", {}, "이어 읽기: ", h("a", { href: rowLink(place.slug, place.ref) }, `${reading.title_ko} ${refLabel(place.ref)}`)),
-    todo && (!db || canEdit()) && h("span", {}, "번역할 곳: ", h("a", { href: rowLink(todo.slug, empty(todo)) }, `${todo.title_ko} ${empty(todo)}`)),
+    todo && (!db || canEdit()) && h("span", {}, "번역할 곳: ", h("a", { href: rowLink(todo.slug, empty(todo)) }, `${todo.title_ko} ${refLabel(empty(todo))}`)),
   ].filter(Boolean);
 
   const item = (w, withAuthor) => h("li", {},
