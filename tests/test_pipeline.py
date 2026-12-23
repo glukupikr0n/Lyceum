@@ -239,6 +239,14 @@ class TranslateTest(unittest.TestCase):
         self.assertEqual(draft["model"], "gpt-x")
         self.assertIn("자동 검사", draft["notes"])
 
+    def test_flags_dropped_reason(self):
+        import translate
+
+        source = "ἔστι γὰρ οἷον ἀρχὴ τῶν ζῴων."
+        self.assertTrue(translate.drops_reason("grc", source, "혼은 원리와도 같다."))
+        self.assertFalse(translate.drops_reason("grc", source, "원리이기 때문이다."))
+        self.assertFalse(translate.drops_reason("grc", "ἀγαθόν.", "좋다."))
+
     def test_accepts_complete_answer(self):
         self.assertEqual(self.run_batch("end_turn", ["1"])["1"]["text"], "번역")
 
