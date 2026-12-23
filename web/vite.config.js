@@ -5,7 +5,7 @@ export default defineConfig(({ mode }) => {
   const url = loadEnv(mode, process.cwd()).VITE_SUPABASE_URL;
   // 접속은 이 사이트와, 설정한 Supabase 한 곳만 허용한다.
   const connect = ["'self'", url && new URL(url).origin].filter(Boolean).join(" ");
-  const csp = `default-src 'self'; connect-src ${connect}; object-src 'none'; base-uri 'none'; form-action 'self'`;
+  const csp = `default-src 'self'; img-src 'self' data:; connect-src ${connect}; object-src 'none'; base-uri 'none'; form-action 'self'`;
   return {
     base: "./",
     // 작은 글꼴 조각을 data: 주소로 끼워 넣으면 CSP가 막으므로 모두 파일로 둔다.

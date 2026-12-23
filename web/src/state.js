@@ -6,6 +6,8 @@ export const state = {
   blocked: false,
   name: null,     // DB의 표시 이름
   since: null,    // 가입일
+  passed: 0,      // 남의 검토를 통과한 줄 수
+  need: 0,        // 검토자 자동 승격 기준 (0이면 없음)
   dirty: 0,       // 열려 있는 편집 창 수. 0보다 크면 화면을 다시 그리지 않는다.
   render: () => {}, // main.js가 채운다
 };

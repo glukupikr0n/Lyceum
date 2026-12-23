@@ -4,7 +4,7 @@
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
 //   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
 //   layout.js 화면 배치     | layout-editor.js 배치 편집 | menu.js 상단 드롭다운
-//   sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
+//   work.js 작품 개요·표지 | sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
 import { checkView } from "./check.js";
@@ -30,6 +30,7 @@ import { searchView } from "./search.js";
 import { setupPrefs } from "./prefs.js";
 import { setupTheme } from "./theme.js";
 import { canEdit, state } from "./state.js";
+import { overviewView } from "./work.js";
 import { recentView, workView } from "./views.js";
 
 // 다른 사이트가 이 화면을 액자(iframe)에 넣고 버튼을 누르게 속이는 공격을 막는다.
@@ -41,13 +42,14 @@ if (window.top !== window.self) {
 
 const app = document.querySelector("#app");
 
-// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
+// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
   if (name === "w" && first) {
     return workView(decode(first), Math.max(1, Number(second) || 1), second === "at" ? decode(third) : "");
   }
+  if (name === "work" && first) return overviewView(decode(first));
   if (name === "read" && first) return flowView(decode(first));
   if (name === "terms") return termsView(decode(first));
   if (name === "inbox") return inboxView();
@@ -125,8 +127,8 @@ function banner(text) {
   element.textContent = text ?? "";
 }
 
-function applyStatus({ role, admin, blocked, name = null, since = null }) {
-  Object.assign(state, { role, admin, blocked, name, since });
+function applyStatus({ role, admin, blocked, name = null, since = null, passed = 0, need = 0 }) {
+  Object.assign(state, { role, admin, blocked, name, since, passed, need });
   showAdminMenu(admin);
 }
 

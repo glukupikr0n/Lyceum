@@ -10,6 +10,7 @@ const MESSAGES = {
   no_proposal: "채택할 수 없는 번역안입니다.",
   own_revision: "자신이 쓴 판은 검토할 수 없습니다.",
   no_user: "없는 사용자입니다.",
+  own_admin: "자신의 관리자 권한은 바꿀 수 없습니다.",
   blocked: "이 계정은 수정이 제한되어 있습니다.",
   no_passage: "없는 줄입니다.",
   bad_name: "이름은 2~30자로 적으세요. 보이지 않는 문자는 쓸 수 없습니다.",

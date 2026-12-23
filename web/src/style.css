@@ -70,7 +70,19 @@ h1 { margin:.5rem 0; }
 .author summary i { color:var(--muted); }
 .author summary small { float:right; color:var(--muted); font-size:.8rem; }
 .shelf { list-style:none; padding:0; margin:.2rem 0 0; }
-.shelf li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.2rem 1rem; padding:.35rem 0 .35rem 1.3rem; }
+.shelf li { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1rem; padding:.45rem 0 .45rem 1.3rem; }
+.shelf-title { flex:1; min-width:10rem; }
+.cover { display:block; width:3rem; height:4.5rem; object-fit:cover; border:1px solid var(--line); border-radius:.2rem; background:var(--card); }
+.cover.none { display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:1.3rem; }
+.cover-controls { display:inline-flex; gap:.3rem; margin-top:.2rem; flex-wrap:wrap; }
+.overview { display:grid; grid-template-columns:11rem minmax(0, 1fr); gap:1.5rem; align-items:start; }
+.overview-cover .cover { width:100%; height:auto; aspect-ratio:2 / 3; }
+.overview-cover .cover.none { font-size:3rem; }
+.about { white-space:pre-wrap; }
+.about-edit textarea { display:block; width:100%; margin:.4rem 0; }
+.prog.wide .bar { flex:1; }
+.people { list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; }
+.people small { color:var(--muted); }
 .shelf i, .shelf small { color:var(--muted); }
 .prog { display:flex; gap:.7rem; align-items:center; min-width:19rem; }
 .prog small { color:var(--muted); white-space:nowrap; }
@@ -283,6 +295,8 @@ main section > label { display:block; margin-bottom:.6rem; }
   /* 표와 진행 막대가 화면을 밀어내지 않게 한다. */
   table.list { display:block; overflow-x:auto; }
   .prog { min-width:0; width:100%; }
+  .overview { grid-template-columns:1fr; }
+  .overview-cover { max-width:9rem; }
   .progress span { min-width:0; }
   .glossary-form input { width:100%; }
   .account { gap:.3rem .8rem; overflow-wrap:anywhere; }
@@ -297,3 +311,4 @@ main section > label { display:block; margin-bottom:.6rem; }
   .dropdown > div > a, .dropdown > div > button { padding:.55rem .8rem; }
   .pager a { display:inline-block; padding:.45rem .3rem; }
 }
+.inline input[type="number"] { flex:0 0 8rem; width:8rem; }

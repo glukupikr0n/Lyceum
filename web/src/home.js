@@ -1,10 +1,11 @@
 // 첫 화면: 이어 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
-import { db, listWorks, progress } from "./data.js";
+import { covers, db, listWorks, progress } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
 import { readPlace } from "./marks.js";
 import { fold } from "./search.js";
 import { canEdit } from "./state.js";
+import { coverControls, coverImage, percent, progressBar } from "./work.js";
 
 const OPEN = "lyceum.authors"; // 사용자가 펼치거나 접은 저자 {이름: true|false}
 const DEFAULT_OPEN = 3;
@@ -24,24 +25,16 @@ const savedOpen = () => {
 };
 const saveOpen = (changes) => localStorage.setItem(OPEN, JSON.stringify({ ...savedOpen(), ...changes }));
 
-const percent = (part, total) => (total ? Math.floor((part / total) * 100) : 0);
-
 function bar(row) {
   if (!row) return null;
-  const done = percent(row.translated, row.total);
-  const reviewed = percent(row.reviewed, row.total);
-  const span = (name, width) => {
-    const element = h("span", { class: name });
-    element.style.width = `${width}%`; // CSP 때문에 style 속성 대신 CSSOM으로 넣는다
-    return element;
-  };
-  return h("div", { class: "prog" }, h("span", { class: "bar", "aria-hidden": "true" }, span("rv", reviewed), span("tr", done - reviewed)),
-    h("small", {}, row.translated ? `번역 ${done}% · 검토 ${reviewed}%` : "번역 전"));
+  return h("div", { class: "prog" }, progressBar(row),
+    h("small", {}, row.translated ? `번역 ${percent(row.translated, row.total)}% · 검토 ${percent(row.reviewed, row.total)}%` : "번역 전"));
 }
 
 export async function homeView() {
   // 진행률을 못 읽어도(예: schema.sql을 다시 실행하기 전) 목록은 보여 준다.
-  const [works, done] = await Promise.all([listWorks(), progress().catch((error) => { console.warn(error.message); return []; })]);
+  const soft = (promise, fallback) => promise.catch((error) => { console.warn(error.message); return fallback; });
+  const [works, done, art] = await Promise.all([listWorks(), soft(progress(), []), soft(covers(), new Map())]);
   const of = new Map(done.map((p) => [p.slug, p]));
   const share = (w) => percent(of.get(w.slug)?.translated, of.get(w.slug)?.total);
 
@@ -55,10 +48,14 @@ export async function homeView() {
     todo && (!db || canEdit()) && h("span", {}, "번역할 곳: ", h("a", { href: rowLink(todo.slug, empty(todo)) }, `${todo.title_ko} ${refLabel(empty(todo))}`)),
   ].filter(Boolean);
 
-  const item = (w, withAuthor) => h("li", {},
-    h("div", {}, h("a", { href: `#/w/${encodeURIComponent(w.slug)}` }, w.title_ko), " ", h("i", { lang: w.lang }, w.title),
-      withAuthor && h("small", {}, ` · ${w.author_ko}`)),
-    bar(of.get(w.slug)));
+  const item = (w, withAuthor) => {
+    const href = `#/work/${encodeURIComponent(w.slug)}`;
+    return h("li", {},
+      h("a", { href, tabindex: -1, "aria-hidden": "true" }, coverImage(w, art.get(w.slug))),
+      h("div", { class: "shelf-title" }, h("div", {}, h("a", { href }, w.title_ko), " ", h("i", { lang: w.lang }, w.title),
+        withAuthor && h("small", {}, ` · ${w.author_ko}`)), coverControls(w, art.get(w.slug))),
+      bar(of.get(w.slug)));
+  };
 
   const list = h("div", {});
   const count = h("small", { role: "status" });

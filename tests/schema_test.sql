@@ -219,6 +219,57 @@ do $$ begin
   assert (select display_name from profiles where id = '00000000-0000-0000-0000-0000000000e2') like '새이름 %', 'duplicate gets a suffix';
 end $$;
 
+-- 작품 개요·표지와 역할. 아래의 확인은 모두 되돌린다.
+begin;
+update profiles set role = 'editor', is_admin = false, is_blocked = false, auto_promote = true;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select save_work_about(''w'', ''x'')', 'admin_required');
+select pg_temp.must_fail('select save_work_cover(''w'', '''')', 'admin_required');
+select pg_temp.must_fail('select set_admin(''00000000-0000-0000-0000-00000000000b'', true)', 'admin_required');
+select pg_temp.must_fail('select save_promotion(1)', 'admin_required');
+select pg_temp.must_fail('select auto_promote(''00000000-0000-0000-0000-00000000000a'')', 'permission denied');
+select pg_temp.must_fail('update work_info set about = ''x''', 'permission denied');
+reset role;
+update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+set local role authenticated;
+select save_work_about('w', ' 개요 ');
+select save_work_cover('w', 'data:image/jpeg;base64,AAAA');
+select pg_temp.must_fail('select save_work_cover(''w'', ''data:image/svg+xml;base64,AAAA'')', 'check');
+select pg_temp.must_fail('select save_work_cover(''w'', ''https://example.com/a.jpg'')', 'check');
+select pg_temp.must_fail('select save_work_about(''없는작품'', ''x'')', 'no_work');
+select pg_temp.must_fail('select set_admin(''00000000-0000-0000-0000-00000000000a'', false)', 'own_admin');
+select set_admin('00000000-0000-0000-0000-00000000000b', true);
+select set_admin('00000000-0000-0000-0000-00000000000b', false);
+reset role;
+do $$ begin
+  assert (select about = '개요' and cover like 'data:image/jpeg%' from work_info where slug = 'w');
+end $$;
+-- 승격: B가 쓴 판을 A가 검토해 기준(1줄)을 넘으면 검토자가 된다.
+update revisions set reviewed_at = null, reviewed_by = null;  -- 앞 시험의 검토 표시를 지운다
+update revisions set is_ai = false, author_id = '00000000-0000-0000-0000-00000000000b', reviewed_at = null, reviewed_by = null
+ where id = (select current_revision_id from passages where ref = '1' and work_slug = 'w');
+set local role authenticated;
+do $$ begin assert save_promotion(1) = 0 and get_promotion() = 1; end $$;
+select set_reviewed((select current_revision_id from passages where ref = '1' and work_slug = 'w'), true);
+reset role;
+do $$ begin
+  assert (select role from profiles where id = '00000000-0000-0000-0000-00000000000b') = 'reviewer', 'promotion';
+  assert (select lines from work_contributors where slug = 'w' and name <> '갑' limit 1) >= 1;
+end $$;
+-- 관리자가 내리면 다시 올리지 않는다.
+set local role authenticated;
+select set_role('00000000-0000-0000-0000-00000000000b', 'editor');
+do $$ begin assert save_promotion(1) = 0; end $$;
+reset role;
+do $$ begin assert (select role from profiles where id = '00000000-0000-0000-0000-00000000000b') = 'editor'; end $$;
+set local role anon;
+do $$ begin
+  assert (select count(*) from work_info) = 1 and (select count(*) from work_contributors) >= 1;
+end $$;
+select pg_temp.must_fail('select * from settings', 'permission denied');
+rollback;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
@@ -487,6 +538,57 @@ select pg_temp.must_fail('select * from list_work_requests()', 'admin_required')
 set role anon;
 select pg_temp.must_fail('select * from bookmarks', 'permission denied');
 reset role;
+
+-- 작품 개요·표지와 역할. 아래의 확인은 모두 되돌린다.
+begin;
+update profiles set role = 'editor', is_admin = false, is_blocked = false, auto_promote = true;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.must_fail('select save_work_about(''w'', ''x'')', 'admin_required');
+select pg_temp.must_fail('select save_work_cover(''w'', '''')', 'admin_required');
+select pg_temp.must_fail('select set_admin(''00000000-0000-0000-0000-00000000000b'', true)', 'admin_required');
+select pg_temp.must_fail('select save_promotion(1)', 'admin_required');
+select pg_temp.must_fail('select auto_promote(''00000000-0000-0000-0000-00000000000a'')', 'permission denied');
+select pg_temp.must_fail('update work_info set about = ''x''', 'permission denied');
+reset role;
+update profiles set is_admin = true where id = '00000000-0000-0000-0000-00000000000a';
+set local role authenticated;
+select save_work_about('w', ' 개요 ');
+select save_work_cover('w', 'data:image/jpeg;base64,AAAA');
+select pg_temp.must_fail('select save_work_cover(''w'', ''data:image/svg+xml;base64,AAAA'')', 'check');
+select pg_temp.must_fail('select save_work_cover(''w'', ''https://example.com/a.jpg'')', 'check');
+select pg_temp.must_fail('select save_work_about(''없는작품'', ''x'')', 'no_work');
+select pg_temp.must_fail('select set_admin(''00000000-0000-0000-0000-00000000000a'', false)', 'own_admin');
+select set_admin('00000000-0000-0000-0000-00000000000b', true);
+select set_admin('00000000-0000-0000-0000-00000000000b', false);
+reset role;
+do $$ begin
+  assert (select about = '개요' and cover like 'data:image/jpeg%' from work_info where slug = 'w');
+end $$;
+-- 승격: B가 쓴 판을 A가 검토해 기준(1줄)을 넘으면 검토자가 된다.
+update revisions set reviewed_at = null, reviewed_by = null;  -- 앞 시험의 검토 표시를 지운다
+update revisions set is_ai = false, author_id = '00000000-0000-0000-0000-00000000000b', reviewed_at = null, reviewed_by = null
+ where id = (select current_revision_id from passages where ref = '1' and work_slug = 'w');
+set local role authenticated;
+do $$ begin assert save_promotion(1) = 0 and get_promotion() = 1; end $$;
+select set_reviewed((select current_revision_id from passages where ref = '1' and work_slug = 'w'), true);
+reset role;
+do $$ begin
+  assert (select role from profiles where id = '00000000-0000-0000-0000-00000000000b') = 'reviewer', 'promotion';
+  assert (select lines from work_contributors where slug = 'w' and name <> '갑' limit 1) >= 1;
+end $$;
+-- 관리자가 내리면 다시 올리지 않는다.
+set local role authenticated;
+select set_role('00000000-0000-0000-0000-00000000000b', 'editor');
+do $$ begin assert save_promotion(1) = 0; end $$;
+reset role;
+do $$ begin assert (select role from profiles where id = '00000000-0000-0000-0000-00000000000b') = 'editor'; end $$;
+set local role anon;
+do $$ begin
+  assert (select count(*) from work_info) = 1 and (select count(*) from work_contributors) >= 1;
+end $$;
+select pg_temp.must_fail('select * from settings', 'permission denied');
+rollback;
 
 do $$ begin
   assert not exists (
