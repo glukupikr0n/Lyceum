@@ -27,6 +27,13 @@ export async function worksView() {
 }
 
 // at: 바로 갈 줄의 ref (고유 링크). 있으면 page 대신 그 줄이 있는 쪽을 연다.
+// ← → 키로 앞뒤 쪽. 글을 쓰거나 고르는 중, 단어 분석 창이 열려 있을 때는 아니다.
+window.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target.closest?.("input, textarea, select") || !document.querySelector("#lexicon").hidden) return;
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") document.querySelector(`.pager a[data-key="${event.key}"]`)?.click();
+});
+
 export async function workView(slug, page, at) {
   let target = null;
   if (at) {
@@ -37,8 +44,16 @@ export async function workView(slug, page, at) {
     [loadWork(slug, page), extras(slug), canMark() ? listMarks() : [], allRows(slug, { textOnly: true })]);
   const sections = await orderedSections(slug, rows);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const link = (n, label) => (n >= 1 && n <= pages ? h("a", { href: `#/w/${encodeURIComponent(slug)}/${n}` }, label) : h("span"));
-  const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞"), h("span", {}, `${page} / ${pages}`), link(page + 1, "뒤 →"));
+  const href = (n) => `#/w/${encodeURIComponent(slug)}/${n}`;
+  // data-key: 아래의 ← → 키가 누를 링크.
+  const link = (n, label, key) => (n >= 1 && n <= pages ? h("a", { href: href(n), "data-key": key }, label) : h("span"));
+  const pick = () => {
+    const select = h("select", { "aria-label": "쪽 고르기", onchange: () => { location.hash = href(select.value); } },
+      Array.from({ length: pages }, (_, i) => h("option", { value: i + 1 }, `${i + 1} / ${pages} · ${rows[i * PAGE_SIZE]?.ref ?? ""}`)));
+    select.value = String(page);
+    return select;
+  };
+  const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞", "ArrowLeft"), pick(), link(page + 1, "뒤 →", "ArrowRight"));
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
     const columns = {

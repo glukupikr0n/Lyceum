@@ -70,6 +70,7 @@ async function render() {
     if (mine !== ticket) return; // 늦게 도착한 이전 화면은 버린다
     state.dirty = 0;
     app.replaceChildren(...view.flat().filter(Boolean));
+    setTitle();
     // 주소가 바뀌었을 때만 화면을 옮긴다. 저장 뒤 다시 그릴 때는 읽던 자리를 지킨다.
     if (shown !== location.hash) {
       shown = location.hash;
@@ -80,6 +81,27 @@ async function render() {
   } catch (error) {
     if (mine === ticket) app.replaceChildren(h("p", { class: "error" }, `오류: ${error.message}`));
   }
+}
+
+// 브라우저 탭 제목: "소크라테스의 변명 24b — Lyceum". 여러 탭을 구별할 수 있게.
+const HOME_TITLE = document.title;
+function setTitle() {
+  const heading = location.hash.split("/")[1] ? app.querySelector("h1")?.textContent : "";
+  const row = app.querySelector(".line.target") ?? app.querySelector(".rows[data-slug] article");
+  const ref = row ? ` ${row.dataset.ref.split("#")[0]}` : "";
+  document.title = heading ? `${heading}${ref} — Lyceum` : HOME_TITLE;
+}
+
+// 쓰던 글이 있는 채로 다른 화면으로 가려 하면 먼저 묻는다.
+const unsaved = () => [...app.querySelectorAll("textarea")].some((t) => t.value !== t.defaultValue);
+function navigate() {
+  if (location.hash !== shown && unsaved() && !confirm("저장하지 않은 글이 있습니다. 이 화면을 나갈까요?")) {
+    history.replaceState(null, "", shown || location.pathname); // hashchange를 다시 일으키지 않는다
+    return;
+  }
+  closeLexicon();
+  render();
+  refreshBadges();
 }
 
 // 메뉴의 알림 숫자: 관리(승인 대기·신고), 검토(검토를 기다리는 줄). 화면을 옮길 때마다 갱신한다.
@@ -106,7 +128,7 @@ function applyStatus({ role, admin, blocked }) {
 
 document.querySelector("#layout-link").hidden = Boolean(db); // DB가 없으면 누구나 자기 브라우저에서 시험한다.
 if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
-window.addEventListener("hashchange", () => { closeLexicon(); render(); refreshBadges(); });
+window.addEventListener("hashchange", navigate);
 setupTheme(document.querySelector("#theme"));
 setupPrefs(document.querySelector("#prefs-button"));
 window.addEventListener("beforeunload", (event) => { if (state.dirty > 0) event.preventDefault(); });

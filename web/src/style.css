@@ -198,3 +198,11 @@ main section > label { display:block; margin-bottom:.6rem; }
 .add label { display:block; margin-bottom:.5rem; }
 .add label.check { display:flex; gap:.5rem; align-items:center; }
 .add label.check input { width:auto; margin:0; }
+
+/* 쪽 고르기 */
+.pager select { width:auto; margin:0; padding:.1rem .4rem; }
+/* 단어 분석 창이 본문을 덮지 않게, 넓은 화면에서는 본문을 왼쪽으로 민다. */
+@media (min-width:60rem) {
+  #lexicon { width:26rem; }
+  body:has(#lexicon:not([hidden])) { padding-right:26rem; }
+}

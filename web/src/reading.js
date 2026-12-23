@@ -1,6 +1,6 @@
 // 본문 읽기 도구: 행 바로가기, 고유 링크, 영역본·운율 표시, 여러 줄 편집, 내보내기.
 import { bulkEditor } from "./bulk.js";
-import { allRows, englishRows, meterRows } from "./data.js";
+import { allRows, db, englishRows, meterRows } from "./data.js";
 import { visible } from "./layout.js";
 import { h, rowLink } from "./dom.js";
 import { downloadEpub } from "./export.js";
@@ -85,6 +85,21 @@ export function meterLine(marks) {
       : h("ruby", {}, text, h("rt", {}, mark)))));
 }
 
+// 지금 보는 줄 뒤의 첫 미번역 줄로 간다. 끝까지 없으면 처음부터 다시 찾는다.
+async function nextEmpty(slug) {
+  const { rows } = await allRows(slug);
+  const here = document.querySelector(".line.target")
+    ?? [...document.querySelectorAll(".rows article")].find((a) => a.getBoundingClientRect().bottom > 40);
+  const at = rows.findIndex((r) => r.ref === here?.dataset.ref);
+  // 처음 누를 때는 지금 줄도 후보다. 이미 옮겨 온 줄(.target)에서는 그 다음부터 찾는다.
+  const from = here?.classList.contains("target") ? at + 1 : Math.max(at, 0);
+  const found = [...rows.slice(from), ...rows.slice(0, from)].find((r) => !r.rev);
+  if (!found) return alert("빈 줄이 없습니다.");
+  const hash = rowLink(slug, found.ref);
+  if (location.hash === hash) document.querySelector(".line.target")?.scrollIntoView({ block: "center" });
+  else location.hash = hash;
+}
+
 export function toolbar({ work, passages, list, english, meter }) {
   const slug = work.slug;
   const epub = h("button", {
@@ -102,6 +117,7 @@ export function toolbar({ work, passages, list, english, meter }) {
   // 순서와 표시 여부는 관리자가 정한다(layout.js의 ITEMS.tools와 이름이 같아야 한다).
   const tools = {
     jump: () => jumpForm(slug),
+    next: () => (!db || canEdit()) && h("button", { type: "button", onclick: () => nextEmpty(slug).catch((error) => alert(`찾지 못했습니다: ${error.message}`)) }, "다음 빈 줄"),
     read: () => h("a", { href: `#/read/${encodeURIComponent(slug)}` }, "이어 읽기"),
     english: () => english && toggle("en", "영역", list),
     meter: () => meter && toggle("meter", "운율", list),
