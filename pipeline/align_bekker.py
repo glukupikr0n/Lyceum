@@ -14,13 +14,13 @@ from common import DATA, ROOT, read_json, write_json
 K = 20   # 이만큼 이어진 글자가 두 본문에서 한 번씩만 나오면 같은 곳으로 본다
 # 작품 -> 파일, Bekker 범위(결과 검산용)
 WORKS = {
-    "aristoteles-kategoriai": ("Cat", "1a", "15b"), "aristoteles-peri-hermeneias": ("Int", "16a", "24b"),
-    "aristoteles-topika": ("Top", "100a", "164b"), "aristoteles-peri-sophistikon-elenchon": ("SE", "164a", "184b"),
-    "aristoteles-ton-peri-ta-zoa-historion": ("HA", "486a", "638b"), "aristoteles-peri-zoon-geneseos": ("GA", "715a", "789b"),
-    "aristoteles-peri-aistheseos-kai-aistheton": ("Sens", "436a", "449a"), "aristoteles-peri-mnemes-kai-anamneseos": ("Mem", "449b", "453b"),
-    "aristoteles-peri-hypnou-kai-egregorseos": ("Somn", "453b", "458a"), "aristoteles-peri-enypnion": ("Insomn", "458a", "462b"),
-    "aristoteles-peri-tes-kath-hypnon-mantikes": ("DivSomn", "462b", "464b"), "aristoteles-peri-makrobiotetos-kai-brachybiotetos": ("Long", "464b", "467b"),
-    "aristoteles-peri-neotetos-kai-geros": ("Juv", "467b", "470b"), "aristoteles-peri-anapnoes": ("Juv", "470b", "480b"),
+    "aristoteles-categoriae": ("Cat", "1a", "15b"), "aristoteles-de-interpretatione": ("Int", "16a", "24b"),
+    "aristoteles-topica": ("Top", "100a", "164b"), "aristoteles-de-sophisticis-elenchis": ("SE", "164a", "184b"),
+    "aristoteles-historia-animalium": ("HA", "486a", "638b"), "aristoteles-de-generatione-animalium": ("GA", "715a", "789b"),
+    "aristoteles-de-sensu-et-sensibilibus": ("Sens", "436a", "449a"), "aristoteles-de-memoria-et-reminiscentia": ("Mem", "449b", "453b"),
+    "aristoteles-de-somno-et-vigilia": ("Somn", "453b", "458a"), "aristoteles-de-insomniis": ("Insomn", "458a", "462b"),
+    "aristoteles-de-divinatione-per-somnum": ("DivSomn", "462b", "464b"), "aristoteles-de-longitudine-et-brevitate-vitae": ("Long", "464b", "467b"),
+    "aristoteles-de-iuventute-et-senectute": ("Juv", "467b", "470b"), "aristoteles-de-respiratione": ("Juv", "470b", "480b"),
 }
 
 

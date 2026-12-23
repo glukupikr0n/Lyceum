@@ -157,7 +157,7 @@ class IngestTest(unittest.TestCase):
     def test_strip_apparatus_keeps_margin_notes(self):
         note = '<note type="marginal">b 31.</note>'
         xml = f"<p>ὅτι 33{note} ἑκάτερα cod. E et Philop., ἑκάτερον cum ceteris Bekker. 331a 10. ἀλλοίωσις] ἡ ἀλλοίωσις al.</p>"
-        with patch.dict("ingest.APPARATUS", {"x": [APPARATUS["aristoteles-peri-geneseos-kai-phthoras"][2]]}):
+        with patch.dict("ingest.APPARATUS", {"x": [APPARATUS["aristoteles-de-generatione-et-corruptione"][2]]}):
             out = strip_apparatus(xml.encode(), "x").decode()
         self.assertEqual(" ".join(out.split()), f"<p> {note} </p>")
         with self.assertRaises(ValueError), patch.dict("ingest.APPARATUS", {"x": ["없는 글"]}):

@@ -1,7 +1,7 @@
 """아직 번역이 없는 단락의 한국어 AI 초벌을 web/public/data/drafts/ 에 만든다.
 
-    python pipeline/translate.py platon-apologia-sokratous --limit 16
-    LYKEION_MODEL=gpt-6-luna python pipeline/translate.py platon-apologia-sokratous --limit 16
+    python pipeline/translate.py plato-apologia-socratis --limit 16
+    LYKEION_MODEL=gpt-6-luna python pipeline/translate.py plato-apologia-socratis --limit 16
 모델은 LYKEION_MODEL로 바꾼다. 이름이 gpt-로 시작하면 OpenAI(OPENAI_API_KEY),
 아니면 Claude(ANTHROPIC_API_KEY 또는 `ant auth login`)를 부른다.
 """

@@ -53,7 +53,7 @@ export async function workRequests() {
     },
   },
   h("label", {}, "원문 주소 또는 URN (Perseus, First1KGreek)", source), found,
-  field("slug", "slug (저자-작품 음차)", { pattern: "[a-z0-9][a-z0-9-]*", placeholder: "platon-kriton" }),
+  field("slug", "slug (저자-작품 음차)", { pattern: "[a-z0-9][a-z0-9-]*", placeholder: "plato-crito" }),
   field("title_ko", "한국어 제목"), field("author_ko", "저자 (한국어)"), field("title", "원어 제목"), field("author", "저자 (원어)"),
   h("label", { class: "check" }, h("input", { type: "checkbox", name: "meter" }), "헥사메터 운율 분석"),
   h("button", { type: "submit" }, "추가 요청"));

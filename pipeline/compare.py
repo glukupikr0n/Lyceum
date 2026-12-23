@@ -1,6 +1,6 @@
 """같은 원문 몇 줄을 Claude, ChatGPT, Gemini에 번역시켜 나란히 놓는다. DB와 초벌 파일은 건드리지 않는다.
 
-    python pipeline/compare.py platon-apologia-sokratous --limit 50 --out compare.md
+    python pipeline/compare.py plato-apologia-socratis --limit 50 --out compare.md
 키: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY (없는 회사는 건너뛴다)
 모델: CLAUDE_MODEL, OPENAI_MODEL, GEMINI_MODEL 로 바꿀 수 있다.
 결과와 로그는 공개될 수 있으므로 API 오류는 상태 코드만 적는다 (본문에는 키 조각이 섞일 수 있다).
