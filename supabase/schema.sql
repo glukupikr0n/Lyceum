@@ -72,6 +72,19 @@ alter table public.revisions add column if not exists reviewed_at timestamptz;
 -- 역할: pending(승인 대기, 읽기만) / editor(수정) / reviewer(수정 + 검토). 관리자는 is_admin.
 alter table public.profiles add column if not exists role text not null default 'pending'
   check (role in ('pending', 'editor', 'reviewer'));
+-- 관리자가 숨긴 판: 개인정보, 욕설, 저작권 있는 글. 원문은 아무도 직접 읽을 수 없는 표로 옮기고
+-- 판에는 안내 문구만 남긴다. 그래서 화면, 알림, 백업 어디에도 원문이 나가지 않는다.
+alter table public.revisions add column if not exists hidden_at timestamptz;
+alter table public.revisions add column if not exists hidden_by uuid references public.profiles (id);
+create table if not exists public.hidden_revisions (
+  revision_id bigint primary key references public.revisions (id) on delete cascade,
+  body text not null,
+  notes text not null,
+  comment text not null
+);
+alter table public.hidden_revisions enable row level security;
+revoke all on public.hidden_revisions from anon, authenticated;
+grant all on public.hidden_revisions to service_role;
 create index if not exists revisions_reviewer on public.revisions (reviewed_by);
 create index if not exists revisions_passage on public.revisions (passage_id, id desc);
 create index if not exists revisions_author on public.revisions (author_id, id desc);
@@ -161,18 +174,48 @@ create index if not exists resource_comments_author on public.resource_comments 
 drop trigger if exists on_auth_user_created on auth.users;
 drop function if exists public.handle_new_user();
 
+-- 이름 비교용: 전각 글자 같은 변형을 풀고, 띄어쓰기와 대소문자를 무시한다.
+create or replace function public.name_key(p_name text) returns text
+language sql immutable set search_path = '' as $$
+  select lower(regexp_replace(normalize(p_name, nfkc), '\s', '', 'g'))
+$$;
+
+-- 쓸 수 없는 이름이면 이유를, 괜찮으면 null을 돌려준다.
+--   bad_name: 길이, 보이지 않는 문자나 글 방향을 바꾸는 문자
+--   reserved: 사이트의 표시 문구를 흉내 냄 / name_taken: 다른 사람이 씀
+create or replace function public.name_problem(p_name text, p_uid uuid, p_min int default 2) returns text
+language sql stable set search_path = '' as $$
+  select case
+    when length(p_name) < p_min or length(p_name) > 30
+      or p_name ~ '[[:cntrl:]\u00AD\u115F\u1160\u200B-\u200F\u202A-\u202E\u2060-\u2069\u3164\uFEFF\uFFA0]' then 'bad_name'
+    when public.name_key(p_name) in ('ai', 'ai초벌', '관리자', '운영자', '탈퇴한사용자', '이름없음') then 'reserved'
+    when exists (select 1 from public.profiles
+                  where id <> p_uid and public.name_key(display_name) = public.name_key(p_name)) then 'name_taken'
+  end
+$$;
+
 create or replace function public.ensure_profile() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   google jsonb;
+  uid uuid := auth.uid();
+  v text;
+  problem text;
 begin
   select identity_data into google from auth.identities
-    where user_id = auth.uid() and provider = 'google' limit 1;
+    where user_id = uid and provider = 'google' limit 1;
   if not found then raise exception 'google_required'; end if;
-  insert into public.profiles (id, display_name)
-  values (auth.uid(), left(coalesce(nullif(google ->> 'full_name', ''),
-                                    nullif(google ->> 'name', ''), '이름 없음'), 80))
-  on conflict (id) do nothing;
+  if exists (select 1 from public.profiles where id = uid) then return; end if;
+  -- 구글 이름도 같은 규칙으로 검사한다. 동명이인은 뒤에 짧은 구분 문자를 붙인다.
+  v := btrim(left(btrim(regexp_replace(coalesce(nullif(google ->> 'full_name', ''), google ->> 'name', ''),
+                                       '\s+', ' ', 'g')), 30));
+  problem := public.name_problem(v, uid, 1); -- 구글에서 온 한 글자 이름은 그대로 둔다
+  if problem = 'name_taken' then
+    v := btrim(left(v, 25)) || ' ' || left(md5(uid::text), 4);
+  elsif problem is not null then
+    v := '이용자 ' || left(md5(uid::text), 6);
+  end if;
+  insert into public.profiles (id, display_name) values (uid, v) on conflict (id) do nothing;
 end $$;
 
 -- 화면 배치 설정: 한 줄짜리 표. 누구나 읽고 save_layout(관리자)만 쓴다. 해석은 web/src/layout.js.
@@ -416,21 +459,16 @@ language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
   v text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
+  problem text;
 begin
   if uid is null then raise exception 'login_required'; end if;
   perform public.ensure_profile();
   if exists (select 1 from public.profiles where id = uid and is_blocked) then raise exception 'blocked'; end if;
-  -- 보이지 않는 문자나 글 방향을 바꾸는 문자로 같아 보이는 이름을 만들 수 없게 한다.
-  if length(v) < 2 or length(v) > 30
-     or v ~ '[[:cntrl:]\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\u3164\uFEFF]' then
-    raise exception 'bad_name';
-  end if;
   -- 두 사람이 동시에 같은 이름을 가져가지 못하게 줄 세운다.
   perform pg_advisory_xact_lock(hashtext('lykeion.display_name'));
-  if lower(v) in ('ai', 'ai 초벌', '관리자', '탈퇴한 사용자', '이름 없음')
-     or exists (select 1 from public.profiles where id <> uid and lower(display_name) = lower(v)) then
-    raise exception 'name_taken';
-  end if;
+  problem := public.name_problem(v, uid);
+  if problem = 'bad_name' then raise exception 'bad_name'; end if;
+  if problem is not null then raise exception 'name_taken'; end if;
   update public.profiles set display_name = v where id = uid;
   return v;
 end $$;
@@ -617,6 +655,7 @@ begin
     select r.* into good from public.revisions r
       left join public.profiles a on a.id = r.author_id
       where r.passage_id = item.id
+        and r.hidden_at is null
         and r.author_id is distinct from p_user
         and not coalesce(a.is_blocked, false)
       order by r.id desc limit 1;
@@ -666,6 +705,44 @@ begin
   returning id into new_id;
   update public.passages set current_revision_id = new_id where id = proposal.passage_id;
   return new_id;
+end $$;
+
+-- 판 하나를 숨기거나 다시 보인다. 되돌리기로 생긴 똑같은 판들도 함께 처리한다.
+-- 지금 번역인 판은 숨길 수 없다. 먼저 고치거나 되돌린다.
+create or replace function public.hide_revision(p_revision bigint, p_hidden boolean) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  target public.revisions%rowtype;
+  current_id bigint;
+  text_body text;
+  text_notes text;
+  ids bigint[];
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  select * into target from public.revisions where id = p_revision;
+  if not found then raise exception 'no_revision'; end if;
+  select current_revision_id into current_id from public.passages where id = target.passage_id for update;
+  if p_hidden then
+    if target.hidden_at is not null then return 0; end if;
+    select array_agg(id) into ids from public.revisions
+     where passage_id = target.passage_id and hidden_at is null and body = target.body and notes = target.notes;
+    if current_id = any (ids) then raise exception 'current_revision'; end if;
+    insert into public.hidden_revisions (revision_id, body, notes, comment)
+    select id, body, notes, comment from public.revisions where id = any (ids);
+    update public.revisions
+       set body = '(관리자가 숨긴 내용)', notes = '', comment = '', hidden_at = now(), hidden_by = auth.uid()
+     where id = any (ids);
+  else
+    select body, notes into text_body, text_notes from public.hidden_revisions where revision_id = p_revision;
+    if not found then return 0; end if;
+    select array_agg(r.id) into ids from public.revisions r join public.hidden_revisions h on h.revision_id = r.id
+     where r.passage_id = target.passage_id and h.body = text_body and h.notes = text_notes;
+    update public.revisions r
+       set body = h.body, notes = h.notes, comment = h.comment, hidden_at = null, hidden_by = null
+      from public.hidden_revisions h where h.revision_id = r.id and r.id = any (ids);
+    delete from public.hidden_revisions where revision_id = any (ids);
+  end if;
+  return cardinality(ids);
 end $$;
 
 create or replace function public.report_line(p_passage bigint, p_reason text) returns void
@@ -990,6 +1067,10 @@ begin
 end $$;
 
 -- ---------- 실행 권한: 함수마다 누가 부를 수 있는지 여기에 모두 적는다 ----------
+revoke execute on function public.name_key(text) from public, anon, authenticated;
+revoke execute on function public.name_problem(text, uuid, int) from public, anon, authenticated;
+revoke execute on function public.hide_revision(bigint, boolean) from public, anon;
+grant execute on function public.hide_revision(bigint, boolean) to authenticated;
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 revoke execute on function public.my_status() from public, anon;

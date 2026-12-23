@@ -19,6 +19,8 @@ const MESSAGES = {
   too_long: "글이 너무 깁니다.",
   google_required: "Google 계정으로 로그인해야 수정할 수 있습니다.",
   admin_required: "관리자만 할 수 있습니다.",
+  current_revision: "지금 번역과 같은 내용은 숨길 수 없습니다. 먼저 고치거나 되돌리세요.",
+  no_revision: "그 판이 없습니다.",
   cannot_rollback_admin: "관리자 계정은 롤백할 수 없습니다.",
   rate_limited: "짧은 시간에 너무 많이 저장했습니다. 잠시 뒤 다시 시도하세요.",
 };
