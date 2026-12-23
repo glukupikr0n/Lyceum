@@ -44,7 +44,7 @@ if (window.top !== window.self) {
 const app = document.querySelector("#app");
 const WORK_PAGES = ["w", "work", "read", "reading", "print"];
 
-// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
+// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
@@ -62,7 +62,7 @@ function route() {
   if (name === "inbox") return inboxView();
   if (name === "reading" && first) return readingView(decode(first));
   if (name === "print" && first) return printView(decode(first));
-  if (name === "search") return searchView(decode(first));
+  if (name === "search") return searchView(decode(first), decode(second));
   if (name === "glossary") return glossaryView();
   if (name === "review") return reviewView();
   if (name === "recent") return recentView();

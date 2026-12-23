@@ -76,6 +76,8 @@ def replace_changed(slug, rows):
     def key(row):
         return row["ref"], row["seq"], row["text"], row.get("speaker", "")
 
+    if select_all("works", select="slug", slug=f"eq.{slug}", lines_edited="is.true", order="slug"):
+        return  # 사이트에서 줄을 나누거나 합친 작품은 건드리지 않는다
     current = {key(row) for row in select_all("passages", select="ref,seq,text,speaker", work_slug=f"eq.{slug}", order="seq")}
     if current <= {key(row) for row in rows}:  # 그대로이거나, 넣다가 만 작품
         return
@@ -97,7 +99,9 @@ def push(drafts=True):
         api("POST", "works", [work], upsert, on_conflict="slug")
         replace_changed(work["slug"], passages)
         # 이미 번역이 붙은 단락의 원문이 조용히 바뀌지 않도록 새 단락만 넣는다.
-        for i in range(0, len(passages), PAGE):
+        # 줄을 손본 작품은 순서(seq)가 저장소와 달라 새 줄을 끼워 넣지 않는다.
+        edited = select_all("works", select="slug", slug=f"eq.{work['slug']}", lines_edited="is.true", order="slug")
+        for i in range(0, 0 if edited else len(passages), PAGE):
             rows = [{"work_slug": work["slug"], "speaker": "", **p} for p in passages[i : i + PAGE]]
             api("POST", "passages", rows, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
         # 숨긴 항목이 되살아나지 않도록, 없는 것만 넣는다.
@@ -109,7 +113,13 @@ def push(drafts=True):
         if sections:  # 사이트에서 고친 제목은 덮어쓰지 않는다
             api("POST", "sections", sections, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
         added = 0
-        for ref, draft in (read_json(DRAFTS / f"{work['slug']}.json", {}) if drafts else {}).items():
+        pending = read_json(DRAFTS / f"{work['slug']}.json", {}) if drafts else {}
+        if edited:  # 저장소의 초벌은 원래 줄의 번역이다. 나누거나 합쳐 원문이 달라진 줄에는 넣지 않는다.
+            now = {r["ref"]: r["text"] for r in select_all("passages", select="ref,text",
+                                                           work_slug=f"eq.{work['slug']}", order="id")}
+            repo = {p["ref"]: p["text"] for p in passages}
+            pending = {ref: draft for ref, draft in pending.items() if now.get(ref) == repo.get(ref)}
+        for ref, draft in pending.items():
             added += bool(api("POST", "rpc/add_ai_draft", {
                 "p_work": work["slug"], "p_ref": ref, "p_body": draft["text"],
                 "p_notes": draft.get("notes", ""), "p_model": draft.get("model", "")}))
@@ -125,7 +135,8 @@ def push(drafts=True):
 
 
 def export():
-    for work in select_all("works", select="slug,title,license", order="slug"):
+    for work in select_all("works", select="slug,title,license,lines_edited", order="slug"):
+        edited = work.pop("lines_edited")
         passages = select_all("passages", select="id,ref,current_revision_id", work_slug=f"eq.{work['slug']}", order="seq")
         history = select_all(
             "revisions",
@@ -173,7 +184,10 @@ def export():
         info = select_all("work_info", select="about,cover", slug=f"eq.{work['slug']}", order="slug")
         write_json(ROOT / "translations" / f"{work['slug']}.json",
                    {**work, "passages": rows, "resources": books, "sections": sections,
-                    **({"info": info[0]} if info else {})})
+                    **({"info": info[0]} if info else {}),
+                    # 사이트에서 줄을 나누거나 합쳤으면 지금의 줄 나눔을 통째로 남긴다(복원용).
+                    **({"lines": select_all("passages", select="ref,seq,text,speaker,retired",
+                                            work_slug=f"eq.{work['slug']}", order="seq,id")} if edited else {})})
         print(f"{work['slug']}: 수정 이력 {len(history)}건 저장")
     terms = select_all("glossary", select="lang,term,korean,note,avoid", order="lang,term")
     if terms:  # 비어 있는 DB가 저장소의 표기집을 지우지 않게 한다

@@ -37,10 +37,16 @@
 * { box-sizing: border-box; }
 /* 보기 설정(prefs.js). 세리프가 기본값이다. */
 :root[data-font="sans"] { --serif:"Lykeion Greek Sans","KoPubWorld Dotum",sans-serif; }
+:root[data-size="small"] { --size:.9; }
+:root[data-size="large"] { --size:1.17; }
+:root[data-size="xlarge"] { --size:1.35; }
 :root[data-leading="tight"] { --leading:1.5; }
 :root[data-leading="loose"] { --leading:2.05; }
 :root[data-leading="wide"] { --leading:2.4; }
-body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(--bg); color:var(--fg); font:16px/var(--leading, 1.75) var(--serif); }
+body { word-break:keep-all; overflow-wrap:break-word; margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 var(--serif); }
+/* 글자 크기와 줄 간격은 읽는 글(원문·번역·주석)에만 적용한다. 메뉴와 단추의 배치는 바뀌지 않는다. */
+.original, .body, .translation > .notes, .flow p, table.print { line-height:var(--leading, 1.75); }
+.body { font-size:calc(1rem * var(--size, 1)); }
 a { color:var(--accent); }
 header { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding:.8rem 1.2rem; border-bottom:1px solid var(--line); }
 header nav { display:flex; gap:1rem; flex:1; min-width:0; overflow-x:auto; }
@@ -95,7 +101,9 @@ h1 { margin:.5rem 0; }
 article { display:grid; grid-template-columns:var(--cols, 4.5rem 1fr 1fr); gap:1rem; padding:.35rem 0; border-top:1px solid var(--line); align-items:baseline; }
 .ref { color:var(--muted); font-size:.85rem; }
 .original, .body { white-space:pre-wrap; margin:0; }
-.original { font-family:var(--serif); font-size:1.08rem; }
+.original { font-family:var(--serif); font-size:calc(1.08rem * var(--size, 1)); }
+.words button { font:inherit; border:0; border-bottom:1px dotted var(--muted); border-radius:0; background:none; padding:0 .1rem; margin:0 .15rem; }
+.words button:hover, .words button:focus-visible { background:var(--line); }
 .speaker { display:block; font-family:var(--serif); font-size:.85rem; color:var(--accent); }
 .notes, .comment, .empty { color:var(--muted); font-size:.88rem; }
 .meta { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-top:.5rem; font-size:.82rem; color:var(--muted); }

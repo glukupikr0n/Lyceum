@@ -40,13 +40,16 @@ export function findRow(rows, input) {
 // 줄 번호. 누르면 그 줄의 주소를 복사하고 그 줄로 간다.
 // top: 쪽의 첫 줄. 앞 줄이 보이지 않으므로 절 번호를 함께 적는다.
 export function permalink(slug, ref, top = false) {
-  const n = Number(ref.split("#")[1] ?? 1);
+  const part = ref.split("#")[1] ?? "1";
+  const n = Number.parseInt(part, 10);
+  // 줄을 나눠 생긴 "원래번호+1"은 앞 줄에 이어지는 줄이다.
+  const more = n > 1 || ref.includes("+");
   return h("a", {
-    class: n > 1 && !top ? "ref sentence" : "ref", href: rowLink(slug, ref), title: `${refLabel(ref)} · 이 줄의 주소 복사`,
+    class: more && !top ? "ref sentence" : "ref", href: rowLink(slug, ref), title: `${refLabel(ref)} · 이 줄의 주소 복사`,
     "aria-label": refLabel(ref),
     onclick: () => navigator.clipboard?.writeText(new URL(rowLink(slug, ref), location.href).href)
       .then(() => toast("줄 주소를 복사했습니다."), () => {}),
-  }, n > 1 && !top ? (continuesRef(ref) ? "·" : String(n)) : refLabel(ref));
+  }, more && !top ? (continuesRef(ref) ? "·" : ref.includes("#") ? part : refLabel(ref)) : refLabel(ref));
 }
 
 function jumpForm(slug) {

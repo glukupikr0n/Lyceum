@@ -646,6 +646,44 @@ end $$;
 select pg_temp.must_fail('select * from settings', 'permission denied');
 rollback;
 
+-- 줄 나누기·합치기
+begin;
+insert into works values ('ln','urn:ln','grc','a','a','t','t','u','l');
+insert into passages (work_slug, ref, seq, text) values ('ln','1a#1',1,'alpha beta'), ('ln','1a#2',2,'gamma'), ('ln','1a#3',3,'delta');
+select add_ai_draft('ln','1a#1','하나','','m'), add_ai_draft('ln','1a#2','둘','','m');
+update profiles set role = 'editor', is_admin = false, is_blocked = false where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.must_fail($q$select split_line((select id from passages where work_slug='ln' and ref='1a#1'), 'alpha')$q$, 'reviewer_required');
+reset role;
+update profiles set role = 'reviewer' where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
+select pg_temp.must_fail($q$select split_line((select id from passages where work_slug='ln' and ref='1a#1'), 'alpha beta')$q$, 'bad_split');
+select pg_temp.must_fail($q$select split_line((select id from passages where work_slug='ln' and ref='1a#1'), 'beta')$q$, 'bad_split');
+do $$ begin
+  assert split_line((select id from passages where work_slug='ln' and ref='1a#1'), 'alpha ') = '1a#1+1';
+  assert (select string_agg(ref || ':' || text || ':' || seq, ',' order by seq) from passages where work_slug='ln')
+         = '1a#1:alpha:1,1a#1+1:beta:2,1a#2:gamma:3,1a#3:delta:4';
+  assert (select lines_edited from works where slug='ln');
+end $$;
+select merge_line((select id from passages where work_slug='ln' and ref='1a#1+1'));
+select merge_line((select id from passages where work_slug='ln' and ref='1a#1'));
+do $$ begin
+  assert (select string_agg(ref || ':' || text || ':' || seq, ',' order by seq) from passages where work_slug='ln')
+         = '1a#1:alpha beta gamma:1,1a#3:delta:2', 'retired lines are hidden';
+  assert (select r.body from passages p join revisions r on r.id = p.current_revision_id where p.work_slug='ln' and p.ref='1a#1') = '하나 둘';
+  assert (select total from work_progress where slug='ln') = 2;
+end $$;
+select pg_temp.must_fail($q$select merge_line((select id from passages where work_slug='ln' and ref='1a#3'))$q$, 'no_next');
+reset role;
+set local role service_role;
+do $$ begin
+  assert (select count(*) from passages where work_slug='ln' and retired) = 2;
+  assert not add_ai_draft('ln','1a#2','되살리기','','m'), 'no draft on a retired line';
+end $$;
+reset role;
+rollback;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
