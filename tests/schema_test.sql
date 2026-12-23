@@ -148,6 +148,34 @@ select pg_temp.must_fail('select set_blocked(''00000000-0000-0000-0000-000000000
 select pg_temp.must_fail('select rollback_user(''00000000-0000-0000-0000-00000000000d'', false)', 'admin_required');
 reset role;
 -- 로그인하지 않은 사람은 어떤 쓰기 함수도 부를 수 없다.
+-- ---------- 표시 이름 ----------
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-0000000000d1', '{}'), ('00000000-0000-0000-0000-0000000000d2', '{}');
+insert into auth.identities values ('00000000-0000-0000-0000-0000000000d1', 'google', '{"name":"병"}'),
+  ('00000000-0000-0000-0000-0000000000d2', 'google', '{"name":"정"}');
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1';
+select ensure_profile();
+do $$ begin
+  assert set_display_name('  새   이름 ') = '새 이름';
+  perform ensure_profile();
+  assert my_status() ->> 'name' = '새 이름', 'login does not overwrite a chosen name';
+end $$;
+select pg_temp.must_fail('select set_display_name(''a'')', 'bad_name');
+select pg_temp.must_fail('select set_display_name(repeat(''가'', 31))', 'bad_name');
+select pg_temp.must_fail('select set_display_name(U&''갑\200B'')', 'bad_name');
+select pg_temp.must_fail('select set_display_name(''AI 초벌'')', 'name_taken');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d2';
+select pg_temp.must_fail('select set_display_name(''새 이름'')', 'name_taken');
+reset role;
+update profiles set is_blocked = true where id = '00000000-0000-0000-0000-0000000000d1';
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1';
+select pg_temp.must_fail('select set_display_name(''다른 이름'')', 'blocked');
+set role anon;
+select pg_temp.must_fail('select set_display_name(''누구'')', 'permission denied');
+reset role;
+
 do $$ begin
   assert not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
@@ -155,7 +183,7 @@ do $$ begin
 end $$;
 -- ---------- 검토 상태 ----------
 update profiles set is_blocked = false, role = 'editor';
-update profiles set role = 'reviewer' where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d');
+update profiles set role = 'reviewer' where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000d1');
 insert into passages (work_slug, ref, seq, text) values ('w', '5', 5, 'x');
 set role service_role;
 select add_ai_draft('w', '5', 'AI5', '', 'm');
@@ -165,7 +193,7 @@ grant select on five to authenticated, anon;
 
 set role authenticated;
 -- 검토자 병이 AI 초벌을 검토 완료로 표시
-set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1';
 select set_reviewed(ai, true) from five;
 do $$ begin assert (select reviewed_by is not null from revisions where id = (select ai from five)); end $$;
 -- 누가 고치면 새 판은 검토 전이고, 옛 판은 더 이상 검토할 수 없다.
@@ -188,8 +216,8 @@ do $$ begin
   assert (select role from list_members() where id = '00000000-0000-0000-0000-00000000000b') = 'pending';
   assert my_status() ->> 'admin' = 'true';
 end $$;
-select set_role('00000000-0000-0000-0000-00000000000d', 'pending');
-set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+select set_role('00000000-0000-0000-0000-0000000000d1', 'pending');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1';
 select pg_temp.must_fail('select set_reviewed(current_revision_id, true) from passages where ref = ''5''', 'reviewer_required');
 select pg_temp.must_fail('select save_translation(id,''x'','''','''',current_revision_id) from passages where ref = ''5''', 'not_approved');
 reset role;
@@ -203,7 +231,7 @@ end $$;
 reset role;
 -- ---------- 토론, 표기집, 진행률 ----------
 update profiles set is_blocked = false;
-update profiles set role = 'editor' where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d');
+update profiles set role = 'editor' where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000d1');
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select add_comment(id, '을의 댓글') from passages where ref = '5';
@@ -214,7 +242,7 @@ select pg_temp.must_fail('insert into comments (passage_id, author_id, body) sel
 select pg_temp.must_fail('update comments set body = ''위조''', 'permission denied');
 -- 편집자는 표기집을 고칠 수 없다.
 select pg_temp.must_fail('select save_glossary(''lat'', ''Roma'', ''로마'', '''')', 'reviewer_required');
-set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000d1';
 select pg_temp.must_fail('select hide_comment(min(id)) from comments', 'not_yours');
 select add_comment(id, '병의 댓글') from passages where ref = '5';
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
@@ -252,7 +280,7 @@ select pg_temp.must_fail('select add_comment(1, ''x'')', 'permission denied');
 reset role;
 -- ---------- 주석, 번역안, 신고, 알림, 복원 ----------
 update profiles set is_blocked = false, role = 'editor'
- where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d');
+ where id in ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000d1');
 delete from comments;
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';

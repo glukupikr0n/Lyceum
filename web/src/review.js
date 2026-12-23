@@ -1,6 +1,6 @@
 // 검토 현황: 작품별 진행률과 검토를 기다리는 줄.
 import { db, listWorks, progress, reviewQueue } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { statusOf, when, who } from "./state.js";
 
 const percent = (n, total) => (total ? Math.floor((n / total) * 100) : 0);
@@ -19,7 +19,7 @@ export async function reviewView() {
     })),
     h("h2", {}, "검토를 기다리는 수정"),
     queue.length === 0 ? h("p", {}, "없습니다.") : h("ul", { class: "recent" }, queue.map((r) => h("li", {},
-      h("a", { href: rowLink(r.work_slug, r.ref) }, `${title.get(r.work_slug) ?? r.work_slug} ${r.ref}`),
+      h("a", { href: rowLink(r.work_slug, r.ref) }, `${title.get(r.work_slug) ?? r.work_slug} ${refLabel(r.ref)}`),
       h("p", { class: "body" }, r.rev.body),
       h("div", { class: "meta" }, h("span", { class: statusOf(r.rev)[1] }, statusOf(r.rev)[0]), h("span", {}, who(r.rev)),
         h("time", {}, when(r.rev.created_at))))))];

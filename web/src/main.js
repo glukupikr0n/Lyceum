@@ -3,14 +3,16 @@
 //   reading.js 바로가기·영역·운율 | bulk.js 여러 줄 편집 | comments.js 토론
 //   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
 //   flow.js 이어 읽기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
-//   layout.js 화면 배치     | layout-editor.js 배치 편집
-//   sections.js 목차 | marks.js 읽던 자리·책갈피 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
+//   layout.js 화면 배치     | layout-editor.js 배치 편집 | menu.js 상단 드롭다운
+//   sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
 import { checkView } from "./check.js";
 import { marksView } from "./marks.js";
 import { mineView } from "./mine.js";
-import { renderAuth } from "./auth.js";
+import { meView } from "./me.js";
+import { renderAuth, setupAuth } from "./auth.js";
+import { setupMenus } from "./menu.js";
 import { flowView } from "./flow.js";
 import { inboxView, refreshInbox } from "./inbox.js";
 import { homeView } from "./home.js";
@@ -39,7 +41,7 @@ if (window.top !== window.self) {
 
 const app = document.querySelector("#app");
 
-// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/marks · #/mine · #/check · #/layout · #/admin
+// 주소: #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/inbox · #/search[/<말>] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
@@ -58,6 +60,7 @@ function route() {
   if (name === "layout") return layoutView();
   if (name === "marks") return marksView();
   if (name === "mine") return mineView();
+  if (name === "me") return meView();
   if (name === "check") return checkView();
   return name === "admin" ? adminView() : homeView();
 }
@@ -110,6 +113,7 @@ async function refreshBadges() {
   if (!db) return;
   const count = state.user ? await badges().catch(() => null) : null;
   const show = (selector, text) => { document.querySelector(selector).textContent = text; };
+  show("#admin-badge", count && count.pending + count.reports ? `(${count.pending + count.reports})` : "");
   show("#admin-count", count ? [count.pending && `가입 ${count.pending}`, count.reports && `신고 ${count.reports}`].filter(Boolean).join(" · ") : "");
   show("#review-count", count?.review ? String(count.review) : "");
 }
@@ -121,13 +125,21 @@ function banner(text) {
   element.textContent = text ?? "";
 }
 
-function applyStatus({ role, admin, blocked }) {
-  Object.assign(state, { role, admin, blocked });
-  document.querySelector("#admin-link").hidden = !admin;
-  document.querySelector("#layout-link").hidden = Boolean(db) && !admin;
+function applyStatus({ role, admin, blocked, name = null, since = null }) {
+  Object.assign(state, { role, admin, blocked, name, since });
+  showAdminMenu(admin);
 }
 
-document.querySelector("#layout-link").hidden = Boolean(db); // DB가 없으면 누구나 자기 브라우저에서 시험한다.
+// DB가 없으면 누구나 자기 브라우저에서 화면 배치를 시험한다.
+function showAdminMenu(admin) {
+  document.querySelector("#admin-link").hidden = !admin;
+  document.querySelector("#layout-link").hidden = Boolean(db) && !admin;
+  document.querySelector("#admin-menu").hidden = Boolean(db) && !admin;
+}
+
+showAdminMenu(false);
+setupMenus();
+if (db) setupAuth();
 if (!db) banner("읽기 전용 미리보기입니다. Supabase를 연결하면 로그인과 수정이 켜집니다.");
 window.addEventListener("hashchange", navigate);
 setupTheme(document.querySelector("#theme"));
@@ -141,8 +153,6 @@ if (db) {
     state.user = next;
     renderAuth();
     if (changed) {
-      document.querySelector("#inbox-link").hidden = !next;
-      document.querySelector("#mine-link").hidden = !next;
       applyStatus({ role: "pending", admin: false, blocked: false });
       banner(null);
     }
@@ -152,6 +162,7 @@ if (db) {
         await ensureProfile();
         const status = await myStatus(); // 화면 표시용. 권한은 DB가 다시 검사한다.
         applyStatus(status);
+        renderAuth();
         banner(status.blocked ? "이 계정은 수정이 제한되어 있습니다."
           : !canEdit() ? "승인 대기 중입니다. 관리자가 승인하면 수정할 수 있습니다." : null);
         if (state.dirty === 0) render();

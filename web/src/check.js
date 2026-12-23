@@ -1,6 +1,6 @@
 // 용어 점검: 표기집의 "피할 표기"가 남아 있는 줄을 모아 보여 준다. 자동으로 바꾸지 않는다.
 import { allRows, listGlossary, listWorks } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 
 export const variants = (term) => (term.avoid ?? "").split(",").map((v) => v.trim()).filter((v) => v && v !== term.korean);
 
@@ -27,7 +27,7 @@ export async function checkView() {
     results.replaceChildren(
       h("p", { class: "lead" }, wanted.length === 0 ? "점검하려면 표기집 항목에 피할 표기를 적으세요." : `피할 표기가 들어 있는 줄 ${found.length}곳`),
       h("ul", { class: "recent" }, found.map((f) => h("li", {},
-        h("a", { href: rowLink(work.slug, f.row.ref) }, `${work.title_ko} ${f.row.ref}`),
+        h("a", { href: rowLink(work.slug, f.row.ref) }, `${work.title_ko} ${refLabel(f.row.ref)}`),
         h("p", { class: "body" }, f.row.rev.body),
         h("p", { class: "notes" }, `${f.bad.join(", ")} → ${f.term.korean} (${f.term.term})`)))));
   }

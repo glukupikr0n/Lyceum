@@ -42,6 +42,9 @@ sources.json ─ ingest.py ─▶ web/public/data/*.json ─ translate.py ─▶
 | 사전 추가 | `pipeline/dictionary.py`, `setup_lexicon.sh`, `web/src/lexicon.js` |
 | 트리뱅크 추가 | `pipeline/context.py` (`GOLD`), `setup_lexicon.sh` |
 | 권한·횟수 제한·롤백 | `supabase/schema.sql` |
+| 마이페이지·표시 이름 | `web/src/me.js`, `schema.sql`의 `set_display_name` |
+| 그리스어는 기울이지 않기 | `web/src/style.css`의 `:lang(grc)` (그리스어에는 `lang="grc"`를 붙인다) |
+| 상단 드롭다운(화면색, 내 메뉴, 관리) | `web/index.html`, `web/src/menu.js`, `theme.js`, `auth.js` |
 | 화면 문구(오류) | `web/src/messages.js` |
 | 화면 | `web/src/views.js`, `translation.js`, `lexicon.js`, `admin.js` |
 | 색·글꼴 | `web/src/style.css` |
@@ -54,7 +57,8 @@ tests/run_schema_test.sh          # schema.sql을 고쳤다면 반드시 (버릴
 cd web && npm ci && npm run build
 ```
 
-`schema.sql`을 고치면 Supabase SQL Editor에서 다시 실행해야 적용됩니다.
+`schema.sql`을 고쳐 `main`에 병합하면 `.github/workflows/schema.yml`이 적용합니다(`SUPABASE_DB_URL`이 없으면 SQL Editor에서 직접 실행).
+여러 번 실행해도 데이터가 남아야 하므로, 데이터를 지우거나 바꾸는 문장을 넣지 않습니다.
 테이블의 열을 바꿀 때는 파일 안의 `alter table ... if not exists` 방식을 따릅니다.
 
 브라우저 저장 키는 옛 이름 `lyceum.`을 그대로 씁니다. 바꾸면 이용자의 책갈피, 화면 설정, 임시 저장 글이 사라집니다.

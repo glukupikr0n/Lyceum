@@ -1,6 +1,6 @@
 // 원문의 단어를 누르면 형태 분석과 사전 항목을 옆 창에 보여 준다.
 import { allRows, concordance, dictionaryShard, wordContext, wordForms } from "./data.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { grammarLinks } from "./grammar.js";
 
 // lexicon.py의 GREEK_WORD / LATIN_WORD와 같은 규칙.
@@ -104,7 +104,7 @@ function usages(lang, lemma) {
       }
       body.replaceChildren(h("li", { class: "notes" }, `모두 ${found.total}곳` + (found.total > found.rows.length ? ` 중 ${found.rows.length}곳` : "")),
         ...found.rows.map(([slug, ref]) => h("li", {},
-          h("a", { href: rowLink(slug, ref), onclick: closeLexicon }, `${texts.get(slug).title} ${ref}`),
+          h("a", { href: rowLink(slug, ref), onclick: closeLexicon }, `${texts.get(slug).title} ${refLabel(ref)}`),
           h("span", { lang }, ` ${texts.get(slug).rows.get(ref) ?? ""}`))));
     } catch (error) {
       loaded = false;

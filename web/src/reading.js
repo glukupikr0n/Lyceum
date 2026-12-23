@@ -2,7 +2,7 @@
 import { bulkEditor } from "./bulk.js";
 import { allRows, db, englishRows, meterRows } from "./data.js";
 import { visible } from "./layout.js";
-import { h, rowLink } from "./dom.js";
+import { h, refLabel, rowLink } from "./dom.js";
 import { downloadEpub } from "./export.js";
 import { canEdit, state } from "./state.js";
 
@@ -19,7 +19,8 @@ function containing(rows, wanted) {
 }
 
 export function findRow(rows, input) {
-  const query = input.trim();
+  // 화면에 보이는 "19d·2"(또는 "19d.2")로도 찾는다.
+  const query = input.trim().replace(/^(\d+[a-e])[·.](\d+)$/, "$1#$2");
   if (!query) return null;
   const book = rows[0]?.ref.split(".")[0];
   for (const wanted of [query, `${book}.${query}`]) {
@@ -34,11 +35,14 @@ export function findRow(rows, input) {
 }
 
 // 줄 번호. 누르면 그 줄의 주소를 복사하고 그 줄로 간다.
-export function permalink(slug, ref) {
+// top: 쪽의 첫 줄. 앞 줄이 보이지 않으므로 절 번호를 함께 적는다.
+export function permalink(slug, ref, top = false) {
+  const n = Number(ref.split("#")[1] ?? 1);
   return h("a", {
-    class: "ref", href: rowLink(slug, ref), title: "이 줄의 주소 복사",
+    class: n > 1 && !top ? "ref sentence" : "ref", href: rowLink(slug, ref), title: `${refLabel(ref)} · 이 줄의 주소 복사`,
+    "aria-label": refLabel(ref),
     onclick: () => navigator.clipboard?.writeText(new URL(rowLink(slug, ref), location.href).href).catch(() => {}),
-  }, ref);
+  }, n > 1 && !top ? String(n) : refLabel(ref));
 }
 
 function jumpForm(slug) {

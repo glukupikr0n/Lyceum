@@ -6,7 +6,7 @@
 import { loadLayout } from "./data.js";
 
 export const ITEMS = {
-  // id는 index.html 메뉴의 href. "알림"과 "관리"는 숨기면 곤란해 옮길 수 없다.
+  // id는 index.html 메뉴의 href. 내 메뉴와 관리 드롭다운은 여기서 바꾸지 않는다.
   menu: { "#/": "작품", "#/search": "검색", "#/terms": "핵심어", "#/glossary": "표기집", "#/marks": "책갈피", "#/review": "검토", "#/recent": "최근 수정" },
   // id는 reading.js toolbar()의 이름.
   tools: { jump: "행 바로가기", next: "다음 빈 줄", read: "이어 읽기", english: "영역", meter: "운율", bulk: "여러 줄 편집", reading: "국역본·읽을거리", print: "인쇄·PDF", epub: "EPUB" },
@@ -47,11 +47,10 @@ export const visible = (group) => layout[group].order.filter((id) => !layout[gro
 export function applyLayout(saved) {
   layout = normalize(saved);
   const nav = document.querySelector("header nav");
-  const fixed = nav.querySelector("#inbox-link");
   for (const id of layout.menu.order) {
     const link = nav.querySelector(`a[href="${id}"]`);
     link.hidden = layout.menu.hidden.includes(id);
-    nav.insertBefore(link, fixed);
+    nav.append(link);
   }
   const style = document.documentElement.style;
   const order = layout.columns.order;

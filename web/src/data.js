@@ -226,6 +226,7 @@ export async function setMark({ slug, ref, id }, on, memo) {
 }
 
 export const myLines = () => rpc("my_lines");
+export const setDisplayName = (name) => rpc("set_display_name", { p_name: name });
 export const badges = () => rpc("badges");
 export const restoredAuthors = () => rpc("restored_authors");
 export const linkRestored = (oldId, user) => rpc("link_restored", { p_old: oldId, p_user: user });

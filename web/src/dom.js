@@ -1,3 +1,6 @@
+// 화면에 보이는 줄 번호. 저장하는 ref "19d#2"는 "19d에서 시작하는 둘째 문장"이고, 첫 문장은 절 번호만 적는다.
+export const refLabel = (ref) => ref.replace(/#1$/, "").replace("#", "·");
+
 // 작품의 한 줄로 가는 주소.
 export const rowLink = (slug, ref) => `#/w/${encodeURIComponent(slug)}/at/${encodeURIComponent(ref)}`;
 
