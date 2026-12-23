@@ -125,6 +125,11 @@ summary { cursor:pointer; font-size:.9rem; font-weight:700; }
 .entry { font-size:.92rem; overflow-wrap:anywhere; }
 .entry p { margin-top:.4rem; margin-bottom:.4rem; }
 .lx-g { font-style:italic; }
+/* 그리스어는 어디에서도 기울이지 않는다. 그리스어 글에는 lang="grc"를 붙여야 이 규칙이 적용된다. */
+:lang(grc) { font-style:normal !important; }
+.account { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; }
+.account dt { color:var(--muted); }
+.account dd { margin:0; }
 .lx-q { font-family:var(--serif); }
 .lx-b { color:var(--muted); font-size:.88em; }
 .links { display:flex; flex-wrap:wrap; gap:.8rem; font-size:.85rem; margin-top:1rem; }

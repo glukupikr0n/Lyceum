@@ -4,9 +4,14 @@ export const state = {
   admin: false,   // 관리자 버튼을 보일지
   role: "pending", // pending / editor / reviewer
   blocked: false,
+  name: null,     // DB의 표시 이름
+  since: null,    // 가입일
   dirty: 0,       // 열려 있는 편집 창 수. 0보다 크면 화면을 다시 그리지 않는다.
   render: () => {}, // main.js가 채운다
 };
+
+// 상태를 읽기 전이거나 DB가 옛 버전이면 구글 이름을 보인다.
+export const displayName = () => state.name ?? state.user?.user_metadata.full_name ?? state.user?.user_metadata.name ?? state.user?.email;
 
 export const canEdit = () => !state.blocked && (state.admin || state.role !== "pending");
 export const canReview = () => !state.blocked && (state.admin || state.role === "reviewer");

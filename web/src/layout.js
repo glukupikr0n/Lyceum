@@ -47,7 +47,7 @@ export const visible = (group) => layout[group].order.filter((id) => !layout[gro
 export function applyLayout(saved) {
   layout = normalize(saved);
   const nav = document.querySelector("header nav");
-  const fixed = nav.querySelector("#inbox-link");
+  const fixed = nav.querySelector("#mine-link"); // 내 기여부터 뒤는 자리가 고정이다
   for (const id of layout.menu.order) {
     const link = nav.querySelector(`a[href="${id}"]`);
     link.hidden = layout.menu.hidden.includes(id);

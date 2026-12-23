@@ -404,10 +404,36 @@ drop function if exists public.list_blocked();
 -- 로그인한 본인의 상태. 화면 표시용이며 권한 검사는 각 함수가 따로 한다.
 create or replace function public.my_status() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked)
+  select coalesce((select jsonb_build_object('role', role, 'admin', is_admin and not is_blocked, 'blocked', is_blocked,
+                                             'name', display_name, 'since', created_at)
                    from public.profiles where id = auth.uid()),
                   jsonb_build_object('role', 'pending', 'admin', false, 'blocked', false))
 $$;
+
+-- 마이페이지의 표시 이름 바꾸기. 이름은 수정 이력에 공개되므로 남의 이름이나 사이트의 표시 문구를 흉내 내지 못하게 한다.
+create or replace function public.set_display_name(p_name text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  v text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  perform public.ensure_profile();
+  if exists (select 1 from public.profiles where id = uid and is_blocked) then raise exception 'blocked'; end if;
+  -- 보이지 않는 문자나 글 방향을 바꾸는 문자로 같아 보이는 이름을 만들 수 없게 한다.
+  if length(v) < 2 or length(v) > 30
+     or v ~ '[[:cntrl:]\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\u3164\uFEFF]' then
+    raise exception 'bad_name';
+  end if;
+  -- 두 사람이 동시에 같은 이름을 가져가지 못하게 줄 세운다.
+  perform pg_advisory_xact_lock(hashtext('lykeion.display_name'));
+  if lower(v) in ('ai', 'ai 초벌', '관리자', '탈퇴한 사용자', '이름 없음')
+     or exists (select 1 from public.profiles where id <> uid and lower(display_name) = lower(v)) then
+    raise exception 'name_taken';
+  end if;
+  update public.profiles set display_name = v where id = uid;
+  return v;
+end $$;
 
 -- 관리자용 회원 목록. 이메일은 승인할 사람을 알아보기 위한 것으로, 관리자에게만 보인다.
 create or replace function public.list_members()
@@ -968,6 +994,8 @@ revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 revoke execute on function public.my_status() from public, anon;
 grant execute on function public.my_status() to authenticated;
+revoke execute on function public.set_display_name(text) from public, anon;
+grant execute on function public.set_display_name(text) to authenticated;
 revoke execute on function public.list_members() from public, anon;
 grant execute on function public.list_members() to authenticated;
 revoke execute on function public.set_role(uuid, text) from public, anon;
