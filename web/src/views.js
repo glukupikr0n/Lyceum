@@ -44,7 +44,7 @@ export async function workView(slug, page, at) {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
     const columns = {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks)),
-      original: h("div", {}, originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
+      original: h("div", {}, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
       translation: translationView(p, state.render),
     };
     article.append(...[

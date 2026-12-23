@@ -95,6 +95,7 @@ article { display:grid; grid-template-columns:var(--cols, 4.5rem 1fr 1fr); gap:1
 .ref { color:var(--muted); font-size:.85rem; }
 .original, .body { white-space:pre-wrap; margin:0; }
 .original { font-family:var(--serif); font-size:1.08rem; }
+.speaker { display:block; font-family:var(--serif); font-size:.85rem; color:var(--accent); }
 .notes, .comment, .empty { color:var(--muted); font-size:.88rem; }
 .meta { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-top:.5rem; font-size:.82rem; color:var(--muted); }
 .badge { border:1px solid var(--line); border-radius:1rem; padding:0 .6rem; }

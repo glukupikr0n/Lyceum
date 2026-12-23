@@ -15,7 +15,7 @@ export async function printView(slug) {
     h("p", { class: "lead" }, `${work.author_ko} · ${work.author}, ${work.title} · 원문 ${work.license} · 번역 CC BY-SA 4.0`),
     h("table", { class: "print" }, h("tbody", {}, rows.map((r) => h("tr", {},
       h("td", { class: "ref" }, refLabel(r.ref)),
-      h("td", { lang: work.lang, class: "original" }, r.text),
+      h("td", { lang: work.lang, class: "original" }, r.speaker && h("b", {}, `${r.speaker} `), r.text),
       h("td", { class: "body" }, r.rev?.body ?? "", statusNote(r.rev) && h("small", {}, ` [${statusNote(r.rev)}]`)))))),
   ];
 }
@@ -69,7 +69,7 @@ export function epubFiles(work, rows, sections = []) {
   const heads = new Map(sections.map((s, i) => [s.ref, { ...s, id: `s${i + 1}` }]));
   const head = (r) => (heads.has(r.ref) ? `<h2 id="${heads.get(r.ref).id}">${xml(heads.get(r.ref).title)}</h2>` : "");
   const toc = [...heads.values()].map((s) => `<li><a href="text.xhtml#${s.id}">${xml(s.title)}</a></li>`).join("");
-  const body = rows.map((r) => `${head(r)}<div><p><small>${xml(refLabel(r.ref))}</small> <span xml:lang="${xml(work.lang)}">${xml(r.text)}</span></p>` +
+  const body = rows.map((r) => `${head(r)}<div><p><small>${xml(refLabel(r.ref))}</small> ${r.speaker ? `<b>${xml(r.speaker)}</b> ` : ""}<span xml:lang="${xml(work.lang)}">${xml(r.text)}</span></p>` +
     (r.rev ? `<p>${xml(r.rev.body)}${statusNote(r.rev) ? ` <small>[${statusNote(r.rev)}]</small>` : ""}</p>` : "") + "</div>").join("\n");
   const credit = `<p><small>원문: ${xml(work.source_url)} (${xml(work.license)}). 번역: Lykeion 참여자, CC BY-SA 4.0.</small></p>`;
   return [

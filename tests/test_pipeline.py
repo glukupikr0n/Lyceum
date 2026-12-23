@@ -73,6 +73,27 @@ class IngestTest(unittest.TestCase):
         self.assertIn("ἄνδρα μοι", text)
         self.assertIn("καλῶς οὖν", text)
 
+    def test_drama_keeps_every_line_and_records_speakers(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition">'
+               '<div type="textpart" subtype="episode"><sp><speaker>Αἴας</speaker><l n="1">ἰὼ</l><l n="1a">σκότος.</l></sp>'
+               '<div type="textpart" subtype="anapests"><sp><speaker>Χορός</speaker><l n="2">φεῦ.</l></sp></div>'
+               '<sp><l n="3">τέλος.</l></sp></div></div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p.get("speaker"), p["text"]) for p in parse_tei(xml, "grc")],
+                         [("1", "Αἴας", "ἰὼ"), ("1a", None, "σκότος."), ("2", "Χορός", "φεῦ."), ("3", None, "τέλος.")])
+
+    def test_dialogue_speaker_is_not_a_row_and_breaks_the_line(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="2">'
+               '<p><said><milestone unit="section" resp="Stephanus" n="2a"/><label>ΕΥΘ.</label> τί νέον; ἐμοὶ δοκεῖ</said></p>'
+               '<p><said><label>ΣΩ.</label> οὔ.</said></p></div></div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p.get("speaker"), p["text"]) for p in parse_tei(xml, "grc")],
+                         [("2a#1", "ΕΥΘ.", "τί νέον;"), ("2a#2", None, "ἐμοὶ δοκεῖ"), ("2a#3", "ΣΩ.", "οὔ.")])
+
+    def test_text_beside_subdivisions_is_not_dropped(self):
+        xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="10">'
+               '<p>πρῶτον.</p><div type="textpart" n="1"><p>δεύτερον.</p></div><p>τρίτον.</p></div></div></body></text></TEI>').encode()
+        self.assertEqual([(p["ref"], p["text"]) for p in parse_tei(xml, "grc")],
+                         [("10", "πρῶτον."), ("10.1", "δεύτερον."), ("10~2", "τρίτον.")])
+
     def test_paragraph_milestone_without_space_still_ends_the_sentence(self):
         xml = ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><div type="textpart" n="1">'
                '<p>ποιεῖ;<milestone unit="para"/>οἱ νόμοι.<milestone unit="para"/>πῶς;</p></div></div></body></text></TEI>').encode()

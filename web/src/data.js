@@ -41,7 +41,7 @@ export async function loadWork(slug, page) {
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
   const { data, count } = check(await db.from("passages")
-    .select(`id,ref,seq,text,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
+    .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
     .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1));
   return { work, passages: data, total: count };
@@ -60,7 +60,7 @@ export async function allRows(slug, { textOnly = false } = {}) {
   const rows = [];
   for (let from = 0; ; from += 500) {
     const { data } = check(await db.from("passages")
-      .select("ref,seq,text,rev:revisions!passages_current_fk(body,is_ai,reviewed_at)")
+      .select("ref,seq,text,speaker,rev:revisions!passages_current_fk(body,is_ai,reviewed_at)")
       .eq("work_slug", slug).order("seq").range(from, from + 499));
     rows.push(...data);
     if (data.length < 500) return { work, rows };

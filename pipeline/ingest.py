@@ -5,7 +5,8 @@
 
 흐름: sources.json의 CTS URN -> GitHub의 TEI XML -> parse_tei() -> save_work().
 단락(DB의 passage) 하나가 화면의 한 줄이고, 번역·수정·검토의 단위다.
-  운문: 한 행.      ref = "1.33"          (권.행)
+  운문: 한 행.      ref = "1.33"          (권.행). 비극은 "394a"처럼 행 번호만.
+  희곡과 대화편의 화자는 본문에 섞지 않고 "speaker"에 따로 적는다.
   산문: 짧은 구절.  ref = "1.1.2#2"       (권.장.절#절 안의 줄 번호. 한 줄뿐이면 #을 붙이지 않는다)
   플라톤:           ref = "17a#2"         (Stephanus 쪽·절)
   아리스토텔레스:   ref = "1094a5#2"      (Bekker 쪽·단·행. 원문에 적힌 행 표시(5행 간격)를 따른다)
@@ -31,6 +32,7 @@ ABBREVIATIONS = {"Cn", "Ti", "Ser", "Sex", "Sp", "App", "Mam", "Kal", "Id", "Non
 SKIP = {"note", "head", "bibl", "figDesc"}
 # 쪽 번호 경계 표시. text_of가 본문 속에 \x01…\x02 로 남긴다: Stephanus는 17a, Bekker는 쪽 P1094a와 행 L5.
 PAGINATIONS = ("Stephanus", "Bekker")
+DRAMA_PARTS = {"episode", "choral", "strophe", "antistrophe", "epode", "anapests", "kommos", "dialogue", "lyric", "lyrics", "prologue", "parodos", "stasimon", "exodos"}
 MARK = re.compile("\x01([^\x02]*)\x02")
 def raw_url(source):
     urn_id = source["urn"].rsplit(":", 1)[1]  # tlg0012.tlg001.perseus-grc2
@@ -42,13 +44,18 @@ def text_of(element):
     """요소의 본문만 모은다. 편집 기호는 [ ] < > … 로 남긴다."""
     out = []
 
-    def walk(el):
+    def walk(el, parent=""):
         tag = el.tag.replace(TEI, "")
-        if tag not in SKIP:
+        if tag == "speaker" or (tag == "label" and parent in ("said", "sp")):
+            name = " ".join("".join(el.itertext()).split())
+            out.append(f" \x01S{name}\x02 " if name else " ")
+        elif tag not in SKIP:
             if tag == "milestone" and el.get("resp") == "Stephanus" and el.get("n"):
                 out.append(f"\x01{el.get('n')}\x02")
-            if tag == "milestone" and el.get("resp") == "Bekker" and el.get("n"):
+            if tag == "milestone" and (el.get("resp") or "").lower() == "bekker" and el.get("n"):
                 kind = {"page": "P", "line": "L"}.get(el.get("unit"))
+                if el.get("unit") == "section" and re.fullmatch(r"\d+[ab]", el.get("n")):
+                    kind = "P"
                 if kind:
                     out.append(f"\x01{kind}{el.get('n')}\x02")
             # 문단(화자 교체) 표시 자리에는 원본에 공백이 없을 수 있다. 넣지 않으면 "ἔγωγε.ἴθι"처럼 붙어 문장이 안 끊긴다.
@@ -65,7 +72,7 @@ def text_of(element):
             opening, closing = {"del": ("[", "]"), "add": ("<", ">")}.get(tag, ("", ""))
             out.append(opening + (el.text or ""))
             for child in el:
-                walk(child)
+                walk(child, tag)
                 out.append(child.tail or "")
             out.append(closing)
 
@@ -98,7 +105,8 @@ def parse_tei(xml_bytes, lang):
         raise ValueError("TEI <body>가 없습니다")
     passages = []
     # Stephanus·Bekker 번호가 있으면 문장이 장(div) 경계를 넘으므로, 글을 모아 두었다가 한꺼번에 나눈다.
-    paged = next((m.get("resp") for m in body.iter(f"{TEI}milestone") if m.get("resp") in PAGINATIONS), None)
+    paged = next((m.get("resp").title() for m in body.iter(f"{TEI}milestone")
+                  if (m.get("resp") or "").title() in PAGINATIONS), None)
     pending = []        # 아직 나누지 않은 산문
     section = [None]    # 지금까지 지나온 마지막 번호 (17a, 1094a5)
     page = [None]       # Bekker의 지금 쪽·단 (1094a)
@@ -121,21 +129,27 @@ def parse_tei(xml_bytes, lang):
         # [앞부분, 절 이름, 그 절의 글, 절 이름, ...] -> 표시를 뺀 글과, 절이 시작하는 위치
         parts = MARK.split(" ".join(pending))
         pending.clear()
-        clean, starts = "", [(0, section[0])]
+        clean, starts, speakers = "", [(0, section[0])], {}
         for index, part in enumerate(parts):
-            if index % 2:
+            if index % 2 and part.startswith("S"):
+                speakers[len(clean)] = part[1:]  # 여기서 화자가 바뀐다
+            elif index % 2:
                 name = name_of(part)
                 section[0] = name
                 starts.append((len(clean), name))
             else:
                 clean += part.lstrip() if not clean or clean.endswith(" ") else part
-        at = 0
-        for sentence in split_sentences(clean, lang):
-            at = clean.index(sentence, at)
-            label = [name for offset, name in starts if offset <= at][-1] or "1"
-            counts[label] = counts.get(label, 0) + 1
-            passages.append((f"{label}#{counts[label]}", sentence))
-            at += len(sentence)
+        # 화자가 바뀌는 곳에서는 문장이 끝나지 않았어도 끊는다.
+        cuts = sorted({0, len(clean), *speakers})
+        for begin, end in zip(cuts, cuts[1:]):
+            speaker, at = speakers.get(begin, ""), begin
+            for sentence in split_sentences(clean[begin:end], lang):
+                at = clean.index(sentence, at)
+                label = [name for offset, name in starts if offset <= at][-1] or "1"
+                counts[label] = counts.get(label, 0) + 1
+                passages.append((f"{label}#{counts[label]}", sentence, speaker))
+                speaker = ""  # 같은 사람의 말은 첫 줄에만 적는다
+                at += len(sentence)
 
     def leaf(div, path):
         lines = list(div.iter(f"{TEI}l"))
@@ -152,7 +166,8 @@ def parse_tei(xml_bytes, lang):
                 number = int(digits.group()) if digits else number + 1
                 passages.append((".".join(path + [label]), MARK.sub("", text_of(line)).strip()))
         elif paged:
-            pending.append(text_of(div))
+            if text_of(div).strip():
+                pending.append(text_of(div))
         else:  # 그 밖의 산문은 장·절이 인용 단위라 그 안에서만 나눈다
             ref = ".".join(path) or "1"
             rows = split_sentences(text_of(div), lang)
@@ -163,24 +178,70 @@ def parse_tei(xml_bytes, lang):
         children = textparts(div)
         if not children:
             leaf(div, path)
-        for child in children:
-            if child.get("subtype") == "book":  # 문장이 권을 넘어 합쳐지지 않게 한다
-                flush()
-            walk(child, path + [child.get("n", "?")])
+            return
+        # 하위 구획 바깥에 바로 적힌 문단과 번호 표시도 차례대로 담는다. 버리면 본문이 빠진다.
+        own = ET.Element(div.tag)
+        own.text = div.text
+        for element in div:
+            if element in children:
+                leaf(own, path)
+                own = ET.Element(div.tag)
+                if element.get("subtype") == "book":  # 문장이 권을 넘어 합쳐지지 않게 한다
+                    flush()
+                walk(element, path + [element.get("n", "?")])
+                own.text = element.tail
+            else:
+                own.append(element)
+        leaf(own, path)
+
+    def verse_work():
+        """서사시·희곡: 합창·대화 같은 구획에 상관없이 모든 <l>을 적힌 차례대로 담는다."""
+        speaker, number = "", 0
+
+        def scan(el, path):
+            nonlocal speaker, number
+            tag = el.tag.replace(TEI, "")
+            if tag == "speaker":
+                speaker = " ".join("".join(el.itertext()).split())
+            elif tag == "l":
+                label = el.get("n") or str(number + 1)
+                digits = re.match(r"\d+", label)
+                number = int(digits.group()) if digits else number + 1
+                text = MARK.sub("", text_of(el)).strip()
+                if text:
+                    passages.append((".".join(path + [label]), text, speaker))
+                    speaker = ""
+            elif tag not in SKIP:
+                # 권·단편 번호는 줄 번호 앞에 붙인다. 합창·대화 같은 극의 구획은 번호가 아니다.
+                if tag == "div" and el.get("type") == "textpart" and el.get("n") \
+                        and (el.get("subtype") or "").lower() not in DRAMA_PARTS:
+                    path, number = path + [el.get("n")], 0
+                for child in el:
+                    scan(child, path)
+
+        scan(edition, [])
 
     edition = body.find(f"{TEI}div[@type='edition']")
-    walk(edition if edition is not None else body, [])
+    edition = edition if edition is not None else body
+    in_lines = sum(len(text_of(x)) for x in edition.iter(f"{TEI}l"))
+    if not paged and 2 * in_lines > len(MARK.sub("", text_of(edition))):
+        verse_work()
+    else:
+        walk(edition, [])
     if pending:
         flush()
 
     seen, result = {}, []
-    for ref, text in passages:
+    for ref, text, *speaker in passages:
         if not text:
             continue
         seen[ref] = seen.get(ref, 0) + 1
         if seen[ref] > 1:
             ref = f"{ref}~{seen[ref]}"
-        result.append({"ref": ref, "seq": len(result) + 1, "text": text})
+        row = {"ref": ref, "seq": len(result) + 1, "text": text}
+        if speaker and speaker[0]:
+            row["speaker"] = speaker[0]
+        result.append(row)
     return result
 
 

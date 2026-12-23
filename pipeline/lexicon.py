@@ -135,7 +135,9 @@ def write_context(slug, lang, table, link, uses):
 def main():
     if not (CACHE / "morpheus" / "bin" / "cruncher").exists():
         sys.exit("먼저 pipeline/setup_lexicon.sh 를 실행하세요.")
-    works = read_json(DATA / "index.json", [])
+    # 전집까지 분석하면 배포 용량(GitHub Pages 1GB)을 넘으므로 "lex": false인 작품은 건너뛴다.
+    skipped = {s["slug"] for s in read_json(ROOT / "sources.json", []) if s.get("lex") is False}
+    works = [w for w in read_json(DATA / "index.json", []) if w["slug"] not in skipped]
     shutil.rmtree(LEX, ignore_errors=True)
     for lang in ("grc", "lat"):
         selected = [w for w in works if w["lang"] == lang]
