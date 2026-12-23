@@ -26,13 +26,14 @@
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff2") format("woff2"); }
 @font-face { font-family:"Lykeion Greek Sans"; font-weight:700; font-display:swap; unicode-range:U+02BC;
   src:url("../node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2"); }
-:root { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --mark:#2e6b30; --card:#fffdf9; --serif:"EB Garamond","KoPubWorld Batang",serif; }
-/* 위 기본값이 세피아. 라이트와 다크는 오른쪽 위 버튼(theme.js). 스크립트 전에는 기기 설정을 따른다. */
-:root[data-theme="light"] { --bg:#fff; --fg:#1b1b1b; --muted:#5f6368; --line:#e1e3e6; --accent:#7a2e1d; --card:#f7f8f9; color-scheme:light; }
+:root { --bg:#f5f5f4; --fg:#222325; --muted:#5e6166; --line:#d5d6d8; --accent:#3d434b; --danger:#8c2f25; --mark:#2e6b30; --card:#fdfdfc; --serif:"EB Garamond","KoPubWorld Batang",serif; }
+/* 위 기본값이 라이트(그레이). 고르는 곳은 "읽기 설정"(theme.js). 스크립트 전에는 기기 설정을 따른다. */
+:root[data-theme="light"] { color-scheme:light; }
+:root[data-theme="sepia"] { --bg:#faf8f3; --fg:#24201a; --muted:#6f675a; --line:#ddd5c5; --accent:#7a2e1d; --card:#fffdf9; color-scheme:light; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="sepia"]) { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --mark:#8fce8f; --card:#201d19; color-scheme:dark; }
+  :root:not([data-theme="light"]):not([data-theme="sepia"]) { --bg:#17181a; --fg:#e4e5e7; --muted:#9a9da3; --line:#34373b; --accent:#c2c8d0; --danger:#e39a8d; --mark:#8fce8f; --card:#1f2124; color-scheme:dark; }
 }
-:root[data-theme="dark"] { --bg:#181613; --fg:#e8e2d6; --muted:#a09785; --line:#37322a; --accent:#e0977f; --mark:#8fce8f; --card:#201d19; color-scheme:dark; }
+:root[data-theme="dark"] { --bg:#17181a; --fg:#e4e5e7; --muted:#9a9da3; --line:#34373b; --accent:#c2c8d0; --danger:#e39a8d; --mark:#8fce8f; --card:#1f2124; color-scheme:dark; }
 * { box-sizing: border-box; }
 /* 보기 설정(prefs.js). 세리프가 기본값이다. */
 :root[data-font="sans"] { --serif:"Lykeion Greek Sans","KoPubWorld Dotum",sans-serif; }
@@ -107,7 +108,7 @@ textarea, input { display:block; width:100%; font:inherit; background:var(--card
 ins { background:rgba(60,140,70,.22); text-decoration:none; }
 del { background:rgba(190,60,50,.2); }
 .pager { display:flex; justify-content:space-between; padding:.6rem 0; }
-.error { color:var(--accent); }
+.error { color:var(--danger); }
 @media (max-width:48rem) { article { grid-template-columns:1fr; gap:.2rem; } }
 /* 번역 옆의 상태와 버튼. 넓은 화면에서는 번역 오른쪽에 두어 한 줄이 한 줄 높이가 되게 한다. */
 .translation { display:flex; flex-wrap:wrap; gap:0 .8rem; align-items:baseline; }
@@ -126,7 +127,7 @@ del { background:rgba(190,60,50,.2); }
   .translation > .meta > button { opacity:0; }
   article:hover .translation > .meta > button, article:focus-within .translation > .meta > button { opacity:1; }
 }
-button.danger { color:var(--accent); border-color:var(--accent); margin-left:.4rem; }
+button.danger { color:var(--danger); border-color:var(--danger); margin-left:.4rem; }
 .w { cursor:pointer; border-radius:.2rem; }
 .w:hover, .w:focus-visible { background:var(--line); outline:none; }
 #lexicon { position:fixed; top:0; right:0; bottom:0; width:min(30rem,100%); overflow-y:auto; overscroll-behavior:contain; background:var(--card); border-left:1px solid var(--line); box-shadow:-.5rem 0 1.5rem rgba(0,0,0,.15); padding:0 1.2rem 2rem; }
