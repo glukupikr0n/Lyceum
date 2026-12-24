@@ -108,18 +108,6 @@
   "count": 1079
  },
  {
-  "slug": "galenus-de-placitis-hippocratis-et-platonis",
-  "urn": "urn:cts:greekLit:tlg0057.tlg032.1st1K-grc1",
-  "lang": "grc",
-  "author": "Γαληνός",
-  "author_ko": "갈레노스",
-  "title": "De placitis Hippocratis et Platonis",
-  "title_ko": "히포크라테스와 플라톤의 학설",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0057/tlg032/tlg0057.tlg032.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 3999
- },
- {
   "slug": "dexippus-in-categorias",
   "urn": "urn:cts:greekLit:tlg2036.tlg001.1st1K-grc1",
   "lang": "grc",
