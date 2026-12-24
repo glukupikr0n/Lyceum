@@ -6,12 +6,14 @@ import { fold } from "./search.js";
 // 먼저 보여 줄 낱말. 다른 표제어는 검색창에 적는다.
 const KEYWORDS = ["ἀρετή", "σοφία", "σοφός", "ψυχή", "θεός", "δαίμων", "δαιμόνιον", "δίκαιος", "νόμος", "ἀληθής", "φιλοσοφέω", "πόλις", "θάνατος", "ἀγαθός"];
 
-export async function termsView(query) {
+// 표기집 화면(glossary.js)의 한 부분. query가 있으면 그 표제어가 나오는 줄을 보여 준다.
+export async function concordanceSection(query) {
   const works = await listWorks();
   const input = h("input", { placeholder: "표제어 (악센트 없이 가능, 예: αρετη)", "aria-label": "표제어", maxlength: 80 });
   input.value = query;
   const link = (lemma) => h("a", { href: `#/terms/${encodeURIComponent(lemma)}`, lang: "grc" }, lemma);
-  const head = [h("h1", {}, "핵심어 색인"),
+  const head = [h("h2", {}, "핵심어"),
+    h("p", { class: "notes" }, "표제어가 나오는 줄과 번역을 나란히 보아 번역어가 흔들리는 곳을 찾습니다."),
     h("form", { class: "jump", onsubmit: (event) => { event.preventDefault(); location.hash = `#/terms/${encodeURIComponent(input.value.trim())}`; } },
       input, h("button", { type: "submit" }, "찾기")),
     h("p", { class: "links" }, KEYWORDS.map(link))];
@@ -31,7 +33,7 @@ export async function termsView(query) {
     bySlug.set(slug, { work, rows: new Map(rows.map((r) => [r.ref, r])) });
   }
   return [...head,
-    h("h2", { lang: "grc" }, lemma),
+    h("h3", { lang: "grc" }, lemma),
     h("p", { class: "lead" }, `${entry.total}곳${entry.total > entry.rows.length ? ` (앞의 ${entry.rows.length}곳)` : ""}. 형태 분석에 따른 것이라 틀릴 수 있습니다.`),
     h("table", { class: "list" }, h("tbody", {}, entry.rows.map(([slug, ref]) => {
       const { work, rows } = bySlug.get(slug);

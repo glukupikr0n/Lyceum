@@ -1,6 +1,8 @@
 // 전문 검색. 원문은 악센트·숨표·대소문자를 무시하고 찾고, 번역은 그대로 찾는다.
+// 낱말 하나를 찾으면 사전 항목(dictionary.js)을 본문 결과 위에 함께 보인다.
 // 주소: #/search/<말>[/<범위>]. 범위는 작품 slug 또는 "@저자".
 import { allRows, listWorks, searchTranslations } from "./data.js";
+import { lookup } from "./dictionary.js";
 import { h, refLabel, rowLink } from "./dom.js";
 
 const STEP = 100;   // 한 번에 보이는 결과 수
@@ -46,7 +48,19 @@ export async function searchView(query, scope = "") {
     class: "jump search",
     onsubmit: (event) => { event.preventDefault(); location.hash = address(); },
   }, input, where, h("button", { type: "submit" }, "검색"));
-  if (!query) return [h("h1", {}, "검색"), form];
+  const head = [h("h1", {}, "검색·사전"), form];
+  if (!query) {
+    return [...head, h("p", { class: "notes" },
+      "본문의 원문과 번역을 찾습니다. 낱말 하나를 적으면(악센트 없이 가능) 형태 분석과 LSJ 등 사전 항목(영어), 표기집도 함께 보여 줍니다.")];
+  }
+
+  // 사전은 기다리지 않고 따로 채운다. 실패해도 본문 검색은 된다.
+  const word = query.trim();
+  const dictionary = /\s/.test(word) ? null : h("section", { class: "dictionary", "aria-label": "사전" }, h("p", { class: "lead" }, "사전을 찾는 중…"));
+  if (dictionary) {
+    lookup(word).then((nodes) => dictionary.replaceChildren(h("h2", {}, "사전"), ...nodes),
+      (error) => dictionary.replaceChildren(h("p", { class: "error" }, `사전을 읽지 못했습니다: ${error.message}`)));
+  }
 
   const korean = /[가-힣]/.test(query);
   const status = h("p", { class: "lead", role: "status" }, "찾는 중…");
@@ -79,5 +93,5 @@ export async function searchView(query, scope = "") {
   };
   more.addEventListener("click", () => { limit += STEP; status.textContent = "찾는 중…"; run(); });
   run();
-  return [h("h1", {}, "검색"), form, status, list, more];
+  return [...head, dictionary, h("h2", {}, "본문"), status, list, more];
 }

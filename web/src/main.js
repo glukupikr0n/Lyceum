@@ -1,12 +1,13 @@
 // 시작점: 주소(#/...)에 따라 화면을 고르고, 로그인 상태를 반영한다.
 //   home.js 첫 화면 | views.js 본문·최근 | translation.js 번역 칸 | lexicon.js 단어 분석
 //   reading.js 바로가기·운율 | bulk.js 여러 줄 편집 | comments.js 토론
-//   search.js 검색 | glossary.js 표기집 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
-//   flow.js 문단 단위 보기 | terms.js 핵심어 | inbox.js 알림 | actions.js 인용·신고
+//   search.js 검색·사전 | glossary.js 표기·핵심어 | catalog.js 작품 순서·태그 | catalog-admin.js 작품 정리 | review.js 검토 현황 | export.js 인쇄·EPUB | bibliography.js 국역본·읽을거리 | grammar.js 문법서
+//   flow.js 문단 단위 보기 | terms.js 핵심어 색인 | inbox.js 알림 | actions.js 인용·신고
 //   layout.js 화면 배치     | layout-editor.js 배치 편집 | menu.js 상단 드롭다운
 //   work.js 작품 개요·표지 | sections.js 목차 | marks.js 읽던 자리·책갈피 | me.js 마이페이지 | mine.js 내 기여 | check.js 용어 점검 | admin-extra.js 작품 추가·기록 연결
 //   admin.js 차단·롤백      | auth.js 로그인         | data.js DB와 파일 접근
 import { adminView } from "./admin.js";
+import { catalogView } from "./catalog-admin.js";
 import { checkView } from "./check.js";
 import { marksView } from "./marks.js";
 import { mineView } from "./mine.js";
@@ -16,7 +17,6 @@ import { setupMenus } from "./menu.js";
 import { flowView } from "./flow.js";
 import { inboxView, refreshInbox } from "./inbox.js";
 import { homeView } from "./home.js";
-import { termsView } from "./terms.js";
 import { readingView } from "./bibliography.js";
 import { badges, db, ensureProfile, listWorks, myStatus } from "./data.js";
 import { h } from "./dom.js";
@@ -25,7 +25,6 @@ import { glossaryView } from "./glossary.js";
 import { layoutView } from "./layout-editor.js";
 import { refreshLayout } from "./layout.js";
 import { closeLexicon } from "./lexicon.js";
-import { dictionaryView } from "./dictionary.js";
 import { reviewView } from "./review.js";
 import { searchView } from "./search.js";
 import { setupPrefs } from "./prefs.js";
@@ -45,7 +44,7 @@ if (window.top !== window.self) {
 const app = document.querySelector("#app");
 const WORK_PAGES = ["w", "work", "read", "reading", "print"];
 
-// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/dict[/<낱말>] · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
+// 주소: #/work/<작품> (개요) · #/w/<작품>[/<쪽>|/at/<ref>] · #/print/<작품> · #/reading/<작품> · #/read/<작품> · #/terms[/<표제어>] · #/catalog · #/tag/<태그> · #/inbox · #/search[/<말>[/<범위>]] · #/glossary · #/review · #/recent · #/marks · #/mine · #/me · #/check · #/layout · #/admin
 function route() {
   const [, name, first, second, third] = location.hash.split("/");
   const decode = (part) => decodeURIComponent(part ?? "");
@@ -59,8 +58,9 @@ function route() {
   }
   if (name === "work" && first) return overviewView(decode(first));
   if (name === "read" && first) return flowView(decode(first));
-  if (name === "terms") return termsView(decode(first));
-  if (name === "dict") return dictionaryView(decode(first));
+  if (name === "terms") return glossaryView(decode(first));
+  if (name === "dict") return searchView(decode(first), ""); // 예전 사전 주소
+  if (name === "catalog") return catalogView();
   if (name === "inbox") return inboxView();
   if (name === "reading" && first) return readingView(decode(first));
   if (name === "print" && first) return printView(decode(first));
@@ -73,6 +73,7 @@ function route() {
   if (name === "mine") return mineView();
   if (name === "me") return meView();
   if (name === "check") return checkView();
+  if (name === "tag") return homeView(decode(first));
   return name === "admin" ? adminView() : homeView();
 }
 
@@ -152,6 +153,7 @@ function applyStatus({ role, admin, blocked, name = null, since = null, passed =
 function showAdminMenu(admin) {
   document.querySelector("#admin-link").hidden = !admin;
   document.querySelector("#layout-link").hidden = Boolean(db) && !admin;
+  document.querySelector("#catalog-link").hidden = Boolean(db) && !admin;
   document.querySelector("#admin-menu").hidden = Boolean(db) && !admin;
 }
 
