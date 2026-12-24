@@ -74,9 +74,7 @@ h1 { margin:.5rem 0; }
 .seg button:last-child { border-radius:0 .3rem .3rem 0; }
 .seg button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--bg); }
 /* 첫 화면 (home.js) */
-.quick { display:flex; flex-wrap:wrap; gap:.3rem 1.5rem; padding:.6rem 1rem; border:1px solid var(--line); background:var(--card); border-radius:.4rem; }
 .find { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
-.find input { flex:1 1 14rem; width:auto; margin:0; }
 .find select { width:auto; margin:0; }
 .count-line, .folds { text-align:right; color:var(--muted); }
 .author { border-bottom:1px solid var(--line); padding:.5rem 0; }
@@ -103,24 +101,56 @@ h1 { margin:.5rem 0; }
 .bar { display:flex; width:9rem; height:.45rem; background:var(--line); border-radius:1rem; overflow:hidden; }
 .bar .rv { background:var(--accent); }
 .bar .tr { background:var(--accent); opacity:.45; }
-/* 첫 화면의 전체 진행 원형 그래프(overall.js). 색은 작품별 진행 막대와 같다. */
-.overall { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem 1.6rem; margin:.8rem 0 1rem; padding:.8rem 0; border-block:1px solid var(--line); }
-.donut { position:relative; width:8.5rem; height:8.5rem; flex:none; }
+/* 첫 화면: 가운데 제목과 큰 검색창, 전체 진행 원형 그래프(overall.js). 색은 작품별 진행 막대와 같다. */
+.hero { text-align:center; padding:.6rem 0 1.2rem; }
+.hero h1 { font-size:2rem; }
+.hero-search { max-width:40rem; margin:1rem auto 0; text-align:left; }
+.hero-search > div { display:flex; }
+.hero-search input { flex:1; min-width:0; width:auto; margin:0; font-size:1.2rem; padding:.7rem .9rem; border:1px solid var(--accent); border-radius:0; }
+.hero-search button { border-radius:0; border-color:var(--accent); background:var(--accent); color:var(--bg); padding:0 1.4rem; margin:0; white-space:nowrap; }
+.suggest { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-top:0; background:var(--card); }
+.suggest li + li { border-top:1px solid var(--line); }
+.suggest a { display:flex; justify-content:space-between; gap:1rem; padding:.4rem .9rem; text-decoration:none; }
+.suggest a:hover, .suggest a:focus-visible { background:var(--line); }
+.suggest i, .suggest small { color:var(--muted); }
+.overall { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:1.5rem 3rem; padding:1.6rem 0; border-top:3px double var(--line); border-bottom:3px double var(--line); }
+.donut { position:relative; width:18rem; height:18rem; }
 .donut svg { width:100%; height:100%; }
-.donut circle { fill:none; stroke-width:6; }
+.donut circle { fill:none; stroke-width:5; }
 .donut .rest { stroke:var(--line); }
 .donut .rv { stroke:var(--accent); }
 .donut .tr { stroke:var(--accent); opacity:.45; }
 .donut div { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2; }
-.donut div strong { font-size:1.3rem; }
+.donut div strong { font-size:2.8rem; font-weight:400; }
 .donut small { color:var(--muted); }
-.overall p { margin:0 0 .3rem; }
-.overall ul { list-style:none; margin:0; padding:0; font-size:.9rem; }
-.overall li { display:flex; flex-wrap:wrap; align-items:center; gap:0 .5rem; }
-.overall li strong { font-weight:400; color:var(--muted); }
+.figures { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); text-align:center; border-bottom:1px solid var(--line); padding-bottom:.6rem; }
+.figures div + div { border-left:1px solid var(--line); }
+.figures strong { display:block; font-size:1.6rem; font-weight:400; }
+.figures small { color:var(--muted); }
+.legend, .langs { list-style:none; padding:0; margin:.8rem 0 0; }
+.legend li { display:flex; align-items:center; gap:.5rem; }
+.legend li strong { font-weight:400; color:var(--muted); margin-left:auto; }
+.langs { border-top:1px solid var(--line); padding-top:.6rem; }
+.langs li { display:grid; grid-template-columns:4.5rem minmax(0, 1fr) 11rem; align-items:center; gap:.8rem; }
+.langs .bar { width:auto; height:.7rem; border-radius:0; }
+.langs small { color:var(--muted); text-align:right; }
 .key { width:.75rem; height:.75rem; background:var(--line); print-color-adjust:exact; }
 .key.rv { background:var(--accent); }
 .key.tr { background:var(--accent); opacity:.45; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(16rem, 1fr)); gap:1rem; margin-top:1.4rem; }
+.card { display:flex; flex-direction:column; padding:.9rem 1.2rem; border:1px solid var(--line); border-top:3px solid var(--accent); background:var(--card); text-decoration:none; color:var(--fg); }
+.card:hover, .card:focus-visible { border-color:var(--accent); }
+.card small, .card span { color:var(--muted); }
+.card strong { font-size:1.25rem; font-weight:400; }
+.shelf-head { margin:2rem 0 .6rem; border-bottom:1px solid var(--line); }
+@media (max-width:48rem) {
+  .overall { grid-template-columns:1fr; }
+  .donut { width:14rem; height:14rem; margin:0 auto; }
+  .figures { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .figures div:nth-child(3) { border-left:0; }
+  .langs li { grid-template-columns:4.5rem minmax(0, 1fr); }
+  .langs small { grid-column:2; }
+}
 /* 본문: 한 줄에 [번호 | 원문 | 번역]. */
 article { display:grid; grid-template-columns:var(--cols, 3.5rem 1fr 1fr); gap:1.4rem; padding:.4rem 0; align-items:baseline; }
 .rows { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:.6rem 0; }
@@ -359,7 +389,6 @@ main section > label { display:block; margin-bottom:.6rem; }
 button, input, textarea, select, .dropdown summary, .dropdown > div, .seg button, .seg button:first-child, .seg button:last-child, .cover, .toast, .bar, dialog, .context { border-radius:0; }
 .badge { border:0; padding:0; font-size:.75rem; }
 .badge.ai { border:0; }
-.quick { border-width:1px 0; border-radius:0; background:none; padding:.5rem 0; }
 .dropdown > div { box-shadow:none; border-color:var(--muted); }
 .account-bar > button, .account-bar .dropdown summary { background:none; border:0; padding:.1rem 0; }
 .toolbar { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:.3rem 0; gap:.3rem 1.2rem; }
@@ -369,7 +398,7 @@ h1:lang(grc), h2:lang(grc), h2:lang(la) { font-variant:normal; letter-spacing:0;
 .headword h2 { font-variant:normal; letter-spacing:0; font-size:1.4rem; margin-bottom:.2rem; }
 #banner { max-width:59.6rem; margin:0 auto; background:none; text-align:center; font-size:.88rem; }
 .toolbar { border-bottom:0; margin:0; }
-.shelf-title a, .quick a, .lead a { font-weight:700; }
+.shelf-title a, .lead a { font-weight:700; }
 /* 밑줄은 쓰지 않는다. 링크는 마우스를 올리면 옅어지고, 글 속의 링크는 굵게 해 구별한다. */
 a, a:hover { text-decoration:none; }
 a:hover { color:var(--muted); }
