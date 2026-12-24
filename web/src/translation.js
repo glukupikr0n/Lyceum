@@ -8,7 +8,8 @@ import { dropDraft, readDraft, submitOnCtrlEnter, writeDraft } from "./drafts.js
 import { explain } from "./messages.js";
 import { canEdit, canReview, state, statusOf, when, who } from "./state.js";
 
-export function translationView(passage, refresh) {
+// speaker: 번역 위에 적을 화자 이름 (말이 바뀌는 줄에만).
+export function translationView(passage, refresh, speaker = "") {
   const box = h("div", { class: "translation" });
 
   async function review(reviewed) {
@@ -31,6 +32,7 @@ export function translationView(passage, refresh) {
   function show() {
     const rev = passage.rev;
     box.replaceChildren(
+      speaker ? h("b", { class: "speaker" }, speaker) : "",
       rev ? h("p", { class: "body" }, rev.body) : h("p", { class: "empty" }, "—"),
       rev?.notes ? h("p", { class: "notes" }, rev.notes) : "",
       h("div", { class: "meta" },

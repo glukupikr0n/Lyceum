@@ -2,6 +2,7 @@
 import { allRows } from "./data.js";
 import { continuesRef, h, refLabel } from "./dom.js";
 import { orderedSections } from "./sections.js";
+import { speakerName } from "./speakers.js";
 
 const statusNote = (rev) => (!rev ? "" : rev.reviewed_at ? "" : rev.is_ai ? "AI 초벌(검토 전)" : "검토 전");
 
@@ -16,7 +17,7 @@ export async function printView(slug) {
     h("table", { class: "print" }, h("tbody", {}, rows.map((r) => h("tr", {},
       h("td", { class: "ref" }, continuesRef(r.ref) ? "" : refLabel(r.ref)),
       h("td", { lang: work.lang, class: "original" }, r.speaker && h("b", {}, `${r.speaker} `), r.text),
-      h("td", { class: "body" }, r.rev?.body ?? "", statusNote(r.rev) && h("small", {}, ` [${statusNote(r.rev)}]`)))))),
+      h("td", { class: "body" }, r.speaker && h("b", {}, `${speakerName(work.slug, r.speaker)}: `), r.rev?.body ?? "", statusNote(r.rev) && h("small", {}, ` [${statusNote(r.rev)}]`)))))),
   ];
 }
 
@@ -70,7 +71,7 @@ export function epubFiles(work, rows, sections = []) {
   const head = (r) => (heads.has(r.ref) ? `<h2 id="${heads.get(r.ref).id}">${xml(heads.get(r.ref).title)}</h2>` : "");
   const toc = [...heads.values()].map((s) => `<li><a href="text.xhtml#${s.id}">${xml(s.title)}</a></li>`).join("");
   const body = rows.map((r) => `${head(r)}<div><p><small>${xml(continuesRef(r.ref) ? "" : refLabel(r.ref))}</small> ${r.speaker ? `<b>${xml(r.speaker)}</b> ` : ""}<span xml:lang="${xml(work.lang)}">${xml(r.text)}</span></p>` +
-    (r.rev ? `<p>${xml(r.rev.body)}${statusNote(r.rev) ? ` <small>[${statusNote(r.rev)}]</small>` : ""}</p>` : "") + "</div>").join("\n");
+    (r.rev ? `<p>${r.speaker ? `<b>${xml(speakerName(work.slug, r.speaker))}:</b> ` : ""}${xml(r.rev.body)}${statusNote(r.rev) ? ` <small>[${statusNote(r.rev)}]</small>` : ""}</p>` : "") + "</div>").join("\n");
   const credit = `<p><small>원문: ${xml(work.source_url)} (${xml(work.license)}). 번역: Lykeion 참여자, CC BY-SA 4.0.</small></p>`;
   return [
     ["mimetype", "application/epub+zip"],

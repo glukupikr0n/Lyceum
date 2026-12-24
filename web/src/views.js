@@ -9,6 +9,7 @@ import { layout } from "./layout.js";
 import { originalText } from "./lexicon.js";
 import { canMark, starButton } from "./marks.js";
 import { orderedSections, tocBox } from "./sections.js";
+import { speakerName } from "./speakers.js";
 import { extras, findRow, meterLine, permalink, toolbar } from "./reading.js";
 import { state, statusOf, when, who } from "./state.js";
 import { translationView } from "./translation.js";
@@ -50,12 +51,18 @@ export async function workView(slug, page, at) {
     return select;
   };
   const pager = () => h("div", { class: "pager" }, link(page - 1, "← 앞", "ArrowLeft"), pick(), link(page + 1, "뒤 →", "ArrowRight"));
+  // 쪽이 말 중간에서 시작하면 첫 줄에도 누구의 말인지 적는다.
+  const carried = rows.slice(0, (page - 1) * PAGE_SIZE + 1).findLast((r) => r.speaker)?.speaker;
+  const speakerAt = (p) => {
+    const mark = p.speaker || (p === passages[0] && carried);
+    return mark ? speakerName(slug, mark) : "";
+  };
   const list = h("div", { class: "rows", "data-slug": slug }, passages.map((p) => {
     const article = h("article", { id: `p${p.seq}`, "data-ref": p.ref, class: target?.ref === p.ref ? "line target" : "line" });
     const columns = {
       side: h("div", { class: "side" }, permalink(slug, p.ref, p === passages[0]), moreButton(), talkButton(p, article), citeButton(work, p), reportButton(p), starButton(slug, p, marks), lineButton(slug, p, article, p.seq === total)),
       original: h("div", {}, p.speaker && h("b", { class: "speaker", lang: work.lang }, p.speaker), originalText(p, work), meter?.[p.ref] && meterLine(meter[p.ref])),
-      translation: translationView(p, state.render),
+      translation: translationView(p, state.render, speakerAt(p)),
     };
     article.append(...[
       ...layout.columns.order.map((id) => columns[id]),
