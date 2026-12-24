@@ -374,11 +374,29 @@ def clean_ocr(text):
     return " ".join(text.split())
 
 
-def ingest(source):
-    url = raw_url(source)
+def read_tei(url, source):
     with urllib.request.urlopen(url, timeout=60) as response:
         xml = strip_apparatus(response.read(), source["slug"])
-        passages = [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
+    return [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
+
+
+def read_parts(source):
+    """짧은 글이 파일마다 나뉜 묶음(호메로스 찬가)을 한 작품으로 잇는다. 줄 번호 앞에 글 번호를 붙인다.
+    urn은 작품 번호가 빠진 묶음 urn(tlg0013), parts는 글의 수.
+    """
+    group, passages = source["urn"].rsplit(":", 1)[1], []
+    for n in range(1, source["parts"] + 1):
+        part = {**source, "urn": f"{source['urn']}.tlg{n:03d}.{source['edition']}"}
+        passages += [{**p, "ref": f"{n}.{p['ref']}"} for p in read_tei(raw_url(part), source)]
+    return f"https://github.com/{source['repo']}/tree/master/data/{group}", passages
+
+
+def ingest(source):
+    if source.get("parts"):
+        url, passages = read_parts(source)
+    else:
+        url = raw_url(source)
+        passages = read_tei(url, source)
     if not passages:
         raise ValueError(f"{source['slug']}: 추출된 본문이 없습니다")
     if source["repo"].endswith("csel-dev"):
