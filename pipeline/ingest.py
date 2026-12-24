@@ -406,6 +406,9 @@ def ingest(source):
         passages = [p for p in passages if p["text"]]
     # 옛 판본의 장 머리(CAP. / I.)가 본문 줄로 들어온 것은 뺀다.
     passages = [p for p in passages if not re.fullmatch(r"CAP\.|[IVXLΙΧ]+\.", p["text"])]
+    # 근대 편집자가 붙인 색인·정오표·사본 기호(와 sources.json의 drop에 적은 구역)는 본문이 아니다.
+    skip = ["indices", "index_\\w+", "addenda", "sigla", *source.get("drop", [])]
+    passages = [p for p in passages if not re.match(rf"(?:{'|'.join(skip)})(?:[.#]|$)", p["ref"])]
     table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
     if table:
         apply_bekker(passages, table)
