@@ -15,6 +15,8 @@ import urllib.request
 from common import DATA, DRAFTS, ROOT, read_json, write_json
 
 PAGE = 500
+# 초벌을 한 번에 보내는 줄 수. DB의 요청 시간 제한 안에 끝나야 한다.
+DRAFT_BATCH = 200
 
 
 def api(method, path, body=None, prefer=None, **params):
@@ -71,24 +73,29 @@ def resource_rows(slug):
 ATTACHED = ("revisions", "comments", "bookmarks", "reports")
 
 
-def replace_changed(slug, rows):
-    """원문이나 줄 나눔을 고친 작품: DB의 줄을 지워 새로 넣게 한다. 달린 것이 있으면 그대로 둔다."""
-    def key(row):
-        return row["ref"], row["seq"], row["text"], row.get("speaker", "")
+def line_key(row):
+    return row["ref"], row["seq"], row["text"], row.get("speaker", "")
 
+
+def replace_changed(slug, rows):
+    """원문이나 줄 나눔을 고친 작품: DB의 줄을 지워 새로 넣게 한다. 달린 것이 있으면 그대로 둔다.
+
+    돌려주는 값은 지금 DB에 있는 줄이다(다시 보낼 필요가 없는 줄을 가려낸다).
+    """
     if select_all("works", select="slug", slug=f"eq.{slug}", lines_edited="is.true", order="slug"):
-        return  # 사이트에서 줄을 나누거나 합친 작품은 건드리지 않는다
-    current = {key(row) for row in select_all("passages", select="ref,seq,text,speaker", work_slug=f"eq.{slug}", order="seq")}
-    if current <= {key(row) for row in rows}:  # 그대로이거나, 넣다가 만 작품
-        return
+        return set()  # 사이트에서 줄을 나누거나 합친 작품은 건드리지 않는다
+    current = {line_key(row) for row in select_all("passages", select="ref,seq,text,speaker", work_slug=f"eq.{slug}", order="seq")}
+    if current <= {line_key(row) for row in rows}:  # 그대로이거나, 넣다가 만 작품
+        return current
     for table in ATTACHED:
         found = api("GET", table, select=f"passage_id,passages!{table}_passage_id_fkey!inner(work_slug)", limit=1,
                     **{"passages.work_slug": f"eq.{slug}"})
         if found:
             print(f"::warning::{slug}: 본문이 바뀌었지만 {table}에 달린 것이 있어 그대로 둡니다.")
-            return
+            return current
     api("DELETE", "passages", work_slug=f"eq.{slug}")
     print(f"{slug}: 본문이 바뀌어 줄을 다시 넣습니다.")
+    return set()
 
 
 def push(drafts=True):
@@ -97,12 +104,15 @@ def push(drafts=True):
         passages = work.pop("passages")
         upsert = "resolution=merge-duplicates,return=minimal"
         api("POST", "works", [work], upsert, on_conflict="slug")
-        replace_changed(work["slug"], passages)
+        present = replace_changed(work["slug"], passages)
         # 이미 번역이 붙은 단락의 원문이 조용히 바뀌지 않도록 새 단락만 넣는다.
         # 줄을 손본 작품은 순서(seq)가 저장소와 달라 새 줄을 끼워 넣지 않는다.
         edited = select_all("works", select="slug", slug=f"eq.{work['slug']}", lines_edited="is.true", order="slug")
         for i in range(0, 0 if edited else len(passages), PAGE):
-            rows = [{"work_slug": work["slug"], "speaker": "", **p} for p in passages[i : i + PAGE]]
+            chunk = passages[i : i + PAGE]
+            if all(line_key(p) in present for p in chunk):
+                continue
+            rows = [{"work_slug": work["slug"], "speaker": "", **p} for p in chunk]
             api("POST", "passages", rows, "resolution=ignore-duplicates,return=minimal", on_conflict="work_slug,ref")
         # 숨긴 항목이 되살아나지 않도록, 없는 것만 넣는다.
         books = resource_rows(work["slug"])
@@ -119,10 +129,10 @@ def push(drafts=True):
                                                            work_slug=f"eq.{work['slug']}", order="id")}
             repo = {p["ref"]: p["text"] for p in passages}
             pending = {ref: draft for ref, draft in pending.items() if now.get(ref) == repo.get(ref)}
-        for ref, draft in pending.items():
-            added += bool(api("POST", "rpc/add_ai_draft", {
-                "p_work": work["slug"], "p_ref": ref, "p_body": draft["text"],
-                "p_notes": draft.get("notes", ""), "p_model": draft.get("model", "")}))
+        lines = [{"ref": ref, "text": d["text"], "notes": d.get("notes", ""), "model": d.get("model", "")}
+                 for ref, d in pending.items()]
+        for i in range(0, len(lines), DRAFT_BATCH):
+            added += api("POST", "rpc/add_ai_drafts", {"p_work": work["slug"], "p_drafts": lines[i : i + DRAFT_BATCH]}) or 0
         print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새로 넣거나 바꾼 초벌 {added}개")
     terms = [{"note": "", "avoid": "", **t} for t in read_json(DATA / "glossary.json", [])]
     if terms:

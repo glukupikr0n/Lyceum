@@ -498,6 +498,21 @@ begin
   return true;
 end $$;
 
+-- 여러 줄의 초벌을 한 번의 요청으로 넣는다. 규칙은 add_ai_draft와 같고, 넣거나 바꾼 줄 수를 돌려준다.
+create or replace function public.add_ai_drafts(p_work text, p_drafts jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  draft jsonb;
+  added int := 0;
+begin
+  for draft in select value from jsonb_array_elements(p_drafts) loop
+    if public.add_ai_draft(p_work, draft->>'ref', draft->>'text', draft->>'notes', draft->>'model') then
+      added := added + 1;
+    end if;
+  end loop;
+  return added;
+end $$;
+
 -- 지금 로그인한 사람이 (차단되지 않은) 관리자인가.
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -1439,6 +1454,8 @@ revoke execute on function public.save_translation(bigint, text, text, text, big
 grant execute on function public.save_translation(bigint, text, text, text, bigint) to authenticated;
 revoke execute on function public.add_ai_draft(text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.add_ai_draft(text, text, text, text, text) to service_role;
+revoke execute on function public.add_ai_drafts(text, jsonb) from public, anon, authenticated;
+grant execute on function public.add_ai_drafts(text, jsonb) to service_role;
 revoke execute on function public.set_blocked(uuid, boolean) from public, anon;
 grant execute on function public.set_blocked(uuid, boolean) to authenticated;
 revoke execute on function public.add_comment(bigint, text, text, text) from public, anon;
