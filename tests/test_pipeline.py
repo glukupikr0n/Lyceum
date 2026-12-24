@@ -215,6 +215,31 @@ class SyncTest(unittest.TestCase):
             self.assertFalse(self.run_replace([{**row, "text": "γ"}], attached=[table]), table)
 
 
+    def test_push_batches_drafts_and_skips_loaded_lines(self):
+        lines = [{"ref": str(i), "seq": i, "text": "α"} for i in range(1, 451)]
+        drafts = {p["ref"]: {"text": "번역"} for p in lines}
+        files = {"index.json": [{"slug": "x"}], "x.json": {"slug": "x", "passages": lines}}
+        calls = []
+
+        def read(path, default=None):
+            if path.parent.name == "drafts":
+                return drafts
+            if path.parent.name in ("sections", "reading"):
+                return default
+            return json.loads(json.dumps(files.get(path.name, default)))
+
+        def api(method, path, body=None, prefer=None, **params):
+            calls.append((method, path, body))
+            if method == "GET" and path == "passages":
+                return lines[params["offset"]:params["offset"] + params["limit"]]
+            return len(body["p_drafts"]) if path == "rpc/add_ai_drafts" else []
+
+        with patch("sync.api", api), patch("sync.read_json", read), patch("builtins.print"):
+            sync.push()
+        self.assertEqual([len(b["p_drafts"]) for _, p, b in calls if p == "rpc/add_ai_drafts"], [200, 200, 50])
+        self.assertNotIn(("POST", "passages"), [(m, p) for m, p, _ in calls])
+
+
 class TranslateTest(unittest.TestCase):
     def run_batch(self, stop_reason, refs):
         import translate

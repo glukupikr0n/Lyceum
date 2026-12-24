@@ -84,11 +84,16 @@ select pg_temp.must_fail('update revisions set body = ''위조''', 'permission d
 reset role;
 set role service_role;
 do $$ begin assert not add_ai_draft('w','1','덮어쓰기','','m'), 'human edit must stay'; end $$;
+do $$ begin
+  assert add_ai_drafts('w', '[{"ref":"1","text":"덮어쓰기","notes":"","model":"m"}]') = 0, 'batch keeps the human edit';
+  assert add_ai_drafts('w', '[{"ref":"없는 줄","text":"x"}]') = 0, 'batch skips unknown lines';
+end $$;
 reset role;
 set role authenticated;
 select pg_temp.must_fail('delete from revisions', 'permission denied');
 select pg_temp.must_fail('update profiles set is_admin = true', 'permission denied');
 select pg_temp.must_fail('select add_ai_draft(''w'',''1'',''x'','''',''m'')', 'permission denied');
+select pg_temp.must_fail('select add_ai_drafts(''w'',''[]'')', 'permission denied');
 select pg_temp.must_fail('select set_blocked(''00000000-0000-0000-0000-00000000000b'', true)', 'admin_required');
 reset role;
 
