@@ -403,3 +403,11 @@ h1:lang(grc), h2:lang(grc), h2:lang(la) { font-variant:normal; letter-spacing:0;
 a, a:hover { text-decoration:none; }
 a:hover { color:var(--muted); }
 p a, li a, footer a { font-weight:700; }
+/* 좁은 화면의 첫 화면: 앞의 규칙을 덮어야 하므로 맨 뒤에 둔다. */
+@media (max-width:48rem) {
+  header nav a { padding:.3rem .28rem; font-size:.84rem; }
+  .langs li { grid-template-columns:3.8rem minmax(0, 1fr) auto; gap:.5rem; }
+  .langs small { grid-column:auto; }
+  .author summary { font-size:1.02rem; }
+  .author summary small { float:none; margin-left:.5rem; }
+}

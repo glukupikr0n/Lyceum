@@ -1654,3 +1654,25 @@ begin
     delete from public.works where slug = r.old_slug;
   end loop;
 end $$;
+
+-- 목록에서 뺀 작품(런던의 익명 저자)을 지운다. 번역·댓글·책갈피·신고가 하나라도 달린 작품은 두고,
+-- 그런 경우에는 지울지 사람이 정한다. 여러 번 실행해도 같다.
+do $$
+declare
+  gone text;
+begin
+  for gone in
+    select w.slug from public.works w
+    where w.slug in ('anonymus-londinensis-iatrica', 'anonymus-londinensis-fragmenta')
+      and not exists (
+        select 1 from public.passages p where p.work_slug = w.slug and (
+          exists (select 1 from public.revisions r where r.passage_id = p.id)
+          or exists (select 1 from public.comments c where c.passage_id = p.id)
+          or exists (select 1 from public.bookmarks b where b.passage_id = p.id)
+          or exists (select 1 from public.reports x where x.passage_id = p.id)))
+  loop
+    delete from public.passages where work_slug = gone;
+    delete from public.work_info where slug = gone;
+    delete from public.works where slug = gone;
+  end loop;
+end $$;

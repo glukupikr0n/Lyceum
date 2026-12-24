@@ -731,3 +731,15 @@ do $$ begin
       and has_function_privilege('anon', p.oid, 'execute')), 'anon can execute a function';
 end $$;
 \echo SCHEMA TESTS PASSED
+
+-- 뺀 작품: 달린 것이 없으면 지워지고, 번역이 있으면 남는다.
+insert into works values ('anonymus-londinensis-iatrica','urn:i','grc','a','a','t','t','u','l'),
+  ('anonymus-londinensis-fragmenta','urn:f','grc','a','a','t','t','u','l');
+insert into passages (work_slug, ref, seq, text) values
+  ('anonymus-londinensis-iatrica','1',1,'x'), ('anonymus-londinensis-fragmenta','1',1,'x');
+select add_ai_draft('anonymus-londinensis-fragmenta','1','초벌','','m');
+\i supabase/schema.sql
+do $$ begin
+  assert not exists (select 1 from works where slug = 'anonymus-londinensis-iatrica'), 'untouched removed work';
+  assert exists (select 1 from works where slug = 'anonymus-londinensis-fragmenta'), 'translated work stays';
+end $$;
