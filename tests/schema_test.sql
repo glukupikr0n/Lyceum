@@ -743,3 +743,31 @@ do $$ begin
   assert not exists (select 1 from works where slug = 'anonymus-londinensis-iatrica'), 'untouched removed work';
   assert exists (select 1 from works where slug = 'anonymus-londinensis-fragmenta'), 'translated work stays';
 end $$;
+
+-- 진행률 저장: 뷰와 같은 값을 내고, 번역이 늘면 다시 센다.
+do $$ begin
+  perform public.refresh_work_stats(100000);
+  assert not exists ((select slug, total, translated, edited, reviewed, last_at, first_empty from work_progress)
+    except (select slug, total, translated, edited, reviewed, last_at, first_empty from work_progress_all())), 'stats match view';
+end $$;
+insert into works values ('stats','urn:s','grc','s','s','t','t','u','l');
+insert into passages (work_slug, ref, seq, text) values ('stats','1',1,'α'), ('stats','2',2,'β');
+do $$ begin assert (select total = 2 and translated = 0 from work_progress_all() where slug = 'stats'), 'new work'; end $$;
+select add_ai_draft('stats','1','초벌','','m');
+do $$ begin assert (select translated = 1 and first_empty = '2' from work_progress_all() where slug = 'stats'), 'after draft'; end $$;
+update passages set retired = true where work_slug = 'stats' and ref = '2';
+do $$ begin assert (select total = 1 from work_progress_all() where slug = 'stats'), 'retired line'; end $$;
+
+-- 작품 정리: 관리자만. 익명은 읽기만.
+set role anon;
+select pg_temp.must_fail($$select save_work_meta('stats','x','{}')$$, 'permission denied');
+select pg_temp.must_fail($$select set_author_order('{t}')$$, 'permission denied');
+select pg_temp.must_fail($$select work_progress_all()$$, 'permission denied');
+select count(*) from work_stats;
+select count(*) from author_info;
+reset role;
+set role authenticated;
+select pg_temp.must_fail($$select save_work_meta('stats','x','{}')$$, 'admin_required');
+select pg_temp.must_fail($$select save_author_name('t','x')$$, 'admin_required');
+select pg_temp.must_fail($$select set_work_order('{stats}')$$, 'admin_required');
+reset role;

@@ -1,4 +1,5 @@
 // 데이터 접근. Supabase 설정이 있으면 DB를, 없으면 저장소의 JSON(읽기 전용)을 쓴다.
+import { arrange } from "./catalog.js";
 import { createClient } from "@supabase/supabase-js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -22,10 +23,31 @@ async function json(path, fallback) {
   throw new Error(`불러오지 못했습니다: ${path}`);
 }
 
-export async function listWorks() {
-  if (!db) return json("data/index.json");
-  return check(await db.from("works").select("*").order("lang").order("author")).data;
+// 관리자가 고친 제목·저자 이름·순서·태그. 읽지 못해도(예: schema.sql 적용 전) 작품은 보인다.
+async function catalogRows(slug, author) {
+  const one = (query, column, value) => (value === undefined ? query : query.eq(column, value));
+  const read = async (query) => {
+    try { return check(await query).data; } catch (error) { console.warn(error.message); return []; }
+  };
+  return Promise.all([
+    read(one(db.from("work_info").select("slug,title_ko,tags,position"), "slug", slug)),
+    read(one(db.from("author_info").select("author,name_ko,position"), "author", author)),
+  ]);
 }
+async function named(work) {
+  if (!db) return arrange([work])[0];
+  return arrange([work], ...await catalogRows(work.slug, work.author))[0];
+}
+export async function listWorks() {
+  if (!db) return arrange(await json("data/index.json"));
+  const [works, rows] = await Promise.all([
+    db.from("works").select("*").order("lang").order("author").order("slug").then((r) => check(r).data), catalogRows()]);
+  return arrange(works, ...rows);
+}
+export const saveWorkMeta = (slug, title, tags) => rpc("save_work_meta", { p_work: slug, p_title_ko: title, p_tags: tags });
+export const saveAuthorName = (author, name) => rpc("save_author_name", { p_author: author, p_name_ko: name });
+export const setAuthorOrder = (authors) => rpc("set_author_order", { p_authors: authors });
+export const setWorkOrder = (slugs) => rpc("set_work_order", { p_works: slugs });
 
 export async function loadWork(slug, page) {
   const from = (page - 1) * PAGE_SIZE;
@@ -37,14 +59,14 @@ export async function loadWork(slug, page) {
       const d = drafts[p.ref];
       return { ...p, rev: d ? { body: d.text, notes: d.notes, is_ai: true, ai_model: d.model } : null };
     });
-    return { work, passages, total: work.passages.length };
+    return { work: await named(work), passages, total: work.passages.length };
   }
   const work = check(await db.from("works").select("*").eq("slug", slug).single()).data;
   const { data, count } = check(await db.from("passages")
     .select(`id,ref,seq,text,speaker,current_revision_id,rev:revisions!passages_current_fk(${REV}),talk:comments!comments_passage_id_fkey(count)`,
       { count: "exact" })
     .eq("work_slug", slug).order("seq").range(from, from + PAGE_SIZE - 1));
-  return { work, passages: data, total: count };
+  return { work: await named(work), passages: data, total: count };
 }
 
 // 작품의 모든 줄. textOnly면 번역 없이 원문만(바로가기·검색용).
@@ -115,7 +137,15 @@ export async function searchTranslations(query, slugs = null, limit = 100) {
 
 // 작품별 진행: [{slug, total, translated, edited, reviewed, last_at, first_empty}] (검토 화면, 첫 화면)
 export async function progress() {
-  if (db) return check(await db.from("work_progress").select("*")).data;
+  if (db) {
+    // 로그인했으면 바뀐 작품을 다시 세어 받고, 아니면 저장된 합계를 읽는다.
+    const { data: { session } } = await db.auth.getSession();
+    const stored = session ? await db.rpc("work_progress_all") : null;
+    if (stored?.data && !stored.error) return stored.data;
+    const saved = await db.from("work_stats").select("*").gt("total", 0);
+    if (!saved.error && saved.data.length) return saved.data;
+    return check(await db.from("work_progress").select("*")).data;
+  }
   return Promise.all((await listWorks()).map(async (w) => {
     const { rows } = await allRows(w.slug);
     return { slug: w.slug, total: rows.length, translated: rows.filter((r) => r.rev).length, edited: 0, reviewed: 0,

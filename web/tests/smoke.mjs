@@ -7,6 +7,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { arrange, parseTags, tagCounts } from "../src/catalog.js";
+
+// 작품 정리: 고친 이름과 순서가 먼저, 정하지 않은 것은 뒤에 원래 차례로.
+const listed = arrange(
+  [{ slug: "a", author: "A", author_ko: "가", title_ko: "하나" }, { slug: "b", author: "B", author_ko: "나", title_ko: "둘" },
+    { slug: "c", author: "B", author_ko: "나", title_ko: "셋" }],
+  [{ slug: "c", title_ko: "새 셋", tags: ["윤리"], position: 1 }], [{ author: "B", name_ko: "다", position: 1 }]);
+assert.deepEqual(listed.map((w) => [w.slug, w.title_ko, w.author_ko]), [["c", "새 셋", "다"], ["b", "둘", "다"], ["a", "하나", "가"]]);
+assert.deepEqual(tagCounts(listed), [["윤리", 1]]);
+assert.deepEqual(parseTags(" 윤리, ,논리,윤리 "), ["윤리", "논리"]);
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = await mkdtemp(join(tmpdir(), "lykeion-smoke-"));
@@ -82,6 +92,18 @@ async function readOnly(browser, base) {
     });
     assert.ok(fits, `${width}px에서 화면이 옆으로 넘친다`);
   }
+  // 작품 정리: 순서를 바꾸는 버튼은 배열과 화면을 함께 옮긴다. 읽기 전용에서는 저장하지 않는다.
+  await page.goto(`${base}#/catalog`);
+  const names = page.locator(".catalog-author summary strong");
+  await names.first().waitFor();
+  const [one, two] = [await names.nth(0).textContent(), await names.nth(1).textContent()];
+  await page.getByRole("button", { name: `${one} 아래로` }).click();
+  assert.deepEqual([await names.nth(0).textContent(), await names.nth(1).textContent()], [two, one]);
+
+  // 표기와 핵심어는 한 화면이다. 예전 핵심어 주소도 여기로 온다.
+  await page.goto(`${base}#/terms`);
+  await page.getByRole("heading", { name: "표기·핵심어" }).waitFor();
+  await page.getByRole("heading", { name: "핵심어", exact: true }).waitFor();
   assert.deepEqual(page.errors, []);
   await page.close();
 }
@@ -109,7 +131,9 @@ async function reviewer(browser, base, colorScheme) {
     } else if (name === "works") {
       body = url.search.includes("lines_edited=eq") ? [{ slug: work.slug }]
         : route.request().headers().accept?.includes("pgrst.object") ? work : [work];
-    } else if (name === "moved_lines") body = url.search.includes("ref=eq.1a%232") ? [{ merged_into: "1a#1" }] : [];
+    } else if (name === "work_info") body = [{ slug: work.slug, title_ko: "고친 제목", tags: ["대화편"], position: null }];
+    else if (name === "work_stats") body = [{ slug: work.slug, total: 2, translated: 1, edited: 0, reviewed: 0, last_at: null, first_empty: "1a#2" }];
+    else if (name === "moved_lines") body = url.search.includes("ref=eq.1a%232") ? [{ merged_into: "1a#1" }] : [];
     else if (name === "passages") body = rows;
     else if (name === "user") body = user;
     await route.fulfill({
@@ -123,6 +147,20 @@ async function reviewer(browser, base, colorScheme) {
   const dialogs = [];
   page.on("dialog", (dialog) => { dialogs.push(dialog.message()); dialog.accept(); });
   return { page, calls, dialogs, base };
+}
+
+// 관리자가 고친 제목과 태그가 목록에 보이고, 태그를 누르면 모아 본다. 진행률 그래프도 뜬다.
+async function catalogHome(browser, base) {
+  const { page } = await reviewer(browser, base, "light");
+  await page.goto(`${base}#/tag/${encodeURIComponent("대화편")}`);
+  await page.getByRole("link", { name: "고친 제목" }).first().waitFor();
+  await page.locator(".donut").waitFor();
+  const chip = page.getByRole("button", { name: "대화편 1" });
+  assert.equal(await chip.getAttribute("aria-pressed"), "true");
+  await chip.click();
+  assert.equal(await chip.getAttribute("aria-pressed"), "false");
+  assert.deepEqual(page.errors, []);
+  await page.close();
 }
 
 async function reviewerTools(browser, base, colorScheme) {
@@ -188,6 +226,7 @@ try {
   servers.push(plain.server, mocked.server);
   browser = await chromium.launch();
   await readOnly(browser, plain.base);
+  await catalogHome(browser, mocked.base);
   for (const scheme of ["light", "dark"]) await reviewerTools(browser, mocked.base, scheme);
   console.log("SMOKE TESTS PASSED");
 } finally {

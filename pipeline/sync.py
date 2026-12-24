@@ -134,6 +134,9 @@ def push(drafts=True):
         for i in range(0, len(lines), DRAFT_BATCH):
             added += api("POST", "rpc/add_ai_drafts", {"p_work": work["slug"], "p_drafts": lines[i : i + DRAFT_BATCH]}) or 0
         print(f"{work['slug']}: 단락 {len(passages)}개 확인, 새로 넣거나 바꾼 초벌 {added}개")
+    # 첫 화면의 진행률: 줄이 바뀐 작품을 몇 개씩 다시 센다(한 번에 다 세면 시간 제한에 걸린다).
+    while api("POST", "rpc/refresh_work_stats", {"p_limit": 20}):
+        pass
     terms = [{"note": "", "avoid": "", **t} for t in read_json(DATA / "glossary.json", [])]
     if terms:
         # 사이트에서 이미 고친 표기는 덮어쓰지 않는다.

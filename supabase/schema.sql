@@ -1676,3 +1676,176 @@ begin
     delete from public.works where slug = gone;
   end loop;
 end $$;
+
+-- ---------- 작품 정리: 한국어 제목·저자 이름, 순서, 태그 (관리자) ----------
+-- works는 원문을 올릴 때마다 저장소 값으로 덮어쓰므로, 사이트에서 고친 것은 따로 둔다.
+alter table public.work_info add column if not exists title_ko text not null default '' check (char_length(title_ko) <= 100);
+alter table public.work_info add column if not exists tags text[] not null default '{}' check (cardinality(tags) <= 10);
+alter table public.work_info add column if not exists position int;
+
+-- 저자는 원어 이름(works.author)으로 가리킨다.
+create table if not exists public.author_info (
+  author text primary key,
+  name_ko text not null default '' check (char_length(name_ko) <= 60),
+  position int
+);
+alter table public.author_info enable row level security;
+revoke all on public.author_info from anon, authenticated;
+grant select on public.author_info to anon, authenticated;
+grant all on public.author_info to service_role;
+drop policy if exists public_read on public.author_info;
+create policy public_read on public.author_info for select using (true);
+
+create or replace function public.save_work_meta(p_work text, p_title_ko text, p_tags text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  clean text[];
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists (select 1 from public.works where slug = p_work) then raise exception 'no_such_work'; end if;
+  select coalesce(array_agg(tag order by first), '{}') into clean from (
+    select btrim(t) as tag, min(n) as first from unnest(p_tags) with ordinality as u(t, n)
+     where btrim(t) <> '' group by btrim(t)) s;
+  if exists (select 1 from unnest(clean) t where char_length(t) > 30) then raise exception 'tag_too_long'; end if;
+  insert into public.work_info (slug, title_ko, tags) values (p_work, btrim(p_title_ko), clean)
+  on conflict (slug) do update set title_ko = excluded.title_ko, tags = excluded.tags, updated_at = now();
+end $$;
+
+create or replace function public.save_author_name(p_author text, p_name_ko text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  if not exists (select 1 from public.works where author = p_author) then raise exception 'no_such_work'; end if;
+  insert into public.author_info (author, name_ko) values (p_author, btrim(p_name_ko))
+  on conflict (author) do update set name_ko = excluded.name_ko;
+end $$;
+
+-- 목록에 적힌 차례대로 번호를 매긴다. 목록에 없는 것은 뒤에 이름순으로 보인다.
+create or replace function public.set_author_order(p_authors text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  insert into public.author_info (author, position)
+  select a, min(n) from unnest(p_authors) with ordinality as u(a, n)
+   where a in (select author from public.works) group by a
+  on conflict (author) do update set position = excluded.position;
+end $$;
+
+create or replace function public.set_work_order(p_works text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'admin_required'; end if;
+  insert into public.work_info (slug, position)
+  select s, min(n) from unnest(p_works) with ordinality as u(s, n)
+   where s in (select slug from public.works) group by s
+  on conflict (slug) do update set position = excluded.position;
+end $$;
+
+revoke execute on function public.save_work_meta(text, text, text[]) from public, anon;
+grant execute on function public.save_work_meta(text, text, text[]) to authenticated;
+revoke execute on function public.save_author_name(text, text) from public, anon;
+grant execute on function public.save_author_name(text, text) to authenticated;
+revoke execute on function public.set_author_order(text[]) from public, anon;
+grant execute on function public.set_author_order(text[]) to authenticated;
+revoke execute on function public.set_work_order(text[]) from public, anon;
+grant execute on function public.set_work_order(text[]) to authenticated;
+
+-- ---------- 작품별 진행률 저장 ----------
+-- 수십만 줄을 화면을 열 때마다 세면 익명 사용자의 시간 제한(3초)을 넘긴다.
+-- 작품별 합계를 두고, 줄이 바뀐 작품만 표시해 두었다가 다시 센다.
+create table if not exists public.work_stats (
+  slug text primary key,
+  total bigint not null default 0,
+  translated bigint not null default 0,
+  edited bigint not null default 0,
+  reviewed bigint not null default 0,
+  last_at timestamptz,
+  first_empty text,
+  stale boolean not null default true
+);
+alter table public.work_stats enable row level security;
+revoke all on public.work_stats from anon, authenticated;
+grant select on public.work_stats to anon, authenticated;
+drop policy if exists public_read on public.work_stats;
+create policy public_read on public.work_stats for select using (true);
+grant all on public.work_stats to service_role;
+
+-- 문장 하나당 한 번만 실행되는 트리거. changed·before는 그 문장이 바꾼 줄들이다.
+create or replace function public.mark_stats_lines() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.work_stats (slug) select distinct work_slug from changed
+  on conflict (slug) do update set stale = true;
+  return null;
+end $$;
+
+create or replace function public.mark_stats_moved() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.work_stats (slug)
+  select work_slug from changed union select work_slug from before
+  on conflict (slug) do update set stale = true;
+  return null;
+end $$;
+
+create or replace function public.mark_stats_revisions() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.work_stats (slug)
+  select distinct p.work_slug from changed c join public.passages p on p.id = c.passage_id
+  on conflict (slug) do update set stale = true;
+  return null;
+end $$;
+
+drop trigger if exists stats_insert on public.passages;
+create trigger stats_insert after insert on public.passages
+  referencing new table as changed for each statement execute function public.mark_stats_lines();
+drop trigger if exists stats_delete on public.passages;
+create trigger stats_delete after delete on public.passages
+  referencing old table as changed for each statement execute function public.mark_stats_lines();
+drop trigger if exists stats_update on public.passages;
+create trigger stats_update after update on public.passages
+  referencing old table as before new table as changed for each statement execute function public.mark_stats_moved();
+drop trigger if exists stats_review on public.revisions;
+create trigger stats_review after update on public.revisions
+  referencing new table as changed for each statement execute function public.mark_stats_revisions();
+
+-- 표시된 작품을 최대 p_limit개 다시 세고, 남은 수를 돌려준다. 다른 쪽에서 고치는 중인 작품은 건너뛴다.
+create or replace function public.refresh_work_stats(p_limit int) returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  due text[];
+begin
+  select array_agg(s.slug) into due from (
+    select slug from public.work_stats where stale order by slug limit p_limit for update skip locked) s;
+  if due is not null then
+    -- 먼저 표시를 지운다. 세는 동안 들어온 수정은 이 줄의 잠금을 기다렸다가 다시 표시한다.
+    update public.work_stats set stale = false, total = 0, translated = 0, edited = 0, reviewed = 0,
+           last_at = null, first_empty = null where slug = any(due);
+    update public.work_stats w set total = v.total, translated = v.translated, edited = v.edited,
+           reviewed = v.reviewed, last_at = v.last_at, first_empty = v.first_empty
+      from public.work_progress v where v.slug = w.slug and w.slug = any(due) and v.slug = any(due);
+  end if;
+  return (select count(*) from public.work_stats where stale);
+end $$;
+
+create or replace function public.work_progress_all() returns setof public.work_stats
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.refresh_work_stats(3);
+  return query select * from public.work_stats where total > 0;
+end $$;
+
+revoke execute on function public.mark_stats_lines() from public, anon, authenticated;
+revoke execute on function public.mark_stats_moved() from public, anon, authenticated;
+revoke execute on function public.mark_stats_revisions() from public, anon, authenticated;
+revoke execute on function public.refresh_work_stats(int) from public, anon, authenticated;
+grant execute on function public.refresh_work_stats(int) to service_role;
+-- 익명 사용자는 저장된 합계(work_stats)를 읽기만 한다. 다시 세는 것은 로그인한 사람과 원문 올리기다.
+revoke execute on function public.work_progress_all() from public, anon;
+grant execute on function public.work_progress_all() to authenticated, service_role;
+
+-- 지금 있는 줄을 모두 센다(이 파일을 적용할 때는 시간 제한이 넉넉하다).
+insert into public.work_stats (slug) select distinct work_slug from public.passages
+  on conflict (slug) do update set stale = true;
+select public.refresh_work_stats(100000);
