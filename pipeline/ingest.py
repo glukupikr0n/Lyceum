@@ -404,6 +404,8 @@ def ingest(source):
             passage["text"] = clean_ocr(passage["text"])
             passage["ref"] = passage["ref"].replace("?", "praef")  # 번호 없는 구획은 머리말이다
         passages = [p for p in passages if p["text"]]
+    # 옛 판본의 장 머리(CAP. / I.)가 본문 줄로 들어온 것은 뺀다.
+    passages = [p for p in passages if not re.fullmatch(r"CAP\.|[IVXLΙΧ]+\.", p["text"])]
     table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
     if table:
         apply_bekker(passages, table)
