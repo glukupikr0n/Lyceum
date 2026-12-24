@@ -19,7 +19,9 @@ export function share(part, whole) {
   return `${Number(value.toFixed(1))}%`;
 }
 
-export function overall(rows) {
+const LANG_NAMES = { grc: "그리스어", lat: "라틴어" };
+
+export function overall(rows, works = []) {
   const sum = (key) => rows.reduce((total, row) => total + (row[key] ?? 0), 0);
   const total = sum("total");
   if (!total) return null;
@@ -43,12 +45,33 @@ export function overall(rows) {
 
   const key = (name, title, value) => h("li", {}, h("span", { class: `key ${name}`, "aria-hidden": "true" }),
     h("span", {}, title), h("strong", {}, value));
+  // 원문 언어별 막대. 색은 원형 그래프와 같다.
+  const of = new Map(rows.map((row) => [row.slug, row]));
+  const languages = Object.entries(LANG_NAMES).map(([id, name]) => {
+    const mine = works.filter((w) => w.lang === id).map((w) => of.get(w.slug)).filter(Boolean);
+    const all = mine.reduce((n, row) => n + row.total, 0);
+    if (!all) return null;
+    const done = mine.reduce((n, row) => n + (row.translated ?? 0), 0);
+    const checked = mine.reduce((n, row) => n + (row.reviewed ?? 0), 0);
+    const part = (cls, count) => {
+      const element = h("span", { class: cls });
+      element.style.width = `${(count / all) * 100}%`; // CSP 때문에 style 속성 대신 CSSOM으로 넣는다
+      return element;
+    };
+    return h("li", {}, h("span", {}, name),
+      h("span", { class: "bar", "aria-hidden": "true" }, part("rv", checked), part("tr", done - checked)),
+      h("small", {}, `${share(done, all)} · ${number(all)}줄`));
+  });
+
+  const figure = (value, title) => h("div", {}, h("strong", {}, number(value)), h("small", {}, title));
   return h("section", { class: "overall", "aria-label": "전체 번역 진행" },
     h("div", { class: "donut" }, chart, h("div", { "aria-hidden": "true" }, h("strong", {}, share(translated, total)), h("small", {}, "번역"))),
-    h("div", {},
-      h("p", {}, `전체 ${number(total)}줄 가운데 ${number(translated)}줄 번역`),
-      h("ul", {},
+    h("div", { class: "overall-text" },
+      h("div", { class: "figures" }, figure(works.length, "작품"), figure(new Set(works.map((w) => w.author_ko)).size, "저자"),
+        figure(total, "원문 줄"), figure(translated, "번역한 줄")),
+      h("ul", { class: "legend" },
         key("rv", "사람이 검토함", `${number(reviewed)}줄 · 번역의 ${share(reviewed, translated)}`),
         key("tr", "검토 전", `${number(translated - reviewed)}줄`),
-        key("rest", "번역 전", `${number(total - translated)}줄`))));
+        key("rest", "번역 전", `${number(total - translated)}줄`)),
+      h("ul", { class: "langs" }, languages)));
 }

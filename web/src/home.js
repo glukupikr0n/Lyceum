@@ -10,6 +10,7 @@ import { coverControls, coverImage, percent, progressBar } from "./work.js";
 
 const OPEN = "lyceum.authors"; // 사용자가 펼치거나 접은 저자 {이름: true|false}
 const DEFAULT_OPEN = 3;
+const SUGGESTIONS = 6;
 const LANGS = { "": "전체", grc: "그리스어", lat: "라틴어" };
 const SORTS = { author: "저자순", progress: "번역 진행률순", recent: "최근 수정순" };
 
@@ -44,9 +45,11 @@ export async function homeView() {
   const reading = place && works.find((w) => w.slug === place.slug);
   const empty = (w) => w && of.get(w.slug)?.first_empty;
   const todo = [reading, ...works.filter((w) => of.get(w.slug)?.translated), ...works].find(empty);
+  const card = (title, w, ref) => h("a", { class: "card", href: rowLink(w.slug, ref) },
+    h("small", {}, title), h("strong", {}, w.title_ko), h("span", {}, `${w.author_ko} · ${refLabel(ref)}`));
   const quick = [
-    reading && h("span", {}, "이어서 읽기: ", h("a", { href: rowLink(place.slug, place.ref) }, `${reading.title_ko} ${refLabel(place.ref)}`)),
-    todo && (!db || canEdit()) && h("span", {}, "번역할 곳: ", h("a", { href: rowLink(todo.slug, empty(todo)) }, `${todo.title_ko} ${refLabel(empty(todo))}`)),
+    reading && card("이어서 읽기", reading, place.ref),
+    todo && (!db || canEdit()) && card("번역할 곳", todo, empty(todo)),
   ].filter(Boolean);
 
   const item = (w, withAuthor) => {
@@ -97,9 +100,29 @@ export async function homeView() {
     list.replaceChildren(h("div", { class: "folds" }, all(true), all(false)), ...sections);
   }
 
-  const search = h("input", { type: "search", placeholder: "작품·저자 찾기 (한국어 또는 원어)", "aria-label": "작품·저자 찾기", maxlength: 100,
-    oninput: () => { view.query = search.value; draw(); } });
+  // 큰 검색창: 적는 동안 작품을 골라 주고, Enter나 단추는 본문 전체 검색으로 간다.
+  const suggest = h("ul", { class: "suggest", hidden: true });
+  const fulltext = (q) => `#/search/${encodeURIComponent(q)}`;
+  const offer = () => {
+    const q = view.query.trim();
+    const needle = fold(q);
+    suggest.hidden = !needle;
+    if (!needle) return suggest.replaceChildren();
+    const hits = works.filter((w) => fold(`${w.title_ko} ${w.title} ${w.author_ko} ${w.author}`).includes(needle));
+    suggest.replaceChildren(...hits.slice(0, SUGGESTIONS).map((w) => h("li", {},
+      h("a", { href: `#/work/${encodeURIComponent(w.slug)}` }, h("span", {}, w.title_ko, " ", h("i", { lang: w.lang }, w.title)), h("small", {}, w.author_ko)))),
+      h("li", {}, h("a", { href: fulltext(q) }, h("span", {}, `본문과 번역에서 “${q}” 찾기`),
+        h("small", {}, hits.length > SUGGESTIONS ? `작품 ${hits.length}편은 아래 목록에` : ""))));
+  };
+  const search = h("input", { type: "search", placeholder: "작품, 저자, 또는 본문의 낱말", "aria-label": "작품·저자·본문 찾기", maxlength: 100,
+    oninput: () => { view.query = search.value; offer(); draw(); } });
   search.value = view.query;
+  offer();
+  const finder = h("form", { class: "hero-search", role: "search", onsubmit: (event) => {
+    event.preventDefault();
+    const q = search.value.trim();
+    if (q) location.hash = fulltext(q);
+  } }, h("div", {}, search, h("button", { type: "submit" }, "검색")), suggest);
   const langs = Object.entries(LANGS).map(([id, name]) => {
     const button = h("button", { type: "button", "aria-pressed": String(view.lang === id), onclick: () => {
       view.lang = id;
@@ -113,8 +136,10 @@ export async function homeView() {
   sort.value = view.sort;
   draw();
 
-  return [h("h1", {}, layout.title), h("p", { class: "lead" }, layout.lead), overall(done),
-    quick.length > 0 && h("p", { class: "quick" }, quick),
-    h("div", { class: "find" }, search, h("div", { class: "seg", role: "group", "aria-label": "언어" }, langs), sort),
+  return [h("div", { class: "hero" }, h("h1", {}, layout.title), h("p", { class: "lead" }, layout.lead), finder),
+    overall(done, works),
+    quick.length > 0 && h("div", { class: "cards" }, quick),
+    h("h2", { class: "shelf-head" }, "작품 목록"),
+    h("div", { class: "find" }, h("div", { class: "seg", role: "group", "aria-label": "언어" }, langs), sort),
     h("div", { class: "count-line" }, count), list];
 }
