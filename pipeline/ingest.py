@@ -365,6 +365,15 @@ def apply_bekker(passages, table):
         raise ValueError("원문이 바뀌었습니다. pipeline/align_bekker.py를 다시 실행하세요.")
 
 
+def clean_ocr(text):
+    """csel-dev는 옛 판본을 글자 인식한 것이라 각주 번호와 여백의 행 번호가 본문에 섞여 있다. 확실한 것만 지운다."""
+    text = re.sub(r"(?<=[A-Za-z])- (?:\d+ |j )?(?=[a-z])", "", text)  # 줄 끝에서 끊긴 낱말
+    text = re.sub(r"(?<=[a-z])\d+(?![\w.])", "", text)  # 낱말에 붙은 각주 번호
+    text = re.sub(r"(?<![\w,.])0(?= [a-z])", "O", text)  # 감탄사 O를 숫자 0으로 읽은 것
+    text = re.sub(r"(?<![\w.,:])(?:\d*[05]) (?=[a-z])", "", text)  # 5행마다 적힌 행 번호
+    return " ".join(text.split())
+
+
 def ingest(source):
     url = raw_url(source)
     with urllib.request.urlopen(url, timeout=60) as response:
@@ -372,6 +381,11 @@ def ingest(source):
         passages = [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
     if not passages:
         raise ValueError(f"{source['slug']}: 추출된 본문이 없습니다")
+    if source["repo"].endswith("csel-dev"):
+        for passage in passages:
+            passage["text"] = clean_ocr(passage["text"])
+            passage["ref"] = passage["ref"].replace("?", "praef")  # 번호 없는 구획은 머리말이다
+        passages = [p for p in passages if p["text"]]
     table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
     if table:
         apply_bekker(passages, table)

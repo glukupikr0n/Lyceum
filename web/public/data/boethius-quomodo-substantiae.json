@@ -1,0 +1,393 @@
+{
+ "slug": "boethius-quomodo-substantiae",
+ "urn": "urn:cts:latinLit:stoa0058.stoa003.perseus-lat1",
+ "lang": "lat",
+ "author": "Boethius",
+ "author_ko": "보에티우스",
+ "title": "Quomodo substantiae bonae sint",
+ "title_ko": "실체들은 어떻게 선한가",
+ "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-latinLit/master/data/stoa0058/stoa003/stoa0058.stoa003.perseus-lat1.xml",
+ "license": "CC BY-SA 4.0",
+ "passages": [
+  {
+   "ref": "1#1",
+   "seq": 1,
+   "text": "Item eiusdem ad eundem quomodo substantiae in eo quod sint bonae sint cum non sint substantialia bona postulas, ut ex Hebdomadibus nostris eius quaestionis obscuritatem quae continet modum quo substantiae in eo quod sint bonae sint, cum non sint substantialia bona, digeram et paulo euidentius monstrem; idque eo dicis esse faciendum, quod non sit omnibus notum iter huiusmodi scriptionum."
+  },
+  {
+   "ref": "1#2",
+   "seq": 2,
+   "text": "Tuus uero testis ipse sum quam haec uiuaciter fueris ante complexus."
+  },
+  {
+   "ref": "1#3",
+   "seq": 3,
+   "text": "Hebdomadas uero ego mihi ipse commentor potiusque ad memoriam meam speculata conseruo quam cuiquam participo quorum lasciuia ac petulantia nihil a ioco risuque patitur esse seiunctum."
+  },
+  {
+   "ref": "1#4",
+   "seq": 4,
+   "text": "1 Prohinc tu ne sis obscuritatibus breuitatis aduersus, quae cum sint arcani fida custodia tum id habent commodi, quod cum his solis qui digni sunt conloquuntur."
+  },
+  {
+   "ref": "1#5",
+   "seq": 5,
+   "text": "Vt igitur in mathematica fieri solet ceterisque etiam disciplinis, praeposui terminos regulasque quibus cuncta quae sequuntur efficiam."
+  },
+  {
+   "ref": "1#6",
+   "seq": 6,
+   "text": "I. Communis animi conceptio est enuntiatio quam quisque probat auditam."
+  },
+  {
+   "ref": "1#7",
+   "seq": 7,
+   "text": "Harum duplex modus est."
+  },
+  {
+   "ref": "1#8",
+   "seq": 8,
+   "text": "Nam una ita communis est, ut omnium sit hominum, ueluti si hanc proponas: Si duobus aequalibus aequalia auferas, quae relinquantur aequalia esse, nullus id intellegens neget."
+  },
+  {
+   "ref": "1#9",
+   "seq": 9,
+   "text": "Alia uero est doctorum tantum, quae tamen ex talibus communis animi conceptionibus uenit, ut est: Quae incorporalia sunt, in loco non esse, et cetera; quae non uulgus sed docti comprobant."
+  },
+  {
+   "ref": "1#10",
+   "seq": 10,
+   "text": "II."
+  },
+  {
+   "ref": "1#11",
+   "seq": 11,
+   "text": "Diuersum est esse et id quod est; ipsum enim esse nondum est, at uero quod est accepta essendi forma est atque consistit."
+  },
+  {
+   "ref": "1#12",
+   "seq": 12,
+   "text": "III."
+  },
+  {
+   "ref": "1#13",
+   "seq": 13,
+   "text": "Quod est participare aliquo potest, sed ipsum esse nullo modo aliquo participat."
+  },
+  {
+   "ref": "1#14",
+   "seq": 14,
+   "text": "Fit enim participatio cum aliquid iam est; est autem aliquid, cum esse susceperit."
+  },
+  {
+   "ref": "1#15",
+   "seq": 15,
+   "text": "IV."
+  },
+  {
+   "ref": "1#16",
+   "seq": 16,
+   "text": "Id quod est habere aliquid praeterquam quod ipsum est potest; ipsum uero esse nihil aliud praeter se habet admixtum."
+  },
+  {
+   "ref": "1#17",
+   "seq": 17,
+   "text": "V. Diuersum est tantum esse aliquid et esse aliquid in eo quod est; illic enim accidens hic substantia significatum VI."
+  },
+  {
+   "ref": "1#18",
+   "seq": 18,
+   "text": "Omne quod est 1 participate eo quod est esse ut sit; alio uero participat ut aliquid sit."
+  },
+  {
+   "ref": "1#19",
+   "seq": 19,
+   "text": "Ac per hoc id quod est participat eo quod est esse ut sit; est uero ut participet alio quolibet."
+  },
+  {
+   "ref": "1#20",
+   "seq": 20,
+   "text": "VII."
+  },
+  {
+   "ref": "1#21",
+   "seq": 21,
+   "text": "Omne simplex esse suum et id quod est unum habet."
+  },
+  {
+   "ref": "1#22",
+   "seq": 22,
+   "text": "VIII, Omni composito aliud est esse, aliud ipsum est."
+  },
+  {
+   "ref": "1#23",
+   "seq": 23,
+   "text": "IX."
+  },
+  {
+   "ref": "1#24",
+   "seq": 24,
+   "text": "Omnis diuersitas discors, similitudo uero appetenda est; et quod appetit aliud, tale ipsum esse naturaliter ostenditur quale est illud hoc ipsum quod appetit."
+  },
+  {
+   "ref": "1#25",
+   "seq": 25,
+   "text": "Sufficiunt igitur quae praemisimus; a prudente uero rationis interprete suis unumquodque aptabitur argumentis."
+  },
+  {
+   "ref": "1#26",
+   "seq": 26,
+   "text": "Quaestio uero huiusmodi est."
+  },
+  {
+   "ref": "1#27",
+   "seq": 27,
+   "text": "Ea quae sunt bona sunt; tenet enim communis sententia doctorum omne quod est ad bonum tendere, omne autem tendit ad simile."
+  },
+  {
+   "ref": "1#28",
+   "seq": 28,
+   "text": "Quae igitur ad bonum tendunt bona ipsa sunt."
+  },
+  {
+   "ref": "1#29",
+   "seq": 29,
+   "text": "Sed quemadmodum bona sint, inquirendum est, utrumne participatione an substantia?"
+  },
+  {
+   "ref": "1#30",
+   "seq": 30,
+   "text": "Si participatione, per se ipsa nullo modo bona sunt; nam quod participatione album est, per se in eo quod ipsum est album non est."
+  },
+  {
+   "ref": "1#31",
+   "seq": 31,
+   "text": "Et de ceteris qualitatibus eodem modo."
+  },
+  {
+   "ref": "1#32",
+   "seq": 32,
+   "text": "Si igitur participatione sunt bona, ipsa per se nullo modo bona sunt: non igitur ad bonum tendunt."
+  },
+  {
+   "ref": "1#33",
+   "seq": 33,
+   "text": "Sed concessum est."
+  },
+  {
+   "ref": "1#34",
+   "seq": 34,
+   "text": "Non igitur participatione sunt bona sed substantia."
+  },
+  {
+   "ref": "1#35",
+   "seq": 35,
+   "text": "Quorum uero substantia bona est, id quod sunt bona sunt; id quod sunt autem habent ex eo quod est esse."
+  },
+  {
+   "ref": "1#36",
+   "seq": 36,
+   "text": "Esse igitur ipsorum bonum est; omnium igitur rerum ipsum esse bonum est."
+  },
+  {
+   "ref": "1#37",
+   "seq": 37,
+   "text": "Sed si esse bonum est, ea quae sunt in eo quod sunt bona sunt idemque illis est esse quod boni esse; substantialia igitur bona sunt, quoniam non participant bonitatem."
+  },
+  {
+   "ref": "1#38",
+   "seq": 38,
+   "text": "Quod si ipsum esse in eis bonum est, non est dubium quin substantialia cum sint bona, primo sint bono similia ac per hoc hoc ipsum bonum erunt; nihil enim illi praeter se ipsum simile est."
+  },
+  {
+   "ref": "1#39",
+   "seq": 39,
+   "text": "Ex quo fit ut omnia quae sunt deus sint, quod dictu nefas est."
+  },
+  {
+   "ref": "1#40",
+   "seq": 40,
+   "text": "Non sunt igitur substantialia bona ac per hoc non in his est esse bonum; non sunt igitur in eo quod sunt bona."
+  },
+  {
+   "ref": "1#41",
+   "seq": 41,
+   "text": "Sed nec participant bonitatem; nullo enim modo ad bonum tenderent."
+  },
+  {
+   "ref": "1#42",
+   "seq": 42,
+   "text": "Nullo modo igitur sunt bona."
+  },
+  {
+   "ref": "1#43",
+   "seq": 43,
+   "text": "Huic quaestioni talis poterit adhiberi solutio."
+  },
+  {
+   "ref": "1#44",
+   "seq": 44,
+   "text": "Multa sunt quae cum separari actu non possunt, animo tamen et cogitatione separantur; ut cum triangulum uel cetera a subiecta materia nullus actu separat, mente tamen segregans ipsum triangulum proprietatemque eius piae ter materiam speculatur."
+  },
+  {
+   "ref": "1#45",
+   "seq": 45,
+   "text": "Amoueamus igitur primi boni praesentiam paulisper ex animo, quod esse quidem constat idque ex omnium doctorum indoctorumque sententia barbararumque gentium religionibus cognosci potest."
+  },
+  {
+   "ref": "1#46",
+   "seq": 46,
+   "text": "Hoc igitur paulisper amoto ponamus omnia esse quae sunt bona atque ea consideremus quemadmodum bona esse possent, si a primo bono minime defluxissent."
+  },
+  {
+   "ref": "1#47",
+   "seq": 47,
+   "text": "Hinc intueor aliud in eis esse quod bona sunt, aliud quod sunt."
+  },
+  {
+   "ref": "1#48",
+   "seq": 48,
+   "text": "Ponatur enim una eademque substantia bona esse alba, grauis, rotunda."
+  },
+  {
+   "ref": "1#49",
+   "seq": 49,
+   "text": "Tunc aliud esset ipsa illa substantia, aliud eius rotunditas, aliud color, aliud bonitas; nam si haec singula idem essent quod ipsa substantia, idem esset grauitas quod color, quod bonum et bonum quod grauitas—quod fieri natura non sinit."
+  },
+  {
+   "ref": "1#50",
+   "seq": 50,
+   "text": "Aliud igitur tunc in eis esset esse, aliud aliquid esse, ac tunc bona quidem essent, esse tamen ipsum minime haberent bonum."
+  },
+  {
+   "ref": "1#51",
+   "seq": 51,
+   "text": "Igitur si ullo modo essent, non a bono ac bona essent ac non idem essent quod bona, sed eis aliud esset esse aliud bonis esse."
+  },
+  {
+   "ref": "1#52",
+   "seq": 52,
+   "text": "Quod si nihil omnino aliud essent nisi bona neque grauia neque colorata neque spatii dimensione distenta nec ulla in eis qualitas esset, nisi tantum bona essent, tunc non res sed rerum uideretur esse principium nec potius uiderentur, sed uideretur; unum enim solumque est huiusmodi, quod tantum bonum aliudque nihil sit."
+  },
+  {
+   "ref": "1#53",
+   "seq": 53,
+   "text": "Quae quoniam non sunt simplicia, nec esse omnino poterant, nisi ea id quod solum bonum est esse uoluisset."
+  },
+  {
+   "ref": "1#54",
+   "seq": 54,
+   "text": "Idcirco quoniam esse eorum a boni uoluntate defluxit, bona esse dicuntur."
+  },
+  {
+   "ref": "1#55",
+   "seq": 55,
+   "text": "Primum enim bonum, quoniam est, in eo quod est bonum est; secundum uero bonum, quoniam ex eo fluxit cuius ipsum esse bonum est, ipsum quoque bonum est."
+  },
+  {
+   "ref": "1#56",
+   "seq": 56,
+   "text": "Sed ipsum esse omnium rerum ex eo fluxit quod est primum bonum et quod bonum tale est ut recte dicatur in eo quod est esse bonum."
+  },
+  {
+   "ref": "1#57",
+   "seq": 57,
+   "text": "Ipsum igitur eorum esse bonum est; tunc enim in eo."
+  },
+  {
+   "ref": "1#58",
+   "seq": 58,
+   "text": "Qua in re soluta quaestio est."
+  },
+  {
+   "ref": "1#59",
+   "seq": 59,
+   "text": "Idcirco enim licet in eo quod sint bona sint, non sunt tamen similia primo bono, quoniam non quoquo modo sint res ipsum esse earum bonum est, sed quoniam non potest esse ipsum esse rerum, nisi a primo esse defluxerit, id est bono; idcirco ipsum esse bonum est nec est simile ei a quo est."
+  },
+  {
+   "ref": "1#60",
+   "seq": 60,
+   "text": "Illud enim quoquo modo sit bonum est in eo quod est; non enim aliud est praeterquam bonum."
+  },
+  {
+   "ref": "1#61",
+   "seq": 61,
+   "text": "Hoc autem nisi ab illo esset, bonum fortasse esse posset, sed bonum in eo quod est esse non posset."
+  },
+  {
+   "ref": "1#62",
+   "seq": 62,
+   "text": "Tunc enim participaret forsitan bono; ipsum uero esse quod non haberent a bono, bonum habere non possent."
+  },
+  {
+   "ref": "1#63",
+   "seq": 63,
+   "text": "Igitur sublato ab his bono primo mente et cogitatione, ista licet essent bona, tamen in eo quod essent bona esse non possent, et quoniam actu non potuere exsistere, nisi illud ea quod uere bonum est produxisset, idcirco et esse eorum bonum est et non est simile substantiali bono id quod ab eo fluxit; et nisi ab eo fluxissent, licet essent bona, tamen in eo quod sunt bona esse non possent, quoniam et praeter bonum et non ex bono essent, cum illud ipsum bonum primum est et ipsum esse sit et ipsum bonum et ipsum esse bonum."
+  },
+  {
+   "ref": "1#64",
+   "seq": 64,
+   "text": "At non etiam alba in eo quod sunt alba esse oportebit ea quae alba sunt, quoniam ex uoluntate dei fluxerunt ut essent, alba minime."
+  },
+  {
+   "ref": "1#65",
+   "seq": 65,
+   "text": "Aliud est enim esse, aliud albis esse; hoc ideo, quoniam qui ea ut essent effecit bonus quidem est, minime uero albus."
+  },
+  {
+   "ref": "1#66",
+   "seq": 66,
+   "text": "Voluntatem igitur boni comitatum est ut essent bona in eo quod sunt; uoluntatem uero non albi non est comitata talis eius quod est proprietas ut esset album in eo quod est; neque enim ex albi uoluntate defluxerunt."
+  },
+  {
+   "ref": "1#67",
+   "seq": 67,
+   "text": "Itaque quia uoluit esse ea alba qui erat non albus, sunt alba tantum; quia uero uoluit ea esse bona qui erat bonus, sunt bona in eo quod sunt."
+  },
+  {
+   "ref": "1#68",
+   "seq": 68,
+   "text": "Secundum hanc igitur rationem cuncta oportet esse iusta, quoniam ipse iustus est qui ea esse uoluit?"
+  },
+  {
+   "ref": "1#69",
+   "seq": 69,
+   "text": "Ne hoc quidem."
+  },
+  {
+   "ref": "1#70",
+   "seq": 70,
+   "text": "Nam bonum esse essentiam, iustum uero esse actum respicit."
+  },
+  {
+   "ref": "1#71",
+   "seq": 71,
+   "text": "Idem autem est in eo esse quod agere; idem igitur bonum esse quod iustum."
+  },
+  {
+   "ref": "1#72",
+   "seq": 72,
+   "text": "Nobis uero non est idem esse quod agere; non enim simplices sumus."
+  },
+  {
+   "ref": "1#73",
+   "seq": 73,
+   "text": "Non est igitur nobis idem bonis esse quod iustis, sed idem nobis est esse omnibus in eo quod sumus."
+  },
+  {
+   "ref": "1#74",
+   "seq": 74,
+   "text": "Bona igitur omnia sunt, non etiam iusta."
+  },
+  {
+   "ref": "1#75",
+   "seq": 75,
+   "text": "Amplius bonum quidem generale est, iustum uero speciale nec species descendit in omnia."
+  },
+  {
+   "ref": "1#76",
+   "seq": 76,
+   "text": "Idcirco alia quidem iusta alia aliud omnia bona."
+  }
+ ]
+}
