@@ -80,6 +80,14 @@ h1 { margin:.5rem 0; }
 .author { border-bottom:1px solid var(--line); padding:.5rem 0; }
 .author summary { cursor:pointer; font-size:1.15rem; }
 .author summary i { color:var(--muted); }
+.author-name { color:inherit; }
+.author-name:hover, .author-name:focus-visible { color:var(--accent); }
+.bio { line-height:1.85; max-width:42rem; }
+.bio sup { line-height:1; }
+.fn { background:none; border:0; padding:0 .15rem; min-height:0; color:var(--accent); font:inherit; cursor:pointer; line-height:1.2; }
+.footnotes { font-size:.85rem; }
+.footnotes li { margin:.3rem 0; }
+.footnotes li:focus { background:var(--card); }
 .author summary small { float:right; color:var(--muted); font-size:.8rem; }
 .shelf { list-style:none; padding:0; margin:.2rem 0 0; }
 .shelf li { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1rem; padding:.45rem 0 .45rem 1.3rem; }
@@ -403,3 +411,4 @@ h1:lang(grc), h2:lang(grc), h2:lang(la) { font-variant:normal; letter-spacing:0;
 a, a:hover { text-decoration:none; }
 a:hover { color:var(--muted); }
 p a, li a, footer a { font-weight:700; }
+.footnotes li a, .author-works a { font-weight:400; }

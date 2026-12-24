@@ -27,6 +27,9 @@ export async function listWorks() {
   return check(await db.from("works").select("*").order("lang").order("author")).data;
 }
 
+// 저자 소개는 DB가 아니라 저장소의 파일에 둔다.
+export const authorNotes = () => json("data/authors.json", {});
+
 export async function loadWork(slug, page) {
   const from = (page - 1) * PAGE_SIZE;
   if (!db) {
