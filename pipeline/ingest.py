@@ -365,13 +365,45 @@ def apply_bekker(passages, table):
         raise ValueError("원문이 바뀌었습니다. pipeline/align_bekker.py를 다시 실행하세요.")
 
 
-def ingest(source):
-    url = raw_url(source)
+def clean_ocr(text):
+    """csel-dev는 옛 판본을 글자 인식한 것이라 각주 번호와 여백의 행 번호가 본문에 섞여 있다. 확실한 것만 지운다."""
+    text = re.sub(r"(?<=[A-Za-z])- (?:\d+ |j )?(?=[a-z])", "", text)  # 줄 끝에서 끊긴 낱말
+    text = re.sub(r"(?<=[a-z])\d+(?![\w.])", "", text)  # 낱말에 붙은 각주 번호
+    text = re.sub(r"(?<![\w,.])0(?= [a-z])", "O", text)  # 감탄사 O를 숫자 0으로 읽은 것
+    text = re.sub(r"(?<![\w.,:])(?:\d*[05]) (?=[a-z])", "", text)  # 5행마다 적힌 행 번호
+    return " ".join(text.split())
+
+
+def read_tei(url, source):
     with urllib.request.urlopen(url, timeout=60) as response:
         xml = strip_apparatus(response.read(), source["slug"])
-        passages = [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
+    return [p for p in parse_tei(xml, source["lang"]) if wanted(p["ref"], source.get("refs"))]
+
+
+def read_parts(source):
+    """짧은 글이 파일마다 나뉜 묶음(호메로스 찬가)을 한 작품으로 잇는다. 줄 번호 앞에 글 번호를 붙인다.
+    urn은 작품 번호가 빠진 묶음 urn(tlg0013), parts는 글의 수.
+    """
+    group, passages = source["urn"].rsplit(":", 1)[1], []
+    for n in range(1, source["parts"] + 1):
+        part = {**source, "urn": f"{source['urn']}.tlg{n:03d}.{source['edition']}"}
+        passages += [{**p, "ref": f"{n}.{p['ref']}"} for p in read_tei(raw_url(part), source)]
+    return f"https://github.com/{source['repo']}/tree/master/data/{group}", passages
+
+
+def ingest(source):
+    if source.get("parts"):
+        url, passages = read_parts(source)
+    else:
+        url = raw_url(source)
+        passages = read_tei(url, source)
     if not passages:
         raise ValueError(f"{source['slug']}: 추출된 본문이 없습니다")
+    if source["repo"].endswith("csel-dev"):
+        for passage in passages:
+            passage["text"] = clean_ocr(passage["text"])
+            passage["ref"] = passage["ref"].replace("?", "praef")  # 번호 없는 구획은 머리말이다
+        passages = [p for p in passages if p["text"]]
     table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
     if table:
         apply_bekker(passages, table)

@@ -2,6 +2,7 @@
 import { allRows } from "./data.js";
 import { h, rowLink } from "./dom.js";
 import { orderedSections } from "./sections.js";
+import { speakerName } from "./speakers.js";
 
 export async function flowView(slug) {
   const { work, rows } = await allRows(slug);
@@ -22,7 +23,7 @@ export async function flowView(slug) {
       h("h2", {}, h("a", { href: rowLink(slug, g.rows[0].ref) }, g.place)),
       h("p", { class: "original", lang: work.lang }, g.rows.map((r) => (r.speaker ? `${r.speaker} ${r.text}` : r.text)).join(" ")),
       // 번역이 빠진 줄이 있으면 …로 표시해 이어진 글로 오해하지 않게 한다.
-      translated ? h("p", {}, g.rows.map((r) => r.rev?.body ?? "…").join(" ")) : h("p", { class: "missing" }, "(아직 번역이 없습니다)"));
+      translated ? h("p", {}, g.rows.map((r) => `${r.speaker ? `${speakerName(slug, r.speaker)}: ` : ""}${r.rev?.body ?? "…"}`).join(" ")) : h("p", { class: "missing" }, "(아직 번역이 없습니다)"));
   }));
   const toggle = h("button", { type: "button", "aria-pressed": "false" }, "원문 함께");
   toggle.addEventListener("click", () => toggle.setAttribute("aria-pressed", String(article.classList.toggle("show-src"))));
