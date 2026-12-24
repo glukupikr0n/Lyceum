@@ -391,6 +391,22 @@ def read_parts(source):
     return f"https://github.com/{source['repo']}/tree/master/data/{group}", passages
 
 
+def scrub(passages):
+    """그리스어 판본에 본문처럼 섞인 편집자 글을 걷어낸다(sources.json의 scrub).
+
+    사본의 장 번호(26v)와 깨진 문자 표기(x003E;)를 지우고, 그리스 문자보다
+    라틴 문자가 많거나 그리스 문자가 없는 줄은 버린다.
+    """
+    kept = []
+    for passage in passages:
+        text = re.sub(r"x00[0-9A-F]{2};|(?<![\w.])\d+ ?[rv](?![\w.])", "", passage["text"])
+        text = " ".join(text.split())
+        greek = len(re.findall(r"[\u0370-\u03ff\u1f00-\u1fff]", text))
+        if greek and greek >= len(re.findall(r"[A-Za-z]", text)):
+            kept.append({**passage, "text": text})
+    return kept
+
+
 def ingest(source):
     if source.get("parts"):
         url, passages = read_parts(source)
@@ -409,6 +425,8 @@ def ingest(source):
     # 근대 편집자가 붙인 색인·정오표·사본 기호(와 sources.json의 drop에 적은 구역)는 본문이 아니다.
     skip = ["indices", "index_\\w+", "addenda", "sigla", *source.get("drop", [])]
     passages = [p for p in passages if not re.match(rf"(?:{'|'.join(skip)})(?:[.#]|$)", p["ref"])]
+    if source.get("scrub"):
+        passages = scrub(passages)
     table = read_json(ROOT / "bekker" / f"{source['slug']}.json")
     if table:
         apply_bekker(passages, table)

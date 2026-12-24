@@ -384,6 +384,18 @@
   "count": 11758
  },
  {
+  "slug": "themistius-analytica-posteriora",
+  "urn": "urn:cts:greekLit:tlg2001.tlg038.1st1K-grc1",
+  "lang": "grc",
+  "author": "Θεμίστιος",
+  "author_ko": "테미스티오스",
+  "title": "Analyticorum Posteriorum Paraphrasis",
+  "title_ko": "분석론 후서 풀이",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2001/tlg038/tlg2001.tlg038.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 1452
+ },
+ {
   "slug": "themistius-in-de-anima",
   "urn": "urn:cts:greekLit:tlg2001.tlg040.1st1K-grc1",
   "lang": "grc",
@@ -2724,6 +2736,42 @@
   "count": 440
  },
  {
+  "slug": "porphyrius-ad-marcellam",
+  "urn": "urn:cts:greekLit:tlg2034.tlg005.1st1K-grc1",
+  "lang": "grc",
+  "author": "Πορφύριος",
+  "author_ko": "포르퓌리오스",
+  "title": "Ad Marcellam",
+  "title_ko": "마르켈라에게",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg005/tlg2034.tlg005.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 256
+ },
+ {
+  "slug": "porphyrius-de-abstinentia",
+  "urn": "urn:cts:greekLit:tlg2034.tlg003.1st1K-grc1",
+  "lang": "grc",
+  "author": "Πορφύριος",
+  "author_ko": "포르퓌리오스",
+  "title": "De abstinentia",
+  "title_ko": "육식 절제에 관하여",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg003/tlg2034.tlg003.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 1696
+ },
+ {
+  "slug": "porphyrius-historia-philosophiae",
+  "urn": "urn:cts:greekLit:tlg2034.tlg027.1st1K-grc1",
+  "lang": "grc",
+  "author": "Πορφύριος",
+  "author_ko": "포르퓌리오스",
+  "title": "Historia philosophiae",
+  "title_ko": "철학사 (단편)",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg027/tlg2034.tlg027.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 109
+ },
+ {
   "slug": "porphyrius-in-categorias",
   "urn": "urn:cts:greekLit:tlg2034.tlg007.opp-grc1",
   "lang": "grc",
@@ -2734,6 +2782,66 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg007/tlg2034.tlg007.opp-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 2698
+ },
+ {
+  "slug": "porphyrius-isagoge",
+  "urn": "urn:cts:greekLit:tlg2034.tlg006.opp-grc1",
+  "lang": "grc",
+  "author": "Πορφύριος",
+  "author_ko": "포르퓌리오스",
+  "title": "Isagoge",
+  "title_ko": "이사고게 (다섯 가지 말에 관하여)",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg006/tlg2034.tlg006.opp-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 305
+ },
+ {
+  "slug": "porphyrius-quaestiones-homericae-iliadem",
+  "urn": "urn:cts:greekLit:tlg2034.tlg014.1st1K-grc1",
+  "lang": "grc",
+  "author": "Πορφύριος",
+  "author_ko": "포르퓌리오스",
+  "title": "Quaestiones Homericae ad Iliadem",
+  "title_ko": "호메로스 문제집: 일리아스 (단편)",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg014/tlg2034.tlg014.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 4675
+ },
+ {
+  "slug": "porphyrius-vita-pythagorae",
+  "urn": "urn:cts:greekLit:tlg2034.tlg002.1st1K-grc1",
+  "lang": "grc",
+  "author": "Πορφύριος",
+  "author_ko": "포르퓌리오스",
+  "title": "Vita Pythagorae",
+  "title_ko": "퓌타고라스의 생애",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg002/tlg2034.tlg002.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 303
+ },
+ {
+  "slug": "porphyrius-zetemata-vaticana",
+  "urn": "urn:cts:greekLit:tlg2034.tlg015.1st1K-grc1",
+  "lang": "grc",
+  "author": "Πορφύριος",
+  "author_ko": "포르퓌리오스",
+  "title": "Zetemata codicis Vaticani",
+  "title_ko": "바티칸 사본의 호메로스 문제들",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2034/tlg015/tlg2034.tlg015.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 856
+ },
+ {
+  "slug": "proclus-chrestomathia",
+  "urn": "urn:cts:greekLit:tlg4036.tlg023.cypria-grc1",
+  "lang": "grc",
+  "author": "Πρόκλος",
+  "author_ko": "프로클로스",
+  "title": "Chrestomathia",
+  "title_ko": "크레스토마티아 (발췌)",
+  "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg4036/tlg023/tlg4036.tlg023.cypria-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 72
  },
  {
   "slug": "proclus-in-rem-publicam",
@@ -2904,6 +3012,18 @@
   "count": 3649
  },
  {
+  "slug": "sophonias-in-parva-naturalia",
+  "urn": "urn:cts:greekLit:tlg2001.tlg041.1st1K-grc1",
+  "lang": "grc",
+  "author": "Σοφονίας",
+  "author_ko": "소포니아스",
+  "title": "In Parva Naturalia Commentarium",
+  "title_ko": "『자연학 소품』 주석",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg2001/tlg041/tlg2001.tlg041.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 692
+ },
+ {
   "slug": "stephanus-in-de-interpretatione",
   "urn": "urn:cts:greekLit:tlg9019.tlg001.1st1K-grc1",
   "lang": "grc",
@@ -2926,6 +3046,66 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4017/tlg001/tlg4017.tlg001.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 4108
+ },
+ {
+  "slug": "alexander-aphrodisiensis-de-anima",
+  "urn": "urn:cts:greekLit:tlg0732.tlg010.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "De anima",
+  "title_ko": "영혼에 대하여",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg010/tlg0732.tlg010.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 1358
+ },
+ {
+  "slug": "alexander-aphrodisiensis-mantissa",
+  "urn": "urn:cts:greekLit:tlg0732.tlg011.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "De anima libri mantissa",
+  "title_ko": "『영혼에 대하여』 보유",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg011/tlg0732.tlg011.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 1761
+ },
+ {
+  "slug": "alexander-aphrodisiensis-de-fato",
+  "urn": "urn:cts:greekLit:tlg0732.tlg014.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "De fato",
+  "title_ko": "운명에 관하여",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg014/tlg0732.tlg014.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 548
+ },
+ {
+  "slug": "alexander-aphrodisiensis-de-febribus",
+  "urn": "urn:cts:greekLit:tlg0732.tlg003.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "De febribus",
+  "title_ko": "열병에 관하여 (위작)",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg003/tlg0732.tlg003.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 335
+ },
+ {
+  "slug": "alexander-aphrodisiensis-de-mixtione",
+  "urn": "urn:cts:greekLit:tlg0732.tlg001.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "De mixtione",
+  "title_ko": "혼합에 관하여",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg001/tlg0732.tlg001.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 361
  },
  {
   "slug": "alexander-aphrodisiensis-in-analytica-priora",
@@ -2974,6 +3154,42 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg006/tlg0732.tlg006.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 10542
+ },
+ {
+  "slug": "alexander-aphrodisiensis-in-de-sensu",
+  "urn": "urn:cts:greekLit:tlg0732.tlg007.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "In Librum De Sensu Commentarium",
+  "title_ko": "『감각에 관하여』 주석",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg007/tlg0732.tlg007.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 2409
+ },
+ {
+  "slug": "alexander-aphrodisiensis-quaestiones",
+  "urn": "urn:cts:greekLit:tlg0732.tlg012.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "Quaestiones",
+  "title_ko": "난제와 해결",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg012/tlg0732.tlg012.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 1517
+ },
+ {
+  "slug": "alexander-aphrodisiensis-problemata-ethica",
+  "urn": "urn:cts:greekLit:tlg0732.tlg013.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀλέξανδρος Ἀφροδισιεύς",
+  "author_ko": "아프로디시아스의 알렉산드로스",
+  "title": "Ἠθικὰ προβλήματα",
+  "title_ko": "윤리적 문제들 (위작)",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg013/tlg0732.tlg013.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 587
  },
  {
   "slug": "albinus-didascalicus",
@@ -3046,6 +3262,18 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4016/tlg005/tlg4016.tlg005.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 1555
+ },
+ {
+  "slug": "ammonius-in-isagogen",
+  "urn": "urn:cts:greekLit:tlg4016.tlg001.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἀμμώνιος",
+  "author_ko": "암모니오스",
+  "title": "In Porphyrii Isagogen",
+  "title_ko": "『이사고게』 주석",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4016/tlg001/tlg4016.tlg001.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 1897
  },
  {
   "slug": "anonymus-in-analytica-posteriora-librum-alterum",
@@ -3864,6 +4092,18 @@
   "count": 15550
  },
  {
+  "slug": "philoponus-in-de-generatione-animalium",
+  "urn": "urn:cts:greekLit:tlg4015.tlg007.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ἰωάννης ὁ Φιλόπονος",
+  "author_ko": "요안네스 필로포노스",
+  "title": "In Libros De Generatione Animalium Commentaria",
+  "title_ko": "『동물의 생성에 관하여』 주석 (에페소스의 미카엘 저작으로 봄)",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4015/tlg007/tlg4015.tlg007.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 4391
+ },
+ {
   "slug": "olympiodorus-in-meteora",
   "urn": "urn:cts:greekLit:tlg4019.tlg003.1st1K-grc1",
   "lang": "grc",
@@ -3874,6 +4114,30 @@
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4019/tlg003/tlg4019.tlg003.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 8246
+ },
+ {
+  "slug": "olympiodorus-in-categorias",
+  "urn": "urn:cts:greekLit:tlg4019.tlg002.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ὀλυμπιόδωρος",
+  "author_ko": "올륌피오도로스",
+  "title": "In Categorias Commentarium",
+  "title_ko": "범주론 주석",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4019/tlg002/tlg4019.tlg002.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 2963
+ },
+ {
+  "slug": "olympiodorus-prolegomena",
+  "urn": "urn:cts:greekLit:tlg4019.tlg001.1st1K-grc1",
+  "lang": "grc",
+  "author": "Ὀλυμπιόδωρος",
+  "author_ko": "올륌피오도로스",
+  "title": "Prolegomena",
+  "title_ko": "철학 입문",
+  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4019/tlg001/tlg4019.tlg001.1st1K-grc1.xml",
+  "license": "CC BY-SA 4.0",
+  "count": 550
  },
  {
   "slug": "homerus-ilias",
