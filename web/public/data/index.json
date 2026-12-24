@@ -2652,6 +2652,18 @@
   "count": 397
  },
  {
+  "slug": "homerus-hymni",
+  "urn": "urn:cts:greekLit:tlg0013",
+  "lang": "grc",
+  "author": "Ἀνώνυμος",
+  "author_ko": "작자 미상",
+  "title": "Ὕμνοι Ὁμηρικοί",
+  "title_ko": "호메로스 찬가",
+  "source_url": "https://github.com/PerseusDL/canonical-greekLit/tree/master/data/tlg0013",
+  "license": "CC BY-SA 4.0",
+  "count": 2342
+ },
+ {
   "slug": "aristoteles-divisiones",
   "urn": "urn:cts:greekLit:tlg0086.tlg048.1st1K-grc1",
   "lang": "grc",
@@ -3274,18 +3286,6 @@
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0012/tlg002/tlg0012.tlg002.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 12107
- },
- {
-  "slug": "homerus-hymni",
-  "urn": "urn:cts:greekLit:tlg0013",
-  "lang": "grc",
-  "author": "Ὅμηρος",
-  "author_ko": "호메로스",
-  "title": "Ὕμνοι Ὁμηρικοί",
-  "title_ko": "호메로스 찬가",
-  "source_url": "https://github.com/PerseusDL/canonical-greekLit/tree/master/data/tlg0013",
-  "license": "CC BY-SA 4.0",
-  "count": 2342
  },
  {
   "slug": "augustinus-confessiones",
