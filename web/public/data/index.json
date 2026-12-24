@@ -1,29 +1,5 @@
 [
  {
-  "slug": "anonymus-londinensis-fragmenta",
-  "urn": "urn:cts:greekLit:tlg0643.tlg002.1st1K-grc1",
-  "lang": "grc",
-  "author": "Anonymus Londinensis",
-  "author_ko": "런던의 익명 저자",
-  "title": "Fragmenta",
-  "title_ko": "의학 초록 단편",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0643/tlg002/tlg0643.tlg002.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 22
- },
- {
-  "slug": "anonymus-londinensis-iatrica",
-  "urn": "urn:cts:greekLit:tlg0643.tlg001.1st1K-grc1",
-  "lang": "grc",
-  "author": "Anonymus Londinensis",
-  "author_ko": "런던의 익명 저자",
-  "title": "Iatrica",
-  "title_ko": "의학 초록",
-  "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0643/tlg001/tlg0643.tlg001.1st1K-grc1.xml",
-  "license": "CC BY-SA 4.0",
-  "count": 1885
- },
- {
   "slug": "aeschylus-eumenides",
   "urn": "urn:cts:greekLit:tlg0085.tlg007.perseus-grc2",
   "lang": "grc",
@@ -54,7 +30,7 @@
   "author": "Αἰσχύλος",
   "author_ko": "아이스퀼로스",
   "title": "Προμηθεὺς Δεσμώτης",
-  "title_ko": "결박된 프로메테우스",
+  "title_ko": "결박된 프로메테우스 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0085/tlg003/tlg0085.tlg003.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 1097
@@ -366,7 +342,7 @@
   "author": "Εὐριπίδης",
   "author_ko": "에우리피데스",
   "title": "Ῥῆσος",
-  "title_ko": "레소스",
+  "title_ko": "레소스 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0006/tlg019/tlg0006.tlg019.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 1005
@@ -534,7 +510,7 @@
   "author": "Ξενοφῶν",
   "author_ko": "크세노폰",
   "title": "Κυνηγετικός",
-  "title_ko": "사냥론",
+  "title_ko": "사냥론 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0032/tlg014/tlg0032.tlg014.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 607
@@ -786,7 +762,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Θεάγης",
-  "title_ko": "테아게스",
+  "title_ko": "테아게스 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg017/tlg0059.tlg017.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 303
@@ -810,7 +786,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Κλειτοφῶν",
-  "title_ko": "클레이토폰",
+  "title_ko": "클레이토폰 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg029/tlg0059.tlg029.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 74
@@ -894,7 +870,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Μίνως",
-  "title_ko": "미노스",
+  "title_ko": "미노스 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg033/tlg0059.tlg033.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 299
@@ -1062,7 +1038,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Ἀλκιβιάδης α΄",
-  "title_ko": "알키비아데스 1",
+  "title_ko": "알키비아데스 1 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg013/tlg0059.tlg013.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 1219
@@ -1074,7 +1050,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Ἀλκιβιάδης β΄",
-  "title_ko": "알키비아데스 2",
+  "title_ko": "알키비아데스 2 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg014/tlg0059.tlg014.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 323
@@ -1098,7 +1074,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Ἐπινομίς",
-  "title_ko": "에피노미스",
+  "title_ko": "에피노미스 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg035/tlg0059.tlg035.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 261
@@ -1110,7 +1086,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Ἐπιστολαί",
-  "title_ko": "편지들",
+  "title_ko": "편지들 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg036/tlg0059.tlg036.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 726
@@ -1122,7 +1098,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Ἐρασταί",
-  "title_ko": "연인들",
+  "title_ko": "연인들 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg016/tlg0059.tlg016.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 213
@@ -1170,7 +1146,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Ἵππαρχος",
-  "title_ko": "힙파르코스",
+  "title_ko": "힙파르코스 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0059/tlg015/tlg0059.tlg015.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 222
@@ -1182,7 +1158,7 @@
   "author": "Πλάτων",
   "author_ko": "플라톤",
   "title": "Ὅροι",
-  "title_ko": "정의들",
+  "title_ko": "정의들 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0059/tlg037/tlg0059.tlg037.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 305
@@ -1218,7 +1194,7 @@
   "author": "Πλούταρχος",
   "author_ko": "플루타르코스",
   "title": "Amatoriae narrationes",
-  "title_ko": "사랑 이야기",
+  "title_ko": "사랑 이야기 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg114/tlg0007.tlg114.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 97
@@ -1302,7 +1278,7 @@
   "author": "Πλούταρχος",
   "author_ko": "플루타르코스",
   "title": "Aquane an ignis sit utilior",
-  "title_ko": "물과 불 중 어느 것이 더 유익한가",
+  "title_ko": "물과 불 중 어느 것이 더 유익한가 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg128/tlg0007.tlg128.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 90
@@ -1362,7 +1338,7 @@
   "author": "Πλούταρχος",
   "author_ko": "플루타르코스",
   "title": "Consolatio ad Apollonium",
-  "title_ko": "아폴로니오스에게 보내는 위로",
+  "title_ko": "아폴로니오스에게 보내는 위로 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg076/tlg0007.tlg076.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 464
@@ -1602,7 +1578,7 @@
   "author": "Πλούταρχος",
   "author_ko": "플루타르코스",
   "title": "De fato",
-  "title_ko": "운명에 관하여",
+  "title_ko": "운명에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg108/tlg0007.tlg108.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 194
@@ -1674,7 +1650,7 @@
   "author": "Πλούταρχος",
   "author_ko": "플루타르코스",
   "title": "De liberis educandis",
-  "title_ko": "자녀 교육에 관하여",
+  "title_ko": "자녀 교육에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg067/tlg0007.tlg067.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 324
@@ -1770,7 +1746,7 @@
   "author": "Πλούταρχος",
   "author_ko": "플루타르코스",
   "title": "De unius in republica dominatione",
-  "title_ko": "군주정, 민주정, 과두정",
+  "title_ko": "군주정, 민주정, 과두정 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg119/tlg0007.tlg119.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 29
@@ -1962,7 +1938,7 @@
   "author": "Πλούταρχος",
   "author_ko": "플루타르코스",
   "title": "Vitae decem oratorum",
-  "title_ko": "열 연설가의 생애",
+  "title_ko": "열 연설가의 생애 (위작)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg121/tlg0007.tlg121.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 487
@@ -2874,7 +2850,7 @@
   "author": "Σιμπλίκιος",
   "author_ko": "심플리키오스",
   "title": "In Aristotelis Libros De Anima Commentaria [Sp.?] (fort. auctore Prisciano Lydo)",
-  "title_ko": "영혼에 관하여 주석(위작 논란)",
+  "title_ko": "영혼에 관하여 주석 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4013/tlg005/tlg4013.tlg005.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 6519
@@ -3126,7 +3102,7 @@
   "author": "Ἀλέξανδρος Ἀφροδισιεύς",
   "author_ko": "아프로디시아스의 알렉산드로스",
   "title": "In Aristotelis Metaphysica Commentaria",
-  "title_ko": "형이상학 주석",
+  "title_ko": "형이상학 주석 (6권부터는 다른 사람의 글)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0732/tlg004/tlg0732.tlg004.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 16692
@@ -3258,7 +3234,7 @@
   "author": "Ἀμμώνιος",
   "author_ko": "암모니오스",
   "title": "In Aristotelis analytica priora [Sp.]",
-  "title_ko": "분석론 전서 주석(위작)",
+  "title_ko": "분석론 전서 주석 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg4016/tlg005/tlg4016.tlg005.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 1555
@@ -3378,7 +3354,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Διαιρέσεις",
-  "title_ko": "분류들",
+  "title_ko": "분류들 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg048/tlg0086.tlg048.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 614
@@ -3414,7 +3390,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Μηχανικά",
-  "title_ko": "기계학",
+  "title_ko": "기계학 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg023/tlg0086.tlg023.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 533
@@ -3426,7 +3402,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Οἰκονομικά",
-  "title_ko": "가정학",
+  "title_ko": "가정학 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg029/tlg0086.tlg029.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 366
@@ -3438,7 +3414,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ Μελίσσου, Ξενοφάνους, Γοργίου",
-  "title_ko": "멜리소스, 크세노파네스, 고르기아스에 관하여",
+  "title_ko": "멜리소스, 크세노파네스, 고르기아스에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg047/tlg0086.tlg047.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 298
@@ -3510,7 +3486,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ θαυμασίων ἀκουσμάτων",
-  "title_ko": "놀라운 이야기들",
+  "title_ko": "놀라운 이야기들 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg027/tlg0086.tlg027.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 500
@@ -3570,7 +3546,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ πνεύματος",
-  "title_ko": "숨에 관하여",
+  "title_ko": "숨에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg043/tlg0086.tlg043.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 264
@@ -3630,7 +3606,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ φυτῶν",
-  "title_ko": "식물에 관하여",
+  "title_ko": "식물에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg039/tlg0086.tlg039.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 664
@@ -3642,7 +3618,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ χρωμάτων",
-  "title_ko": "색에 관하여",
+  "title_ko": "색에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg007/tlg0086.tlg007.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 261
@@ -3666,7 +3642,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ ἀκουστῶν",
-  "title_ko": "들리는 것들에 관하여",
+  "title_ko": "들리는 것들에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg004/tlg0086.tlg004.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 183
@@ -3690,7 +3666,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ ἀρετῶν καὶ κακιῶν",
-  "title_ko": "덕과 악덕에 관하여",
+  "title_ko": "덕과 악덕에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0086/tlg045/tlg0086.tlg045.perseus-grc2.xml",
   "license": "CC BY-SA 4.0",
   "count": 78
@@ -3702,7 +3678,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Περὶ ἀτόμων γραμμῶν",
-  "title_ko": "분할되지 않는 선에 관하여",
+  "title_ko": "분할되지 않는 선에 관하여 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg019/tlg0086.tlg019.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 200
@@ -3762,7 +3738,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Προβλήματα",
-  "title_ko": "문제집",
+  "title_ko": "문제집 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg036/tlg0086.tlg036.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 5513
@@ -3834,7 +3810,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Φυσιογνωμονικά",
-  "title_ko": "관상학",
+  "title_ko": "관상학 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg032/tlg0086.tlg032.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 504
@@ -3858,7 +3834,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Ἀνέμων θέσεις καὶ προσηγορίαι",
-  "title_ko": "바람의 방위와 이름",
+  "title_ko": "바람의 방위와 이름 (위작)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg046/tlg0086.tlg046.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 51
@@ -3882,7 +3858,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Ἐπιστολαί",
-  "title_ko": "편지들",
+  "title_ko": "편지들 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg011/tlg0086.tlg011.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 42
@@ -3918,7 +3894,7 @@
   "author": "Ἀριστοτέλης",
   "author_ko": "아리스토텔레스",
   "title": "Ἠθικὰ μεγάλα",
-  "title_ko": "대도덕학",
+  "title_ko": "대도덕학 (위작 의심)",
   "source_url": "https://raw.githubusercontent.com/OpenGreekAndLatin/First1KGreek/master/data/tlg0086/tlg022/tlg0086.tlg022.1st1K-grc1.xml",
   "license": "CC BY-SA 4.0",
   "count": 1616
