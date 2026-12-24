@@ -1,5 +1,4 @@
 // 첫 화면: 이어서 읽기·번역할 곳, 작품 찾기, 저자별 묶음과 진행 막대.
-import { authorHref } from "./author.js";
 import { covers, db, listWorks, progress } from "./data.js";
 import { h, refLabel, rowLink } from "./dom.js";
 import { layout } from "./layout.js";
@@ -90,8 +89,7 @@ export async function homeView() {
       details.open = needle ? true : (saved[name] ?? first.has(name));
       details.append(
         h("summary", { onclick: () => { if (!needle) saveOpen({ [name]: !details.open }); } },
-          h("a", { class: "author-name", href: authorHref(name), title: `${name} 소개`, onclick: (e) => e.stopPropagation() },
-            h("strong", {}, name)), " ", h("i", { lang: items[0].lang }, items[0].author), h("small", {}, `${items.length}편`)),
+          h("strong", {}, name), " ", h("i", { lang: items[0].lang }, items[0].author), h("small", {}, `${items.length}편`)),
         h("ul", { class: "shelf" }, items.map((w) => item(w, false))));
       return details;
     });
